@@ -14,6 +14,8 @@ import {
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 
 const TOTAL_ROUNDS = 5;
+const SOLO_LEAF_QUESTIONS = 5;
+const SOLO_REQUIRED_CORRECT = 4;
 const WIN_COINS = 50;
 const LOSS_COINS = 15;
 const WIN_XP = 50;
@@ -41,6 +43,7 @@ serveWithCors(async (req) => {
     if (authErr || !user) return json({ error: 'Invalid token' }, 401);
 
     await ensureProfile(supabase, user);
+    await supabase.rpc('touch_player_presence', { p_user_id: user.id });
     const body = await req.json();
     const action = body.action as string;
     const rate = await enforceRateLimit(supabase, user.id, `match:${action || 'unknown'}`, 30, 60);
@@ -61,7 +64,11 @@ serveWithCors(async (req) => {
       case 'create_couple':
         return await createCoupleMatch(supabase, user, body.difficulty ?? 'normal');
       case 'create_invite':
-        return await createMatchInvite(supabase, user, body.difficulty ?? 'normal');
+        return await createMatchInvite(supabase, user, body.difficulty ?? 'normal', body.toUser);
+      case 'list_direct_players':
+        return await listDirectPlayers(supabase, user.id);
+      case 'respond_invite':
+        return await respondToInvite(supabase, user.id, String(body.token ?? ''), body.response);
       case 'accept_invite':
         return await acceptMatchInvite(supabase, user, body.token);
       case 'create_1v1':
@@ -124,10 +131,10 @@ type Difficulty = 'easy' | 'normal' | 'hard';
 
 function soloDifficultyPlan(branch?: number, leaf?: number): Difficulty[] | undefined {
   if (!branch || !leaf) return undefined;
-  const stageIndex = ((branch - 1) * 8) + leaf;
-  const baseTier = stageIndex <= 16 ? 0 : stageIndex <= 40 ? 1 : 2;
+  const stageIndex = ((branch - 1) * 10) + leaf;
+  const baseTier = stageIndex <= 30 ? 0 : stageIndex <= 70 ? 1 : 2;
   const tiers: Difficulty[] = ['easy', 'normal', 'hard'];
-  return [0, 1, 2].map((round) => tiers[Math.min(2, baseTier + Math.floor(round / 2))]);
+  return Array.from({ length: SOLO_LEAF_QUESTIONS }, (_, round) => tiers[Math.min(2, baseTier + Math.floor(round / 2))]);
 }
 
 async function pickChallenges(supabase: any, count: number, difficulty?: string, difficultyPlan?: Difficulty[]) {
@@ -299,10 +306,11 @@ function randomToken() {
   return crypto.randomUUID().replaceAll('-', '');
 }
 
-async function createMatchInvite(supabase: any, user: any, difficulty: string) {
+async function createMatchInvite(supabase: any, user: any, difficulty: string, toUser?: string) {
   const token = randomToken();
   const { data, error } = await supabase.from('match_invites').insert({
     from_user: user.id,
+    to_user: typeof toUser === 'string' && toUser !== user.id ? toUser : null,
     token,
     difficulty,
     status: 'pending',
@@ -311,8 +319,32 @@ async function createMatchInvite(supabase: any, user: any, difficulty: string) {
   return json({ invite: data, token, sharePath: `/play/invite/${token}` });
 }
 
+async function listDirectPlayers(supabase: any, userId: string) {
+  const { data, error } = await supabase.rpc('list_direct_players', { p_user_id: userId });
+  if (error) return json({ error: 'تعذر تحميل اللاعبين المتصلين حالياً' }, 503);
+  return json({ players: data ?? [] });
+}
+
+async function respondToInvite(supabase: any, userId: string, token: string, response: unknown) {
+  if (!token || !['accepted', 'rejected'].includes(String(response))) return json({ error: 'استجابة الدعوة غير صالحة' }, 400);
+  const { data: invite, error } = await supabase.from('match_invites')
+    .select('id,from_user,to_user,status,expires_at').eq('token', token).maybeSingle();
+  if (error || !invite) return json({ error: 'الدعوة غير موجودة' }, 404);
+  if (invite.to_user !== userId) return json({ error: 'هذه الدعوة ليست موجهة إليك' }, 403);
+  if (invite.status !== 'pending' || new Date(invite.expires_at).getTime() <= Date.now()) return json({ error: 'الدعوة غير متاحة' }, 409);
+  if (String(response) === 'rejected') {
+    const { error: updateError } = await supabase.from('match_invites').update({ status: 'rejected' }).eq('id', invite.id).eq('status', 'pending');
+    if (updateError) return json({ error: 'تعذر رفض الدعوة' }, 503);
+    return json({ ok: true, status: 'rejected' });
+  }
+  return await acceptMatchInvite(supabase, { id: userId }, token);
+}
+
 async function acceptMatchInvite(supabase: any, user: any, token: string) {
   if (!token) return json({ error: 'token required' }, 400);
+  const { data: invite } = await supabase.from('match_invites').select('to_user').eq('token', token).maybeSingle();
+  if (!invite) return json({ error: 'دعوة غير موجودة' }, 404);
+  if (invite.to_user && invite.to_user !== user.id) return json({ error: 'هذه الدعوة ليست موجهة إليك' }, 403);
   const { data, error } = await supabase.rpc('accept_match_invite_atomic', {
     p_user_id: user.id,
     p_token: token,
@@ -632,8 +664,8 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
       .eq('user_id', viewerId)
       .eq('outcome', 'correct');
     soloCorrectCount = Number(count ?? 0);
-    soloRequiredCorrect = Number(match.config_snapshot?.requiredCorrect ?? 2);
-    soloLeafQuestions = Number(match.config_snapshot?.leafQuestions ?? match.total_rounds ?? 3);
+    soloRequiredCorrect = Number(match.config_snapshot?.requiredCorrect ?? SOLO_REQUIRED_CORRECT);
+    soloLeafQuestions = Number(match.config_snapshot?.leafQuestions ?? match.total_rounds ?? SOLO_LEAF_QUESTIONS);
   }
   const player = participants?.find((p: any) => p.side === 'player' || (!p.is_ai && p.user_id === viewerId));
   const opponent = participants?.find((p: any) => p.is_ai || p.side === 'opponent' || p.side === 'ai');

@@ -28,14 +28,14 @@ export function getAnswerLength(challenge: ChallengeContractView): number | null
 
 export function hasPlayableAnswerContract(challenge: ChallengeContractView): boolean {
   if (!challenge.prompt?.trim() || challenge.prompt.trim().length < 8) return false;
-  if (choicesOf(challenge).length >= 2) return true;
+  if (choicesOf(challenge).length >= 3) return true;
   const mode = challenge.validationMode ?? challenge.validation_mode;
   if (challenge.type === 'speed' || mode === 'open_speed' || mode === 'hybrid') return true;
   return Boolean(lettersOf(challenge)?.length && getAnswerLength(challenge));
 }
 
 export function answerHint(challenge: ChallengeContractView): string {
-  if (choicesOf(challenge).length >= 2) return 'اختر الإجابة الصحيحة';
+  if (choicesOf(challenge).length >= 3) return 'اختر إجابة واحدة صحيحة من ثلاث اختيارات';
   const mode = challenge.validationMode ?? challenge.validation_mode;
   if (challenge.type === 'speed' || mode === 'open_speed' || mode === 'hybrid') return 'اكتب إجابة توافق التلميح';
   const length = getAnswerLength(challenge);

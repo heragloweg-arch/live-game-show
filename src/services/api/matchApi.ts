@@ -218,10 +218,29 @@ export async function createCoupleMatch(difficulty: Difficulty = 'normal'): Prom
   });
 }
 
-export async function createMatchInvite(difficulty: Difficulty = 'normal') {
+export type DirectPlayer = {
+  id: string;
+  display_name: string;
+  avatar_url?: string | null;
+  level: number;
+  score: number;
+  last_seen_at: string;
+};
+
+export async function listDirectPlayers() {
+  return invoke<{ players: DirectPlayer[] }>('match', { action: 'list_direct_players' });
+}
+
+export async function createMatchInvite(difficulty: Difficulty = 'normal', toUser?: string) {
   return invoke<{ token: string; invite: any; sharePath: string }>('match', {
     action: 'create_invite',
     difficulty,
+    toUser,
+  });
+}
+export async function respondToMatchInvite(token: string, response: 'accepted' | 'rejected') {
+  return invoke<{ ok: boolean; status?: string; match?: MatchState }>('match', {
+    action: 'respond_invite', token, response,
   });
 }
 export async function acceptMatchInvite(token: string) {

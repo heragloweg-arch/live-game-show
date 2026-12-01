@@ -57,7 +57,7 @@ const soloMigration = await readFile(
   'utf8'
 );
 const soloLeafContract = await readFile(
-  new URL('../supabase/migrations/20261029000001_solo_leaf_three_questions.sql', import.meta.url),
+  new URL('../supabase/migrations/20261128000002_solo_ten_by_ten_five_question_contract.sql', import.meta.url),
   'utf8'
 );
 
@@ -78,11 +78,11 @@ test('Solo match carries the journey stage and records it after settlement', () 
   assert.match(handler, /complete_solo_journey_leaf/);
 });
 
-test('Solo leaves use three questions and require two correct answers', () => {
-  assert.match(soloLeafContract, /FOR v_round IN 1\.\.3 LOOP/);
-  assert.match(soloLeafContract, /total_rounds[^\n]*3/);
-  assert.match(soloLeafContract, /generate_series\(1, 3\)/);
-  assert.match(soloLeafContract, /count\(\*\)[\s\S]*outcome = 'correct'[\s\S]*< 2/);
-  assert.match(soloLeafContract, /'requiredCorrect', 2/);
-  assert.match(soloLeafContract, /'leafQuestions', 3/);
+test('Solo leaves use five questions and require four correct answers', () => {
+  assert.match(soloLeafContract, /FOR v_round IN 1\.\.5 LOOP/);
+  assert.match(soloLeafContract, /total_rounds[^\n]*5/);
+  assert.match(soloLeafContract, /generate_series\(1, 5\)/);
+  assert.match(soloLeafContract, /count\(\*\)[\s\S]*outcome = 'correct'[\s\S]*< 4/);
+  assert.match(soloLeafContract, /'requiredCorrect', 4/);
+  assert.match(soloLeafContract, /'leafQuestions', 5/);
 });

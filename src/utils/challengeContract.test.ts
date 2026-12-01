@@ -7,13 +7,14 @@ describe('challenge answer contract', () => {
     choices: [
       { choice_id: 'riyadh', label: 'الرياض' },
       { choice_id: 'jeddah', label: 'جدة' },
+      { choice_id: 'dammam', label: 'الدمام' },
     ],
   };
 
   it('accepts a complete multiple-choice contract without a letter pool', () => {
     expect(hasPlayableAnswerContract(choiceChallenge)).toBe(true);
-    expect(choicesOf(choiceChallenge)).toHaveLength(2);
-    expect(answerHint(choiceChallenge)).toBe('اختر الإجابة الصحيحة');
+    expect(choicesOf(choiceChallenge)).toHaveLength(3);
+    expect(answerHint(choiceChallenge)).toBe('اختر إجابة واحدة صحيحة من ثلاث اختيارات');
   });
 
   it('rejects an incomplete choice contract', () => {

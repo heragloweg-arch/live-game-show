@@ -1,5 +1,7 @@
-export const BRANCH_COUNT = 6;
-export const LEAVES_PER_BRANCH = 8;
+export const BRANCH_COUNT = 10;
+export const LEAVES_PER_BRANCH = 10;
+export const LEAF_QUESTION_COUNT = 5;
+export const LEAF_REQUIRED_CORRECT = 4;
 
 export interface SoloProgressRow {
   branch_number: number;

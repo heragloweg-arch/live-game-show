@@ -314,6 +314,12 @@
       ]
     },
     {
+      "name": "list_direct_players",
+      "files": [
+        "supabase/functions/match/index.ts"
+      ]
+    },
+    {
       "name": "prepare_ad_reward_ssv_atomic",
       "files": [
         "supabase/functions/economy/index.ts"
@@ -389,6 +395,12 @@
       "name": "submit_answer_atomic",
       "files": [
         "supabase/functions/answer/index.ts"
+      ]
+    },
+    {
+      "name": "touch_player_presence",
+      "files": [
+        "supabase/functions/match/index.ts"
       ]
     }
   ],

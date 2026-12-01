@@ -12,7 +12,7 @@ describe('server-owned challenge tree tree projection', () => {
   it('opens exactly the next leaf after server completion and crosses branches', () => {
     const journey = getSoloJourney([
       { branch_number: 1, leaf_number: 1 },
-      { branch_number: 1, leaf_number: 8 },
+      { branch_number: 1, leaf_number: 10 },
     ]);
     expect(journey.leaves.find((leaf) => leaf.branch === 1 && leaf.leaf === 2)?.unlocked).toBe(true);
     expect(journey.leaves.find((leaf) => leaf.branch === 2 && leaf.leaf === 1)?.unlocked).toBe(true);

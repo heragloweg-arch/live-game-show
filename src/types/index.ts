@@ -23,6 +23,8 @@ export type MatchStatus =
 
 export type ChallengeType = 'speed' | 'words' | 'knowledge' | 'mystery';
 
+export type AnswerFormat = 'choices' | 'letters';
+
 export type ChallengeSubtype =
   | 'letters'
   | 'movies'
@@ -75,6 +77,7 @@ export interface Challenge {
   difficulty: Difficulty;
   /** Client receives choices only for knowledge type. Correctness never sent. */
   choices?: { id: string; label: string }[];
+  answerFormat?: AnswerFormat;
   /** For speed/words: letter pool or hint structure. */
   letterPool?: string[];
   maxLength?: number;

@@ -4,8 +4,8 @@ import { ArrowRight, DoorOpen, Leaf, Mic2, Sparkles, Swords, Trophy, Users } fro
 import { cn } from '../../utils/cn';
 
 const modes = [
-  { icon: Leaf, title: 'شجرة التحدي', description: '48 ورقة ثابتة بصعوبة متدرجة', tone: 'cyan', primary: true, action: '/play/difficulty' },
-  { icon: Swords, title: 'مباراة سريعة', description: 'مواجهة أساسية قابلة للعب', tone: 'violet', action: '/play/matchmaking?diff=normal' },
+  { icon: Leaf, title: 'شجرة التحدي', description: '100 ورقة ثابتة بصعوبة متدرجة', tone: 'cyan', primary: true, action: '/play/difficulty' },
+  { icon: Swords, title: 'المواجهة المباشرة', description: 'اختر لاعبًا متصلًا وتحدّه فورًا', tone: 'violet', action: '/play/matchmaking?diff=normal' },
 ] as const;
 
 const upcomingModes = [
@@ -26,16 +26,15 @@ export function PlayScreen() {
         <span className="play-status"><span /> جاهز</span>
       </header>
       <section className="play-hero">
-        <div className="play-hero-content"><span className="auth-kicker"><Sparkles size={14} /> كل إجابة تقرّبك من القمة</span><h2>العب بوضوح،<br /><strong>وأثبت أنك قدّها.</strong></h2><p>ثلاث تجارب أساسية، ومحتوى موثوق يختاره الخادم فقط عندما يكون قابلًا للعب.</p></div>
+        <div className="play-hero-content"><span className="auth-kicker"><Sparkles size={14} /> كل إجابة تقرّبك من القمة</span><h2>العب بوضوح،<br /><strong>وأثبت أنك قدّها.</strong></h2></div>
         <div className="play-hero-orbit" aria-hidden="true" />
       </section>
 
       <section className="play-section">
-        <div className="play-section-heading"><div><span className="eyebrow">مساراتك الأساسية</span><h2>ابدأ من هنا</h2></div><span className="play-count">3 تجارب</span></div>
+        <div className="play-section-heading"><div><span className="eyebrow">مساراتك الأساسية</span><h2>ابدأ من هنا</h2></div><span className="play-count">مساران</span></div>
         <div className="play-mode-grid play-mode-grid-featured">
           {modes.map((mode) => <ModeCard key={mode.title} {...mode} onClick={() => navigate(mode.action)} />)}
         </div>
-        <p className="play-note"><Sparkles size={14} /> التحدي اليومي موجود في الرئيسية حتى تصل إليه مباشرة، وكل سؤال يعرض إجابة ثابتة وتلميح عدد الحروف.</p>
       </section>
       <section className="play-section play-upcoming" aria-labelledby="upcoming-heading">
         <div className="play-section-heading"><div><span className="eyebrow">قريبًا في قدها</span><h2 id="upcoming-heading">ساحاتك القادمة</h2></div><span className="play-count">قيد الاختبار</span></div>

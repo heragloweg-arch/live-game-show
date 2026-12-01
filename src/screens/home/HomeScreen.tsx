@@ -69,9 +69,6 @@ export function HomeScreen() {
 
   const active = loadActiveMatch();
   const level = user?.level ?? 7;
-  const xp = user?.xp ?? 64;
-  const xpToNext = user?.xpToNextLevel ?? 100;
-  const progress = Math.min(100, (xp / xpToNext) * 100);
 
   return (
     <ScreenShell orbs={false} className="home-screen mx-auto max-w-2xl px-4 pb-28 pt-5 sm:px-6">
@@ -135,6 +132,7 @@ export function HomeScreen() {
               أجب أسرع، نافس أذكى، واصعد إلى قمة الترتيب العالمي.
             </p>
             <Link to="/play" className="hero-cta mt-6">
+              <img src="/images/logo-qaddaha.png" alt="قدها" className="h-7 w-7 object-contain" />
               <span>ابدأ التحدي</span>
               <span className="hero-cta-icon"><Play className="h-4 w-4 fill-current" /></span>
             </Link>
@@ -142,7 +140,6 @@ export function HomeScreen() {
           <div className="hero-orbit orbit-one" />
           <div className="hero-orbit orbit-two" />
           <div className="hero-bolt"><Zap className="h-10 w-10" /></div>
-          <span className="hero-score">+250 XP</span>
         </motion.section>
 
         <motion.section variants={item} className="level-card">
@@ -156,10 +153,7 @@ export function HomeScreen() {
             </div>
             <div className="level-badge"><Medal className="h-5 w-5" /></div>
           </div>
-          <div className="mt-4 flex items-center gap-3">
-            <div className="progress-track"><div className="progress-value" style={{ width: `${progress}%` }} /></div>
-            <span className="min-w-fit text-xs font-bold text-white/45">{xp}/{xpToNext}</span>
-          </div>
+          <p className="mt-3 text-xs text-white/45">يتحدد مستواك بعدد تحديات اليوم والأوراق المكتملة في الشجرة.</p>
         </motion.section>
 
         <motion.section variants={item}>
@@ -173,9 +167,8 @@ export function HomeScreen() {
           <Link to="/daily" className="daily-card group">
             <div className="daily-icon"><Flame className="h-7 w-7" /></div>
             <div className="min-w-0 flex-1">
-              <div className="mb-1 flex items-center gap-2"><span className="live-chip">متاح الآن</span><span className="text-xs text-white/35">بتوقيت الرياض</span></div>
-              <h3 className="font-display text-lg font-black text-white">رحلة اليوم · 3 محطات</h3>
-              <p className="mt-1 text-xs text-white/48">أكمل 3/3 لفتح مكافأة الحزمة والسلسلة</p>
+              <div className="mb-1 flex items-center gap-2"><span className="live-chip">متاح الآن</span></div>
+              <h3 className="font-display text-lg font-black text-white">تحدي اليوم</h3>
             </div>
             <ArrowLeft className="h-5 w-5 text-white/40 transition-transform group-hover:-translate-x-1" />
           </Link>
@@ -194,7 +187,7 @@ export function HomeScreen() {
         </motion.div>
         <motion.section variants={item} className="quick-row">
           <Link to="/leaderboard" className="quick-item"><Trophy /><span>المتصدرون</span><ArrowLeft /></Link>
-          {user?.isOwner ? <Link to="/metrics" className="quick-item"><Crown /><span>لوحة المالك</span><ArrowLeft /></Link> : <Link to="/subscription" className="quick-item"><Crown /><span>الترقية</span><ArrowLeft /></Link>}
+          <Link to="/subscription" className="quick-item"><Crown /><span>الترقية والباقات</span><ArrowLeft /></Link>
           <Link to="/shop" className="quick-item"><ShoppingBag /><span>المتجر</span><ArrowLeft /></Link>
         </motion.section>
         <motion.section variants={item} className="card p-4">

@@ -96,7 +96,7 @@ export function DailyChallengeScreen() {
       <div className="pointer-events-none absolute -left-16 top-24 h-56 w-56 rounded-full bg-orange-500/10 blur-3xl" />
       <header className="daily-hero relative z-10 mb-5 flex items-center gap-3">
         <Link to="/home" className="btn-ghost -mr-2 p-2"><ArrowRight className="h-5 w-5" /></Link>
-        <div className="flex-1"><h1 className="font-display text-2xl font-bold">{pack.pack.title}</h1><p className="text-xs text-white/45">{pack.date} · 3 تحديات مترابطة</p></div>
+        <div className="flex-1"><h1 className="font-display text-2xl font-bold">تحدي اليوم</h1></div>
         <div className="streak-chip flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/15 px-3 py-1.5 text-sm font-bold text-orange-400"><Flame className="h-4 w-4" />{pack.streak.current_streak}</div>
       </header>
       {error && <div className="relative z-10 mb-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
@@ -111,7 +111,7 @@ export function DailyChallengeScreen() {
         {!hasPlayableAnswerContract(slot.challenge) && <p className="content-warning mt-4 text-center">هذه المحطة غير متاحة حالياً لأن عقد الإجابة غير مكتمل.</p>}
         {result || completed.has(slot.id) ? <div className="result-glow text-center" role="status">
           <p className={cn('font-display text-2xl font-black', result?.correct ? 'text-zatona-400' : 'text-white/60')}>{result ? (result.correct ? 'أحسنت! 🔥' : 'إجابة خاطئة') : 'أنجزت هذه المحطة'}</p>
-          {result && <p className={cn('mt-2 text-sm font-bold', result.correct ? 'text-emerald-300' : 'text-red-300')}>{result.correct ? `إجابة صحيحة · +${result.coinGain || 50} عملة` : 'إجابة خاطئة · بدون مكافأة عملات لهذه المحطة'}</p>}
+          {result && <p className={cn('mt-2 text-sm font-bold', result.correct ? 'text-emerald-300' : 'text-red-300')}>{result.correct ? `إجابة صحيحة · +${result.coinGain || 50} عملة` : 'إجابة خاطئة'}</p>}
           {result?.correct && <p className="mt-1 text-sm text-white/55">+{result.xpGain} XP</p>}
           {packComplete && <RewardedCoinsCTA perfect={perfectPack} />}
           {!packComplete && activeSlot < pack.slots.length - 1 && <p className="mt-5 text-xs text-white/45">جاري فتح المحطة التالية…</p>}

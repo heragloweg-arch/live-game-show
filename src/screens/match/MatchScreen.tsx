@@ -209,12 +209,12 @@ export function MatchScreen() {
       </header>
 
       {match?.mode === 'solo' && (
-        <div className="solo-leaf-progress" aria-label={`تقدم الورقة: ${displayedSoloCorrect} من ${match.soloLeafQuestions ?? 3} إجابات صحيحة`}>
-          <div className="solo-leaf-progress-copy"><span>تقدم الورقة</span><strong>{displayedSoloCorrect}/{match.soloLeafQuestions ?? 3}</strong></div>
+          <div className="solo-leaf-progress" aria-label={`تقدم الورقة: ${displayedSoloCorrect} من ${match.soloLeafQuestions ?? 5} إجابات صحيحة`}>
+          <div className="solo-leaf-progress-copy"><span>تقدم الورقة</span><strong>{displayedSoloCorrect}/{match.soloLeafQuestions ?? 5}</strong></div>
           <div className="solo-leaf-progress-track">
-            {Array.from({ length: match.soloLeafQuestions ?? 3 }, (_, step) => <span key={step} className={cn('solo-leaf-progress-dot', step < displayedSoloCorrect && 'is-filled')} />)}
+            {Array.from({ length: match.soloLeafQuestions ?? 5 }, (_, step) => <span key={step} className={cn('solo-leaf-progress-dot', step < displayedSoloCorrect && 'is-filled')} />)}
           </div>
-          <p>{match.soloRequiredCorrect ?? 2} إجابتان صحيحتان تفتحان الورقة التالية</p>
+          <p>{match.soloRequiredCorrect ?? 4} إجابات صحيحة تفتح الورقة التالية</p>
         </div>
       )}
 
@@ -421,8 +421,8 @@ export function MatchScreen() {
                 }}
                 onRematch={match.mode === '1v1' && match.matchId ? () => server.startRematch(match.matchId!, difficulty) : undefined}
                 leafCorrect={match.mode === 'solo' ? displayedSoloCorrect : undefined}
-                leafQuestions={match.mode === 'solo' ? (match.soloLeafQuestions ?? 3) : undefined}
-                leafUnlocked={match.mode === 'solo' ? displayedSoloCorrect >= (match.soloRequiredCorrect ?? 2) : undefined}
+                leafQuestions={match.mode === 'solo' ? (match.soloLeafQuestions ?? 5) : undefined}
+                leafUnlocked={match.mode === 'solo' ? displayedSoloCorrect >= (match.soloRequiredCorrect ?? 4) : undefined}
                 leafBoostContext={match.mode === 'solo' && Number.isInteger(journeyBranch) && Number.isInteger(journeyLeaf) ? { matchId: match.matchId ?? match.id ?? '', journeyBranch, journeyLeaf } : undefined}
                 onLeafBoostComplete={() => { active.reset(); navigate('/play/difficulty', { replace: true }); }}
                 onReset={() => active.reset()}
