@@ -4,7 +4,7 @@
 
 ## المصدر والـartifact
 
-- **المستودع:** `main`، آخر commit منشور قبل هذه الدفعة: `ec2b4653` (`docs: record production runtime rollout`).
+- **المستودع:** `main`، آخر commit محلي لهذه الدفعة: `a9ed8af9` (`feat: complete solo progression and direct matches`).
 - **الرفع:** لم تُرفع هذه الدفعة بعد؛ لا force-push.
 - **Build:** `npm run build` نجح، و`PACKAGE_MANIFEST.json` يُولد تلقائيًا من `dist/build-info.json`.
 - **Performance:** lazy loading لـLiveKit محفوظ. تحذير chunk الكبير ظاهر كما هو ولم يُخفَ عبر `chunkSizeWarningLimit`.
