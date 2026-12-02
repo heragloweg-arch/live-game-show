@@ -1,27 +1,28 @@
 # حالة إطلاق قدها — LIVE
 
-> آخر تحديث: 2026-12-01. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
+> آخر تحديث: 2026-12-02. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
 
 ## المصدر والـartifact
 
 - **المستودع:** `main`، آخر commit محلي لهذه الدفعة: `a9ed8af9` (`feat: complete solo progression and direct matches`).
-- **الرفع:** لم تُرفع هذه الدفعة بعد؛ لا force-push.
+- **الرفع:** حالة المستودع قبل هذه المراجعة كانت نظيفة ومتزامنة؛ لم يُنشأ commit جديد هنا.
 - **Build:** `npm run build` نجح، و`PACKAGE_MANIFEST.json` يُولد تلقائيًا من `dist/build-info.json`.
 - **Performance:** lazy loading لـLiveKit محفوظ. تحذير chunk الكبير ظاهر كما هو ولم يُخفَ عبر `chunkSizeWarningLimit`.
 
 ## Supabase Production
 
 - **Project ref:** `jwhrbadnirwjyinplbmn`.
-- **Database:** migration `20261128000001_unified_challenge_runtime_contract.sql` طُبقت فعليًا في Production بعد نجاح dry-run. تثبت 20 ثانية لكل سؤال، حد 10 جولات للغرف، و10 أسئلة غير مكررة لمسارات مباريات البطولة/الفرق، مع تقييد RPCs الحساسة إلى `service_role`.
-- **Pending local migrations:** `20261128000002_solo_ten_by_ten_five_question_contract.sql` و`20261128000003_direct_presence_progression.sql` لم تُطبقا بعد. محاولة `db lint --remote` و`db push` أوقفتها الشبكة لأن البيئة لا تدعم IPv6 وتحتاج رابط Supabase Pooler عبر IPv4؛ لا يوجد ادعاء بتطبيقهما.
+- **Database:** سجل Production يثبت `20261128000001_unified_challenge_runtime_contract`، ثم migration العقد النهائي للشجرة، ثم migration الحضور والتقدم. أداة Supabase سجلتهما فعليًا بأرقام تنفيذ `20261201025017` و`20261201025031` تحت الاسمين `solo_ten_by_ten_five_question_contract` و`direct_presence_progression`.
+- **Database verification:** ثبتت قيود الفروع والأوراق `1..10`، حالات الدعوات الخمس، أعمدة `daily_challenges_completed` و`solo_leaves_completed` و`last_seen_at`، فهرس الحضور، إضافة `match_invites` إلى Realtime، والدوال الجديدة. لم تعد هناك migrations متبقية من الدفعة المطلوبة غير مسجلة في سجل Production.
+- **Security hardening:** طُبقت حماية إضافية بتقييد تحديث profiles من العميل إلى `username/display_name/avatar_url/onboarding_done`، تقييد `get_public_profiles` إلى `authenticated`، وتصحيح predicate قراءة matches ليطابق `mp.match_id = matches.id`.
 - **Content release:** أُطلقت أعلام الدول الرسمية المحددة فقط عندما يحتوي كل سؤال على إجابة صحيحة واحدة؛ لا يوجد bulk activation لبنك `needs_review`.
-- **Edge Functions المعدلة:** `room` و`match` و`answer` نُشرت بنجاح، وكلها `ACTIVE`.
+- **Edge Functions المعدلة:** `match` نُشرت فعليًا بعد إصلاح مسارات `_shared`، وأصبحت `ACTIVE` بالإصدار 51، `verify_jwt=true`، والبصمة `c7a8d94c657a0d562032054f4158c7ef2605931d7e83113e116d859e65e25033`. Production يثبت أيضًا `room` ACTIVE بالإصدار 24 و`answer` ACTIVE بالإصدار 22.
 
 | الوظيفة | الحالة | الإصدار المثبت |
 |---|---|---:|
-| answer | ACTIVE | 21 |
-| match | ACTIVE | 49 |
-| room | ACTIVE | 23 |
+| answer | ACTIVE | 22 |
+| match | ACTIVE | 51 |
+| room | ACTIVE | 24 |
 
 - بقية الوظائف الموجودة في Production بقيت `ACTIVE` ولم تُعاد إعادة نشرها دون تغيير مصدر.
 - نشر الوظائف لا يثبت وحده دورة شراء أو إعلان أو اختبار أجهزة متعدد.
@@ -41,4 +42,4 @@
 
 ## قرار الإطلاق
 
-**NO-GO للإطلاق العام أو إعلان Store Ready.** الحالة الحالية **مرشح تقني محلي فقط**: الفحوص المحلية ناجحة، لكن migration الجديدة والنشر المطابق للوظائف لم يُثبتا على Production بسبب قيد الشبكة. يلزم قبل الإطلاق العام إثبات AAB موقّع، Google Play Billing وRestore وRTDN، AdMob SSV، LiveKit، واختبارات تشغيل متعددة الأجهزة قابلة للتدقيق، ثم قياس cohort مثل D1/D7 وإكمال Daily وRematch وتحويل Plus.
+**NO-GO للإطلاق العام أو إعلان Store Ready.** migrations المطلوبة و`match` الإصدار 51 أصبحت مثبتة فعليًا على Production، لكن Supabase advisories ما زالت تعرض تحذيرات RLS/صلاحيات وأداء يلزم تنظيفها تدريجيًا. يلزم قبل الإطلاق العام إثبات AAB موقّع، Google Play Billing وRestore وRTDN، AdMob SSV، LiveKit، واختبارات تشغيل متعددة الأجهزة قابلة للتدقيق، ثم قياس cohort مثل D1/D7 وإكمال Daily وRematch وتحويل Plus.
