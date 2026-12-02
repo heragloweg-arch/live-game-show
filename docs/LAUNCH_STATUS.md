@@ -16,7 +16,7 @@
 - **Database verification:** ثبتت قيود الفروع والأوراق `1..10`، حالات الدعوات الخمس، أعمدة `daily_challenges_completed` و`solo_leaves_completed` و`last_seen_at`، فهرس الحضور، إضافة `match_invites` إلى Realtime، والدوال الجديدة. لم تعد هناك migrations متبقية من الدفعة المطلوبة غير مسجلة في سجل Production.
 - **Security hardening:** طُبقت حماية إضافية بتقييد تحديث profiles من العميل إلى `username/display_name/avatar_url/onboarding_done`، تقييد `get_public_profiles` إلى `authenticated`، وتصحيح predicate قراءة matches ليطابق `mp.match_id = matches.id`.
 - **Content release:** أُطلقت أعلام الدول الرسمية المحددة فقط عندما يحتوي كل سؤال على إجابة صحيحة واحدة؛ لا يوجد bulk activation لبنك `needs_review`.
-- **Edge Functions المعدلة:** محاولة نشر `match` من commit `066fe24d` وصلت إلى رفع الملفات ثم فشلت قبل النشر برسالة Supabase `401 Invalid access token`. لذلك لم يتغير إصدار `match`، ولا يوجد دليل على نشر الكود المعدل. Production يثبت فقط الإصدارات السابقة: `match` 51، `room` 24، و`answer` 22.
+- **Edge Functions المعدلة:** محاولة نشر `match` من الإصلاح المحلي الأخير وصلت إلى رفع الملفات ثم فشلت قبل النشر برسالة Supabase `401 Invalid access token`. لذلك لم يتغير إصدار `match`، ولا يوجد دليل على نشر الكود المعدل. Production يثبت فقط الإصدارات السابقة: `match` 51، `room` 24، و`answer` 22.
 
 | الوظيفة | الحالة | الإصدار المثبت |
 |---|---|---:|
