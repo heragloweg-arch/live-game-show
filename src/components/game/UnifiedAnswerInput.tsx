@@ -3,7 +3,7 @@ import type { ChallengeContractView } from '../../utils/challengeContract';
 import { choicesOf, getAnswerLength } from '../../utils/challengeContract';
 import { LetterPoolBoard } from './LetterPoolBoard';
 
-type Feedback = 'correct' | 'wrong' | null;
+type Feedback = 'correct' | 'wrong' | 'timeout' | null;
 
 type Props = {
   challenge: ChallengeContractView;
@@ -75,6 +75,8 @@ export function UnifiedAnswerInput({
               }}
               className={`min-h-12 rounded-xl border px-4 py-3 text-right font-semibold transition ${
                 removed ? 'cursor-not-allowed border-white/5 bg-white/5 text-white/20 line-through' :
+                feedback && challenge.correctChoiceId === id ? 'border-emerald-300 bg-emerald-400/25 text-emerald-50 ring-2 ring-emerald-300/50' :
+                feedback === 'wrong' || feedback === 'timeout' ? 'border-rose-300/20 bg-rose-400/5 text-white/45' :
                 selected ? 'border-zatona-400 bg-zatona-500/20 text-white ring-2 ring-zatona-400/40' :
                 'border-white/10 bg-white/5 text-white/85 hover:border-zatona-400/70 hover:bg-white/10'
               }`}

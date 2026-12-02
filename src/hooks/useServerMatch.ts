@@ -52,11 +52,14 @@ export function useServerMatch() {
   const [answer, setAnswer] = useState('');
   const stopRealtimeRef = useRef<(() => void) | null>(null);
   const localTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const startRoundTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nextRoundInFlightRef = useRef(false);
 
   const clearTimers = () => {
     if (localTimerRef.current) clearInterval(localTimerRef.current);
     localTimerRef.current = null;
+    if (startRoundTimerRef.current) clearTimeout(startRoundTimerRef.current);
+    startRoundTimerRef.current = null;
     if (stopRealtimeRef.current) {
       stopRealtimeRef.current();
       stopRealtimeRef.current = null;
@@ -113,7 +116,9 @@ export function useServerMatch() {
       attachRealtime(state.matchId);
 
       // Auto start first round after VS
-      setTimeout(async () => {
+      startRoundTimerRef.current = setTimeout(async () => {
+        startRoundTimerRef.current = null;
+        if (useMatchStore.getState().match?.matchId !== state.matchId) return;
         try {
           const started = await apiStartRound(state.matchId);
           setMatch(started);
@@ -139,7 +144,9 @@ export function useServerMatch() {
       track('rematch_requested', { previousMatchId, matchId: state.matchId, mode: '1v1' });
       track('match_start', { matchId: state.matchId, mode: 'rematch' });
       setPhase('vs'); attachRealtime(state.matchId);
-      setTimeout(async () => {
+      startRoundTimerRef.current = setTimeout(async () => {
+        startRoundTimerRef.current = null;
+        if (useMatchStore.getState().match?.matchId !== state.matchId) return;
         try { const started = await apiStartRound(state.matchId); setMatch(started); setAnswer(''); setPhase('playing'); startLocalCountdown(); }
         catch (e) { setError(e instanceof Error ? e.message : String(e)); setPhase('error'); }
       }, 1200);

@@ -7,6 +7,8 @@ export interface ChallengeContractView {
   letterPool?: string[];
   letter_pool?: string[];
   maxLength?: number;
+  correctChoiceId?: string | null;
+  correctAnswer?: string | null;
 }
 
 function lettersOf(challenge: ChallengeContractView) {

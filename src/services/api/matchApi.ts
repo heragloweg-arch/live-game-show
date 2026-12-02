@@ -222,8 +222,6 @@ export type DirectPlayer = {
   id: string;
   display_name: string;
   avatar_url?: string | null;
-  level: number;
-  score: number;
   last_seen_at: string;
 };
 

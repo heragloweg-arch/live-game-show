@@ -9,7 +9,7 @@ interface Props {
   onChange: (value: string) => void;
   onComplete?: (value: string) => void;
   disabled?: boolean;
-  feedback?: 'correct' | 'wrong' | null;
+  feedback?: 'correct' | 'wrong' | 'timeout' | null;
 }
 
 const DISTRACTORS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
@@ -107,7 +107,7 @@ export function LetterPoolBoard({ letters, maxLength, onChange, onComplete, disa
         className={cn(
           'flex min-h-[52px] flex-wrap justify-center gap-2 rounded-2xl border px-3 py-3 transition-colors',
           feedback === 'correct' && 'border-emerald-400/50 bg-emerald-500/10',
-          feedback === 'wrong' && 'border-red-400/50 bg-red-500/10',
+          (feedback === 'wrong' || feedback === 'timeout') && 'border-red-400/50 bg-red-500/10',
           !feedback && 'border-white/10 bg-black/30',
         )}
       >
@@ -121,7 +121,7 @@ export function LetterPoolBoard({ letters, maxLength, onChange, onComplete, disa
               className={cn(
                 'flex h-11 w-11 items-center justify-center rounded-xl border font-display text-lg font-bold',
                 feedback === 'correct' && ch && 'border-emerald-400 bg-emerald-500/30 text-emerald-50',
-                feedback === 'wrong' && ch && 'border-red-400 bg-red-500/30 text-red-100',
+                (feedback === 'wrong' || feedback === 'timeout') && ch && 'border-red-400 bg-red-500/30 text-red-100',
                 !feedback && 'border-dashed border-white/20 bg-white/5 text-white',
               )}
             >

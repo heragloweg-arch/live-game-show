@@ -629,10 +629,6 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
     .eq('round_number', match.current_round)
     .maybeSingle();
 
-  const { data: roundChoices } = round?.challenge?.id
-    ? await supabase.from('challenge_choices').select('choice_id, label').eq('challenge_id', round.challenge.id).order('choice_id')
-    : { data: [] };
-
   let myLastAnswer = null;
   if (viewerId && round?.id) {
     const { data: sub } = await supabase
@@ -653,6 +649,24 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
       };
     }
   }
+
+  // Correctness is never part of the live question payload. Once this viewer
+  // has a persisted result, reveal only the answer for the current round so
+  // wrong/timeout states can explain the result without enabling prediction.
+  const revealAnswer = Boolean(myLastAnswer && round?.challenge?.id);
+  const { data: roundChoices } = round?.challenge?.id
+    ? await supabase
+      .from('challenge_choices')
+      .select(revealAnswer ? 'choice_id, label, is_correct' : 'choice_id, label')
+      .eq('challenge_id', round.challenge.id)
+      .order('choice_id')
+    : { data: [] };
+  const correctChoice = revealAnswer
+    ? (roundChoices ?? []).find((choice: any) => choice.is_correct)
+    : null;
+  const { data: acceptedAnswers } = revealAnswer
+    ? await supabase.from('challenge_answers').select('normalized_answer').eq('challenge_id', round.challenge.id).limit(1)
+    : { data: [] };
   let soloCorrectCount: number | undefined;
   let soloRequiredCorrect: number | undefined;
   let soloLeafQuestions: number | undefined;
@@ -722,6 +736,8 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
             timeLimitMs: round.challenge?.time_limit_ms ?? 15000,
             letterPool: round.challenge?.letter_pool,
             maxLength: round.challenge?.max_length,
+            correctChoiceId: correctChoice?.choice_id ?? null,
+            correctAnswer: acceptedAnswers?.[0]?.normalized_answer ?? null,
             imageUrl: round.challenge?.image_url ?? null,
             imageAssetPath: round.challenge?.asset_path ?? null,
             choices: roundChoices.map((choice: any) => ({ id: choice.choice_id, label: choice.label })),

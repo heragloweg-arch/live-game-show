@@ -77,6 +77,9 @@ export interface Challenge {
   difficulty: Difficulty;
   /** Client receives choices only for knowledge type. Correctness never sent. */
   choices?: { id: string; label: string }[];
+  /** Revealed only after the server has persisted this player's result. */
+  correctChoiceId?: string | null;
+  correctAnswer?: string | null;
   answerFormat?: AnswerFormat;
   /** For speed/words: letter pool or hint structure. */
   letterPool?: string[];

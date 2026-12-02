@@ -343,7 +343,7 @@ export function MatchScreen() {
                     value={active.answer ?? answer}
                     selectedChoice={selectedChoice}
                     disabled={phase !== 'playing'}
-                    feedback={phase === 'round_result' ? (match.lastAnswerResult?.outcome === 'correct' ? 'correct' : 'wrong') : null}
+                    feedback={phase === 'round_result' ? (match.lastAnswerResult?.outcome === 'correct' ? 'correct' : match.lastAnswerResult?.outcome === 'timeout' ? 'timeout' : 'wrong') : null}
                     removedChoiceIds={removedChoices}
                     onChange={(value) => { setAnswer(value); active.setAnswer(value); }}
                     onChoiceChange={setSelectedChoice}
@@ -387,6 +387,11 @@ export function MatchScreen() {
                         +{match.lastAnswerResult.points + (match.lastAnswerResult.bonus ?? 0)} نقطة
                       </p>
                     )}
+                  {match.lastAnswerResult?.outcome !== 'correct' && match.round.challenge?.correctAnswer && (
+                    <p className="mb-4 rounded-xl border border-emerald-300/30 bg-emerald-400/10 px-3 py-2 text-sm font-bold text-emerald-200">
+                      الإجابة الصحيحة: {match.round.challenge.correctAnswer}
+                    </p>
+                  )}
                   <button onClick={handleNext} className="btn-primary w-full">
                     {(match.currentRound ?? 1) >= (match.totalRounds ?? 5)
                       ? 'النتيجة النهائية'
