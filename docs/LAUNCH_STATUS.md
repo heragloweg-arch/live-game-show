@@ -4,7 +4,7 @@
 
 ## المصدر والـartifact
 
-- **المستودع:** `main`، آخر commit محلي لهذه الدفعة: `066fe24d` (`fix: harden daily progression and match reveal contract`).
+- **المستودع:** `main`، تم حفظ إصلاحات هذه الدفعة في commit محلي على `main` بعنوان `fix: harden daily progression and match reveal contract`.
 - **الرفع:** تم إنشاء commit محلي؛ لم يتم push في هذه الدفعة.
 - **Build:** `npm run build` نجح، و`PACKAGE_MANIFEST.json` يُولد تلقائيًا من `dist/build-info.json`.
 - **Performance:** lazy loading لـLiveKit محفوظ. تحذير chunk الكبير ظاهر كما هو ولم يُخفَ عبر `chunkSizeWarningLimit`.
