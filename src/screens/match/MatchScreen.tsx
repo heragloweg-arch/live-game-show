@@ -129,6 +129,14 @@ export function MatchScreen() {
     setRemovedChoices([]);
   };
 
+  useEffect(() => {
+    if (phase !== 'round_result' || !match?.lastAnswerResult) return;
+    const outcome = match.lastAnswerResult.outcome;
+    if (outcome !== 'wrong' && outcome !== 'timeout') return;
+    const timer = window.setTimeout(handleNext, 1100);
+    return () => window.clearTimeout(timer);
+  }, [phase, match?.lastAnswerResult?.requestId]);
+
   const handleFiftyFifty = async () => {
     if (!match?.matchId || !match.round || lifelineBusy) return;
     setLifelineBusy(true);
@@ -374,7 +382,7 @@ export function MatchScreen() {
                     {match.lastAnswerResult?.outcome === 'timeout' && 'فات الأوان'}
                   </p>
                   {match.lastAnswerResult?.outcome !== 'correct' && (
-                    <p className="mb-4 text-xs text-white/50">توقّف الانتقال بعد النتيجة. اضغط للمتابعة عندما تكون مستعدًا.</p>
+                    <p className="mb-4 text-xs text-white/50">سيتم الانتقال إلى الجولة التالية تلقائيًا…</p>
                   )}
                   {match.lastAnswerResult &&
                     match.lastAnswerResult.points + (match.lastAnswerResult.bonus ?? 0) > 0 && (

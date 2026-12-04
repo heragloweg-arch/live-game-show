@@ -82,6 +82,12 @@ export function DailyChallengeScreen() {
     }
   };
 
+  useEffect(() => {
+    if (!result || result.correct || !pack || packComplete || activeSlot >= pack.slots.length - 1) return;
+    const timer = window.setTimeout(() => moveToSlot(activeSlot + 1), 1050);
+    return () => window.clearTimeout(timer);
+  }, [activeSlot, pack, packComplete, result]);
+
   if (loading) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-9 w-9 animate-spin text-orange-400" /></div>;
   if (!pack) return <div className="p-6 text-center text-red-300">{error ?? 'تعذر تحميل رحلة اليوم'}</div>;
 
@@ -108,7 +114,8 @@ export function DailyChallengeScreen() {
           {result && <p className={cn('mt-2 text-sm font-bold', result.correct ? 'text-emerald-300' : 'text-red-300')}>{result.correct ? `إجابة صحيحة · +${result.coinGain || 50} عملة` : 'إجابة خاطئة'}</p>}
           {result?.correct && <p className="mt-1 text-sm text-white/55">+{result.xpGain} XP</p>}
           {packComplete && <RewardedCoinsCTA perfect={perfectPack} />}
-          {!packComplete && activeSlot < pack.slots.length - 1 && <button type="button" onClick={() => moveToSlot(activeSlot + 1)} className="btn-primary mt-5 w-full">متابعة إلى المحطة التالية</button>}
+          {!packComplete && activeSlot < pack.slots.length - 1 && result?.correct && <button type="button" onClick={() => moveToSlot(activeSlot + 1)} className="btn-primary mt-5 w-full">متابعة إلى المحطة التالية</button>}
+          {!packComplete && activeSlot < pack.slots.length - 1 && result && !result.correct && <p className="mt-5 text-xs text-white/45">سيتم الانتقال إلى المحطة التالية تلقائيًا…</p>}
         </div> : hasPlayableAnswerContract(slot.challenge) ? <>
           <div className="mb-4 flex items-center justify-center gap-2 text-xs text-white/45"><Trophy className="h-4 w-4 text-gold-400" />+{slot.bonus_coins} عملة · +{slot.bonus_xp} XP</div>
           <UnifiedAnswerInput challenge={slot.challenge} value={answer} selectedChoice={selected} disabled={submitting} onChange={setAnswer} onChoiceChange={setSelected} onSubmit={(value) => void submit(value)} />
