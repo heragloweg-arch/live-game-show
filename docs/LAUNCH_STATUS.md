@@ -30,7 +30,7 @@
 
 ## بوابات الجودة
 
-- **PASS محلي:** TypeScript، ESLint، Vitest (27 اختبارًا)، production build، وطابور المراجعة (119 سجلًا، 3 اختيارات وإجابة واحدة لكل سجل)، و`git diff --check`. أزيل الانتقال التلقائي بعد نتيجة المباراة وDaily، وأصبح زر المتابعة صريحًا.
+- **PASS محلي:** TypeScript، ESLint، Vitest (27 اختبارًا)، production build، وطابور المراجعة (119 سجلًا، 3 اختيارات وإجابة واحدة لكل سجل)، و`git diff --check`. الانتقال بعد `wrong/timeout` تلقائي بعد مهلة عرض قصيرة، والإجابة الصحيحة تبقى بمتابعة يدوية.
 - **Migration Production:** آخر migration المسجلة `20261202014355`; تفعيل version 42 وتوزيع Solo 500 سؤال غير مثبتين على Production.
 - **نشر match:** BLOCKED — اعتماد Supabase المقدم أعاد `401 Invalid access token`؛ يلزم اعتماد صالح لإعادة المحاولة.
 - **E2E خارجي:** لا يُرفع إلى دليل مستقل في هذه الدفعة لعدم وجود logs أو screenshots أو IDs قابلة لإعادة التحقق داخل البيئة.
