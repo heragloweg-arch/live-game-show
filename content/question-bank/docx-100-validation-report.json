@@ -1,0 +1,13 @@
+{
+  "source": "/home/ubuntu/projects/qaddaha-e5641db9/100_سؤال_مسابقات_عامة.docx",
+  "expectedQuestions": 100,
+  "detectedQuestions": 100,
+  "missingQuestionNumbers": [],
+  "duplicateQuestionNumbers": [],
+  "structurallyEligible": 71,
+  "blockedForHumanReview": 29,
+  "activation": "blocked_until_human_factual_and_wording_review",
+  "reasons": {
+    "expected_exactly_one_explicit_answer_marker": 29
+  }
+}
