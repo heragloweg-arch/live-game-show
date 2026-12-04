@@ -16,6 +16,7 @@
 - **Database verification:** ثبتت قيود الفروع والأوراق `1..10`، حالات الدعوات الخمس، أعمدة `daily_challenges_completed` و`solo_leaves_completed` و`last_seen_at`، فهرس الحضور، إضافة `match_invites` إلى Realtime، والدوال الجديدة. لم تعد هناك migrations متبقية من الدفعة المطلوبة غير مسجلة في سجل Production.
 - **Security hardening:** طُبقت حماية إضافية بتقييد تحديث profiles من العميل إلى `username/display_name/avatar_url/onboarding_done`، تقييد `get_public_profiles` إلى `authenticated`، وتصحيح predicate قراءة matches ليطابق `mp.match_id = matches.id`.
 - **Content release:** أُطلقت أعلام الدول الرسمية المحددة فقط عندما يحتوي كل سؤال على إجابة صحيحة واحدة؛ لا يوجد bulk activation لبنك `needs_review`.
+- **Question-bank review queue (2026-12-04):** أُنشئت دفعة قابلة لإعادة التوليد تضم 69 مرشحًا مصححًا من DOCX و50 سؤالًا دينيًا، وكلها `active=false` و`qa_status='needs_review'`. الأسئلة الدينية موسومة صراحةً بـ`religious_review_required`، ولم تدخل توزيع Solo أو أي pool حي.
 - **Edge Functions المعدلة:** محاولة نشر `match` من الإصلاح المحلي الأخير وصلت إلى رفع الملفات ثم فشلت قبل النشر برسالة Supabase `401 Invalid access token`. لذلك لم يتغير إصدار `match`، ولا يوجد دليل على نشر الكود المعدل. Production يثبت فقط الإصدارات السابقة: `match` 51، `room` 24، و`answer` 22.
 
 | الوظيفة | الحالة | الإصدار المثبت |
@@ -29,7 +30,7 @@
 
 ## بوابات الجودة
 
-- **PASS محلي:** TypeScript، ESLint، Vitest، production gates، contract inventory، content release، solo progression (100 مرحلة/5 أسئلة/4 صحيحة)، production build، و`git diff --check`.
+- **PASS محلي:** TypeScript، ESLint، Vitest (27 اختبارًا)، contract inventory، content release، solo progression (100 مرحلة/5 أسئلة/4 صحيحة)، production build، وطابور المراجعة (119 سجلًا، 3 اختيارات وإجابة واحدة لكل سجل)، و`git diff --check`.
 - **Migration Production:** PASS — migration `20261202014355` مسجلة، وتواقيع RPC والصلاحيات تحققت بعد التطبيق.
 - **نشر match:** BLOCKED — اعتماد Supabase المقدم أعاد `401 Invalid access token`؛ يلزم اعتماد صالح لإعادة المحاولة.
 - **E2E خارجي:** لا يُرفع إلى دليل مستقل في هذه الدفعة لعدم وجود logs أو screenshots أو IDs قابلة لإعادة التحقق داخل البيئة.
@@ -44,4 +45,4 @@
 
 ## قرار الإطلاق
 
-**NO-GO للإطلاق العام أو إعلان Store Ready.** migration الإصلاح أصبحت مثبتة فعليًا على Production، لكن كود `match` الجديد لم يُنشر بسبب اعتماد غير صالح، وSupabase advisories ما زالت تعرض تحذيرات RLS/صلاحيات وأداء يلزم تنظيفها تدريجيًا. يلزم قبل الإطلاق العام إثبات نشر match بالإصدار/البصمة، ثم AAB موقّع، Google Play Billing وRestore وRTDN، AdMob SSV، LiveKit، واختبارات تشغيل متعددة الأجهزة قابلة للتدقيق، ثم قياس cohort مثل D1/D7 وإكمال Daily وRematch وتحويل Plus.
+**NO-GO للإطلاق العام أو إعلان Store Ready.** migration الإصلاح أصبحت مثبتة فعليًا على Production، بينما دفعة الأسئلة الجديدة محفوظة كطابور مراجعة غير مفعّل ولم تُستخدم في اللعب. كود `match` الجديد لم يُنشر بسبب اعتماد غير صالح، وSupabase advisories ما زالت تعرض تحذيرات RLS/صلاحيات وأداء يلزم تنظيفها تدريجيًا. يلزم قبل الإطلاق العام اعتماد المحتوى الديني فرديًا، بناء pool من 500 سؤال قابل للعب قبل عقد 100×5، إثبات نشر match بالإصدار/البصمة، ثم AAB موقّع، Google Play Billing وRestore وRTDN، AdMob SSV، LiveKit، واختبارات تشغيل متعددة الأجهزة قابلة للتدقيق، ثم قياس cohort مثل D1/D7 وإكمال Daily وRematch وتحويل Plus.

@@ -1,0 +1,2720 @@
+[
+  {
+    "id": "730f4e97a5a809d63672202584e9b240",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 1,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي عاصمة كندا؟",
+    "options": [
+      "وتاوا",
+      "تورونتو",
+      "فانكوفر"
+    ],
+    "correctIndex": 0,
+    "answer": "وتاوا",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "c4f7e90ae96dc2cb4202b9989532f0bb",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 2,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من هو أول رجل وطأت قدماه سطح القمر؟",
+    "options": [
+      "نيل أرمسترونغ",
+      "از ألدرين",
+      "يوري جاجارين"
+    ],
+    "correctIndex": 0,
+    "answer": "نيل أرمسترونغ",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "c7ab812081e3f67b150e2b5cc485a429",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 3,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "في أي بلد يقع برج بيزا المائل؟",
+    "options": [
+      "إيطاليا",
+      "فرنسا",
+      "اليونان"
+    ],
+    "correctIndex": 0,
+    "answer": "إيطاليا",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "fe6fc535ecc4f26a01d7a6d1f5ea66bf",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 4,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو أكبر محيط على وجه الأرض؟",
+    "options": [
+      "المحيط الهادئ",
+      "المحيط الأطلسي",
+      "المحيط الهندي"
+    ],
+    "correctIndex": 0,
+    "answer": "المحيط الهادئ",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "c550eeb8b4b8ddeab40344e4edca717d",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 5,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من هو مؤلف كتاب \"ألف ليلة وليلة\"؟",
+    "options": [
+      "مؤلفون على مر العصور",
+      "مؤلفون مجهولون على مر العصور",
+      "ابن المقفع"
+    ],
+    "correctIndex": 0,
+    "answer": "مؤلفون على مر العصور",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "f9beb97f42d10f161fd40d78e803abbe",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 7,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي أصغر دولة في العالم من حيث المساحة؟",
+    "options": [
+      "الفاتيكان",
+      "موناكو",
+      "ناورو"
+    ],
+    "correctIndex": 0,
+    "answer": "الفاتيكان",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "aec194922590876702ae77908d58168a",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 8,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من اكتشف الأمريكتين عام 1492؟",
+    "options": [
+      "كريستوفر كولومبوس",
+      "فرديناند ماجلان",
+      "ماركو بولو"
+    ],
+    "correctIndex": 0,
+    "answer": "كريستوفر كولومبوس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "20c01dbbc95ff7a8bb8c9c9e3fc2360b",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 9,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو النهر الذي يمر بالعاصمة المصرية القاهرة؟",
+    "options": [
+      "النيل",
+      "جلة",
+      "الفرات"
+    ],
+    "correctIndex": 0,
+    "answer": "النيل",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "c87e1050ff110cb989bee83c7e10ee81",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 10,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "أين تقع جبال الألب؟",
+    "options": [
+      "أوروبا",
+      "آسيا",
+      "أمريكا الشمالية"
+    ],
+    "correctIndex": 0,
+    "answer": "أوروبا",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "a09b515dacef8e2dee99f761a6106809",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 11,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من بنى حدائق بابل المعلقة؟",
+    "options": [
+      "نبوخذ نصر الثاني",
+      "حمورابي",
+      "سرجون الأكدي"
+    ],
+    "correctIndex": 0,
+    "answer": "نبوخذ نصر الثاني",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "0c30ad915d7ef0b06761db4d7edd78a3",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 12,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي الدولة التي تُعرف ببلاد الشمس المشرقة؟",
+    "options": [
+      "اليابان",
+      "الصين",
+      "كوريا الجنوبية"
+    ],
+    "correctIndex": 0,
+    "answer": "اليابان",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "fd3d5964aafc945fedf68f44187919a3",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 14,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي أقدم عاصمة مأهولة بالسكان في العالم؟",
+    "options": [
+      "دمشق",
+      "القدس",
+      "أثينا"
+    ],
+    "correctIndex": 0,
+    "answer": "دمشق",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "e5b877a421fba6ccd47cb6c37dc88e0d",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 15,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي الجزر التي تُعرف باسم \"أرض النار\"؟",
+    "options": [
+      "تييرا ديل فويغو",
+      "زر غالاباغوس",
+      "زر المالديف"
+    ],
+    "correctIndex": 0,
+    "answer": "تييرا ديل فويغو",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "77765da5f5b6b64bf9dabfbbafbcb07a",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 16,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "في أي دولة وقعت حرب المائة عام؟",
+    "options": [
+      "فرنسا وإنجلترا",
+      "لمانيا",
+      "روسيا واليابان"
+    ],
+    "correctIndex": 0,
+    "answer": "فرنسا وإنجلترا",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "0b44646008b1497c0fd40533500dedc4",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 17,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من اكتشف أستراليا؟",
+    "options": [
+      "كريستوفر كولومبوس",
+      "يمس كوك",
+      "يل تاسمان"
+    ],
+    "correctIndex": 0,
+    "answer": "كريستوفر كولومبوس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "23180bdc7db78593032382c4bded24fb",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 18,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو أكبر صحراء حارة في العالم؟",
+    "options": [
+      "الصحراء الكبرى",
+      "صحراء غوبي",
+      "الصحراء العربية"
+    ],
+    "correctIndex": 0,
+    "answer": "الصحراء الكبرى",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "f42702ed8cc29be03aea5cc325bcbf25",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 20,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي أطول سلسلة جبلية في العالم؟",
+    "options": [
+      "جبال الأنديز",
+      "جبال الهيمالايا",
+      "جبال الروكي"
+    ],
+    "correctIndex": 0,
+    "answer": "جبال الأنديز",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "52cd405cf651470d8c40282cdaae0145",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 21,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو العنصر الأكثر وفرة في قشرة الأرض؟",
+    "options": [
+      "الأكسجين",
+      "الحديد",
+      "الألومنيوم"
+    ],
+    "correctIndex": 0,
+    "answer": "الأكسجين",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "ea325b09ca53b6d6b62f3bce106cd431",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 22,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الكوكب الأحمر؟",
+    "options": [
+      "المريخ",
+      "الزهرة",
+      "المشتري"
+    ],
+    "correctIndex": 0,
+    "answer": "المريخ",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "d207940d0558bcc5b8bed7d09bdecc84",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 23,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي أصغر عظمة في جسم الإنسان؟",
+    "options": [
+      "عظمة الركاب",
+      "عظمة الفخذ",
+      "عظمة الترقوة"
+    ],
+    "correctIndex": 0,
+    "answer": "عظمة الركاب",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "27e61d939f9a4af3f3c3bb86fcc5ec0b",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 25,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي وحدة قياس القوة في النظام الدولي للوحدات؟",
+    "options": [
+      "النيوتن",
+      "الجول",
+      "الوات"
+    ],
+    "correctIndex": 0,
+    "answer": "النيوتن",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "de290c47f4f6950501b36170e939c6c2",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 26,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو المعدن السائل الوحيد في درجة حرارة الغرفة؟",
+    "options": [
+      "الزئبق",
+      "الذهب",
+      "الفضة"
+    ],
+    "correctIndex": 0,
+    "answer": "الزئبق",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "fd75ba38b129d2ceee4a5276771dee1a",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 27,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الكوكب الذي يمتلك أكبر عدد من الأقمار في المجموعة الشمسية؟",
+    "options": [
+      "زحل",
+      "المشتري",
+      "ورانوس"
+    ],
+    "correctIndex": 0,
+    "answer": "زحل",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "6b8d828ab1a8deee12ac39bc1cd5bf71",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 29,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو العنصر الكيميائي الذي رمزه \"Au\"؟",
+    "options": [
+      "الذهب",
+      "الفضة",
+      "النحاس"
+    ],
+    "correctIndex": 0,
+    "answer": "الذهب",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "a6c5572bc3c50a6fad81603da44efe46",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 30,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو أسرع حيوان على وجه الأرض؟",
+    "options": [
+      "الفهد (الشيتا)",
+      "الحصان",
+      "الأسد"
+    ],
+    "correctIndex": 0,
+    "answer": "الفهد (الشيتا)",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "91deba25d8a9e194eadafcbc504a688e",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 32,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الغاز الذي يشكل الجزء الأكبر من الغلاف الجوي للأرض؟",
+    "options": [
+      "النيتروجين",
+      "الأكسجين",
+      "ثاني أكسيد الكربون"
+    ],
+    "correctIndex": 0,
+    "answer": "النيتروجين",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "d4f4de3dc19cdc1bcde79050e306d587",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 33,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو القانون الذي ينص على أن \"لكل فعل رد فعل مساوٍ له في المقدار ومعاكس له في الاتجاه\"؟",
+    "options": [
+      "قانون نيوتن الثالث",
+      "قانون نيوتن الأول",
+      "قانون نيوتن الثاني"
+    ],
+    "correctIndex": 0,
+    "answer": "قانون نيوتن الثالث",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "a7c183a3a6e437832dff475b2814e7a4",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 34,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو أكبر حيوان على وجه الأرض؟",
+    "options": [
+      "الحوت الأزرق",
+      "الفيل الإفريقي",
+      "الديناصور"
+    ],
+    "correctIndex": 0,
+    "answer": "الحوت الأزرق",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "bd4fe59606bb2bd0a5e2a890639f49d1",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 35,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الاسم العلمي للإنسان الحديث؟",
+    "options": [
+      "هومو سابينس",
+      "هومو إريكتوس",
+      "إنسان نياندرتال"
+    ],
+    "correctIndex": 0,
+    "answer": "هومو سابينس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "68c21cf200358cbfc7bca47f17b05dfd",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 37,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الكوكب الأكثر سخونة في المجموعة الشمسية؟",
+    "options": [
+      "الزهرة",
+      "عطارد",
+      "المريخ"
+    ],
+    "correctIndex": 0,
+    "answer": "الزهرة",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "e2c2466bf3521b1f5ee56a25f1607d61",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 39,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو أكبر عضو داخلي في جسم الإنسان؟",
+    "options": [
+      "الكبد",
+      "القلب",
+      "الدماغ"
+    ],
+    "correctIndex": 0,
+    "answer": "الكبد",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "02aa38d12be378ca2e66f25797c3ca57",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 40,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الغاز الذي تستخدمه النباتات في عملية التمثيل الضوئي؟",
+    "options": [
+      "ثاني أكسيد الكربون",
+      "الأكسجين",
+      "النيتروجين"
+    ],
+    "correctIndex": 0,
+    "answer": "ثاني أكسيد الكربون",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "80095d4a42bd566b4cdcdaf338f4c1bb",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 41,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من هو الرسام الذي رسم لوحة \"الموناليزا\"؟",
+    "options": [
+      "ليوناردو دافنشي",
+      "فنسنت فان جوخ",
+      "ابلو بيكاسو"
+    ],
+    "correctIndex": 0,
+    "answer": "ليوناردو دافنشي",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "5a018623d3c3f79a3a6760be13f63f84",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 42,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من هو مؤلف ملحمة \"الإلياذة\" و\"الأوديسة\"؟",
+    "options": [
+      "هوميروس",
+      "فرجيل",
+      "سوفوكليس"
+    ],
+    "correctIndex": 0,
+    "answer": "هوميروس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "8560169c84c9782502cf50989083d9a4",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 43,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي الرياضة التي تُعرف بـ \"ملكة الألعاب\"؟",
+    "options": [
+      "ألعاب القوى",
+      "كرة القدم",
+      "السباحة"
+    ],
+    "correctIndex": 0,
+    "answer": "ألعاب القوى",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "86b97e5f67a20f5b43a5981128f97868",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 44,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من هو الكاتب المسرحي الإنجليزي الشهير الذي كتب \"هاملت\" و\"روميو وجولييت\"؟",
+    "options": [
+      "ويليام شكسبير",
+      "تشارلز ديكنز",
+      "ين أوستن"
+    ],
+    "correctIndex": 0,
+    "answer": "ويليام شكسبير",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "128e909e6735ff455dce09ad2c25757c",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 45,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "أي فنان قام بنحت تمثال \"داود\" الشهير؟",
+    "options": [
+      "مايكل أنجلو",
+      "وناتيلو",
+      "رفائيل"
+    ],
+    "correctIndex": 0,
+    "answer": "مايكل أنجلو",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "ef88cbf2507658f587ca3cf8ee935c8d",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 46,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي عاصمة الفنون والثقافة في المغرب؟",
+    "options": [
+      "فاس",
+      "الرباط",
+      "مراكش"
+    ],
+    "correctIndex": 0,
+    "answer": "فاس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "c1cf4c380c4060f62ae6ec2989954ce6",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 49,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من هو الروائي المصري الحائز على جائزة نوبل في الأدب؟",
+    "options": [
+      "نجيب محفوظ",
+      "طه حسين",
+      "يوسف إدريس"
+    ],
+    "correctIndex": 0,
+    "answer": "نجيب محفوظ",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "b02f6038a90761a4f4fc9ea615e306a4",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 50,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو نوع الموسيقى الذي اُشتهر به ألفيس بريسلي؟",
+    "options": [
+      "الروك آند رول",
+      "الجاز",
+      "الكلاسيكية"
+    ],
+    "correctIndex": 0,
+    "answer": "الروك آند رول",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "d605d3b92bdc802b85adbeaba7024506",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 51,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "أي منتخب فاز بأول كأس عالم لكرة القدم في عام 1930؟",
+    "options": [
+      "أوروغواي",
+      "البرازيل",
+      "الأرجنتين"
+    ],
+    "correctIndex": 0,
+    "answer": "أوروغواي",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "f6fc0bfaf706e8c2309a64a14bb9ce27",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 52,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من ألّف النشيد الوطني الفرنسي \"لامارسييز\"؟",
+    "options": [
+      "رودجيه دي ليل",
+      "ان بابتيست لولي",
+      "كلود ديبوسي"
+    ],
+    "correctIndex": 0,
+    "answer": "رودجيه دي ليل",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "ed54e7c4f1e4608f4f481b6df8923445",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 53,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "أي رياضة يُطلق عليها اسم \"الشطرنج المتحرك\"؟",
+    "options": [
+      "الجودو",
+      "المصارعة",
+      "التايكوندو"
+    ],
+    "correctIndex": 0,
+    "answer": "الجودو",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "ad85d087509dcc0c7c40779c7f02ff78",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 54,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من هو المؤلف الموسيقي الألماني الذي فقد بصره في نهاية حياته؟",
+    "options": [
+      "يوهان سيباستيان باخ",
+      "لودفيج فان بيتهوفن",
+      "موزارت"
+    ],
+    "correctIndex": 0,
+    "answer": "يوهان سيباستيان باخ",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "7c3c08b8a540356baac5f157e9bfa634",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 56,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من هو الشاعر الجاهلي الذي عُرف بـ \"الملك الضليل\"؟",
+    "options": [
+      "امرؤ القيس",
+      "عنترة بن شداد",
+      "زهير بن أبي سُلمى"
+    ],
+    "correctIndex": 0,
+    "answer": "امرؤ القيس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "2bcd93f97c996e449e50578896e55175",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 57,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "في أي مدينة يقع متحف اللوفر الشهير؟",
+    "options": [
+      "باريس",
+      "روما",
+      "مدريد"
+    ],
+    "correctIndex": 0,
+    "answer": "باريس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "81e02254aae9281330cb461d7b409f7e",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 59,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من هو اللاعب الذي يُعرف بـ \"الجوهرة السوداء\" في كرة القدم؟",
+    "options": [
+      "بيليه",
+      "مارادونا",
+      "رونالدو"
+    ],
+    "correctIndex": 0,
+    "answer": "بيليه",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "b3a7af14dd85f7f1e29d3937fcde192f",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 60,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو نوع فن الدفاع عن النفس الذي نشأ في اليابان ويعتمد على الرمي والتثبيت؟",
+    "options": [
+      "الجودو",
+      "الكاراتيه",
+      "الأيكيدو"
+    ],
+    "correctIndex": 0,
+    "answer": "الجودو",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "580b9cd48f8e10d3b28fa019b8c50cf6",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 65,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "من هو مؤسس شركة مايكروسوفت؟",
+    "options": [
+      "بيل غيتس",
+      "ستيف جوبز",
+      "مارك زوكربيرغ"
+    ],
+    "correctIndex": 0,
+    "answer": "بيل غيتس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "cf28486ee0925a8230ba302ba89aa6c0",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 72,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو جزء الكمبيوتر الذي يُعتبر \"عقل\" الجهاز؟",
+    "options": [
+      "وحدة المعالجة المركزية (CPU)",
+      "القرص الصلب (HDD)",
+      "ذاكرة الوصول العشوائي (RAM)"
+    ],
+    "correctIndex": 0,
+    "answer": "وحدة المعالجة المركزية (CPU)",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "484c7d175a679ccc794ff0632d972932",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 74,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الأقوى في سرعة نقل البيانات؟",
+    "options": [
+      "واي فاي",
+      "واي فاي (Wi-Fi)",
+      "(Bluetooth) بلوتوث .أ"
+    ],
+    "correctIndex": 0,
+    "answer": "واي فاي",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "c3430964276bdc0f656ce69699aa4dde",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 78,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الاسم التقني لوحدة التخزين التي لا تفقد بياناتها عند انقطاع التيار الكهربائي؟",
+    "options": [
+      "ذاكرة القراءة فقط (ROM)",
+      "ذاكرة الوصول العشوائي (RAM)",
+      "الذاكرة الفلاشية Memory) (Flash"
+    ],
+    "correctIndex": 0,
+    "answer": "ذاكرة القراءة فقط (ROM)",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "677ac50991fa05dfd6647f802338b914",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 81,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الاسم القديم لمدينة إسطنبول التركية؟",
+    "options": [
+      "القسطنطينية",
+      "نقرة",
+      "فسس"
+    ],
+    "correctIndex": 0,
+    "answer": "القسطنطينية",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "985f13aa791ac636761d932222bc1356",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 82,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو اللون الذي يرمز إلى السلام في العديد من الثقافات؟",
+    "options": [
+      "الأبيض",
+      "الأحمر",
+      "الأسود"
+    ],
+    "correctIndex": 0,
+    "answer": "الأبيض",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "13506297c1cfc5668dc161c411a04395",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 83,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي أكبر مكتبة في العالم من حيث عدد الكتب؟",
+    "options": [
+      "مكتبة الكونغرس الأمريكية",
+      "مكتبة برلين الحكومية",
+      "المكتبة البريطانية"
+    ],
+    "correctIndex": 0,
+    "answer": "مكتبة الكونغرس الأمريكية",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "2a5a5acc7c4e447cce4fd648b90f9173",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 84,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو المشروب الوطني لليابان؟",
+    "options": [
+      "الساكي",
+      "الشاي",
+      "الماء"
+    ],
+    "correctIndex": 0,
+    "answer": "الساكي",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "e5ab0f1a01c12733bf175490ad616b92",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 85,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الاسم الذي يُطلق على العملة الرسمية للمملكة المتحدة؟",
+    "options": [
+      "الجنيه الإسترليني",
+      "اليورو",
+      "الدولار"
+    ],
+    "correctIndex": 0,
+    "answer": "الجنيه الإسترليني",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "99952763e2e94a0b39a8bc5f6dcba381",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 86,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو أشهر طبق إيطالي يُقدم في كل أنحاء العالم؟",
+    "options": [
+      "البيتزا",
+      "الريزوتو",
+      "اللازانيا"
+    ],
+    "correctIndex": 0,
+    "answer": "البيتزا",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "7f0ce7a1f3904278f85bc765c21162c2",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 87,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الكوكب الذي يُعرف بـ \"جوهرة النظام الشمسي\"",
+    "options": [
+      "زحل",
+      "سبب حلقاته الرائعة؟",
+      "المشتري"
+    ],
+    "correctIndex": 0,
+    "answer": "زحل",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "e9551fc77164198c93a18a32d0a16218",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 88,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الحيوان الذي يُعتبر رمزاً للصين ومهدد بالانقراض؟",
+    "options": [
+      "الباندا العملاقة",
+      "النمر الصيني",
+      "التنين الصيني"
+    ],
+    "correctIndex": 0,
+    "answer": "الباندا العملاقة",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "543d4ef330c4205945bea24e572e8957",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 89,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو العنصر الكيميائي الذي يُعرف بـ \"ملك الفلزات\"؟",
+    "options": [
+      "الذهب",
+      "الحديد",
+      "البلاتين"
+    ],
+    "correctIndex": 0,
+    "answer": "الذهب",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "013f6a2a0ea58174a7c22d63662920f1",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 90,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الاسم الذي يُطلق على الدبلوماسي الذي يمثل بلاده في دولة أجنبية ويدير سفارة؟",
+    "options": [
+      "سفير",
+      "قنصل",
+      "مندو"
+    ],
+    "correctIndex": 0,
+    "answer": "سفير",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "ffca00bfcaa3ccb2f911429b8ff1e3e6",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 92,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هي الدولة التي تُعرف بـ \"أرض الألف بحيرة\"؟",
+    "options": [
+      "فنلندا",
+      "السويد",
+      "كندا"
+    ],
+    "correctIndex": 0,
+    "answer": "فنلندا",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "bab702e4ac0ab0678529f3cdda7d7af9",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 93,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "أي من هذه الألوان لا يعتبر لوناً أساسياً في الفن )صبغي(؟",
+    "options": [
+      "الأخضر",
+      "الأحمر",
+      "الأزرق"
+    ],
+    "correctIndex": 0,
+    "answer": "الأخضر",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "cc8d3590348c429f207f24dfec0824a1",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 95,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الاسم الذي يُطلق على المجموعة النجمية الشهيرة التي تبدو على شكل \"مغرفة كبيرة\"؟",
+    "options": [
+      "الدب الأكبر",
+      "الجبار",
+      "الد الأصغر"
+    ],
+    "correctIndex": 0,
+    "answer": "الدب الأكبر",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "75e997b6da5ddcbd0f6e102b70569f71",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 96,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو أشهر طبق مكسيكي تقليدي يعتمد على التورتيا المحشوة؟",
+    "options": [
+      "تاكو",
+      "وريتو",
+      "ناتشوز"
+    ],
+    "correctIndex": 0,
+    "answer": "تاكو",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "5294dafaa9a0095ec8c6e0ad76748451",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 97,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الاسم الذي يُطلق على فن طي الورق الياباني؟",
+    "options": [
+      "وريغامي",
+      "إيكيبانا",
+      "ونساي"
+    ],
+    "correctIndex": 0,
+    "answer": "وريغامي",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "acf973f1642c4b61536a4d2c980f82d4",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 99,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو أكبر حيوان بحري لا ينتمي للثدييات؟",
+    "options": [
+      "الحبار الضخم",
+      "القرش الحوت",
+      "الإخطبوط"
+    ],
+    "correctIndex": 0,
+    "answer": "الحبار الضخم",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "163d9075cad09bed63a301fa498c66ab",
+    "source": "100_سؤال_مسابقات_عامة.docx",
+    "sourceQuestionNumber": 100,
+    "type": "knowledge",
+    "subtype": "general",
+    "prompt": "ما هو الاسم الذي يطلق على الجزء المركزي من الذرة؟",
+    "options": [
+      "النواة",
+      "الإلكترون",
+      "البروتون"
+    ],
+    "correctIndex": 0,
+    "answer": "النواة",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "wording_review_required"
+    ],
+    "sourceAnswerEvidence": "literal_check_mark_only"
+  },
+  {
+    "id": "b44a5c57751c8f29ffab2faf25ed0c81",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 1,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من لُقّب بالصديق؟",
+    "options": [
+      "أبو بكر الصديق",
+      "عمر بن الخطاب",
+      "عثمان بن عفان"
+    ],
+    "correctIndex": 0,
+    "answer": "أبو بكر الصديق",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "822ba6f1bb50a9f6a19dc258dae0a56d",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 2,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من لُقّب بالفاروق؟",
+    "options": [
+      "عمر بن الخطاب",
+      "علي بن أبي طالب",
+      "خالد بن الوليد"
+    ],
+    "correctIndex": 0,
+    "answer": "عمر بن الخطاب",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "ca6c603a867d123a724876700d9a5663",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 3,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من لُقّب بذي النورين؟",
+    "options": [
+      "عثمان بن عفان",
+      "أبو بكر الصديق",
+      "سعد بن أبي وقاص"
+    ],
+    "correctIndex": 0,
+    "answer": "عثمان بن عفان",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "d47c240c8dee6f47ca543eadd0167646",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 4,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من لُقّب بسيف الله المسلول؟",
+    "options": [
+      "خالد بن الوليد",
+      "حمزة بن عبد المطلب",
+      "الزبير بن العوام"
+    ],
+    "correctIndex": 0,
+    "answer": "خالد بن الوليد",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "2262abf06cc35d013306e30409493ef6",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 5,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من لُقّب بأمين الأمة؟",
+    "options": [
+      "أبو عبيدة بن الجراح",
+      "بلال بن رباح",
+      "معاذ بن جبل"
+    ],
+    "correctIndex": 0,
+    "answer": "أبو عبيدة بن الجراح",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "094e7b32dd05026b4f355cfbf2a6ba74",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 6,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من لُقّب بحبر الأمة وترجمان القرآن؟",
+    "options": [
+      "عبد الله بن عباس",
+      "عبد الله بن عمر",
+      "زيد بن ثابت"
+    ],
+    "correctIndex": 0,
+    "answer": "عبد الله بن عباس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "b895dcf2c088af4e8fe4fc8461b531bd",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 7,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من لُقّب بأمين سر رسول الله ﷺ؟",
+    "options": [
+      "حذيفة بن اليمان",
+      "أبو هريرة",
+      "سلمان الفارسي"
+    ],
+    "correctIndex": 0,
+    "answer": "حذيفة بن اليمان",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "e980a13f71713a97c53cb9b11e66e8ab",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 8,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من هو مؤذن رسول الله ﷺ الأشهر؟",
+    "options": [
+      "بلال بن رباح",
+      "سعد بن معاذ",
+      "أبو ذر الغفاري"
+    ],
+    "correctIndex": 0,
+    "answer": "بلال بن رباح",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "1c91708c300f1ae8b6631cfdff89530d",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 9,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من الصحابي الذي نام في فراش النبي ﷺ ليلة الهجرة؟",
+    "options": [
+      "علي بن أبي طالب",
+      "عثمان بن عفان",
+      "طلحة بن عبيد الله"
+    ],
+    "correctIndex": 0,
+    "answer": "علي بن أبي طالب",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "957e4205f49636761091e2cfda7f589f",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 10,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من صاحب النبي ﷺ في الغار أثناء الهجرة؟",
+    "options": [
+      "أبو بكر الصديق",
+      "عمر بن الخطاب",
+      "الزبير بن العوام"
+    ],
+    "correctIndex": 0,
+    "answer": "أبو بكر الصديق",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "c80faf8869a27897c85e9fdd97c1d4ce",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 11,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "إلى أي مدينة هاجر النبي ﷺ؟",
+    "options": [
+      "المدينة المنورة",
+      "الطائف",
+      "القدس"
+    ],
+    "correctIndex": 0,
+    "answer": "المدينة المنورة",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "2d2dfb4b0f6a3f2b4df785d66e5f0a46",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 12,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما اسم الغار الذي اختبأ فيه النبي ﷺ وأبو بكر أثناء الهجرة؟",
+    "options": [
+      "غار ثور",
+      "غار حراء",
+      "غار أحد"
+    ],
+    "correctIndex": 0,
+    "answer": "غار ثور",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "3d0a942b167f4bb7a3f7c69655695ffa",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 13,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "في أي مدينة وُلد النبي محمد ﷺ؟",
+    "options": [
+      "مكة المكرمة",
+      "المدينة المنورة",
+      "الطائف"
+    ],
+    "correctIndex": 0,
+    "answer": "مكة المكرمة",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "d5afa179fc74423d9eed8b3431fa36e9",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 14,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما اسم والد النبي محمد ﷺ؟",
+    "options": [
+      "عبد الله بن عبد المطلب",
+      "أبو طالب",
+      "عبد المطلب بن هاشم"
+    ],
+    "correctIndex": 0,
+    "answer": "عبد الله بن عبد المطلب",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "4962e0781f8febaa4c40bf7ca80c0c89",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 15,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما اسم أم النبي محمد ﷺ؟",
+    "options": [
+      "آمنة بنت وهب",
+      "حليمة السعدية",
+      "خديجة بنت خويلد"
+    ],
+    "correctIndex": 0,
+    "answer": "آمنة بنت وهب",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "0dee7266b3d2947f207056286a0b4e3b",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 16,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من أول زوجات النبي ﷺ إسلامًا؟",
+    "options": [
+      "خديجة بنت خويلد",
+      "عائشة بنت أبي بكر",
+      "حفصة بنت عمر"
+    ],
+    "correctIndex": 0,
+    "answer": "خديجة بنت خويلد",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "fb536a153f73ea51697aa7338ac0885f",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 17,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من أول من آمن من الصبيان؟",
+    "options": [
+      "علي بن أبي طالب",
+      "عبد الله بن عباس",
+      "الحسن بن علي"
+    ],
+    "correctIndex": 0,
+    "answer": "علي بن أبي طالب",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "4f56455c60c8a6a5b3602ba1b42cede2",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 18,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما أول ما نزل من القرآن الكريم؟",
+    "options": [
+      "اقرأ باسم ربك الذي خلق",
+      "الحمد لله رب العالمين",
+      "يا أيها المدثر"
+    ],
+    "correctIndex": 0,
+    "answer": "اقرأ باسم ربك الذي خلق",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "70f89d56642477276051ca4b42e81f5a",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 19,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "في أي غار نزل الوحي أول مرة؟",
+    "options": [
+      "غار حراء",
+      "غار ثور",
+      "غار أحد"
+    ],
+    "correctIndex": 0,
+    "answer": "غار حراء",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "0f6d7a549dd12fcdfa4a5fde99cbae95",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 20,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما اسم مرضعة النبي ﷺ من بني سعد؟",
+    "options": [
+      "حليمة السعدية",
+      "ثويبة الأسلمية",
+      "آمنة بنت وهب"
+    ],
+    "correctIndex": 0,
+    "answer": "حليمة السعدية",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "9d7a0ab2b15cbfd9f5f24bc9ea378208",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 21,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي تُسمى أم الكتاب؟",
+    "options": [
+      "الفاتحة",
+      "البقرة",
+      "الإخلاص"
+    ],
+    "correctIndex": 0,
+    "answer": "الفاتحة",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "ddcd2cf5266a94bde65abba1c710d7a2",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 22,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما أطول سورة في القرآن الكريم؟",
+    "options": [
+      "البقرة",
+      "آل عمران",
+      "النساء"
+    ],
+    "correctIndex": 0,
+    "answer": "البقرة",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "6f233e9a714c9a7297a153dba4598300",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 23,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما أقصر سورة في القرآن الكريم من حيث عدد الآيات؟",
+    "options": [
+      "الكوثر",
+      "العصر",
+      "النصر"
+    ],
+    "correctIndex": 0,
+    "answer": "الكوثر",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "464d546121914e99f8b79c944eb47b83",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 24,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي لا تبدأ بالبسملة؟",
+    "options": [
+      "التوبة",
+      "الأنفال",
+      "يوسف"
+    ],
+    "correctIndex": 0,
+    "answer": "التوبة",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "e4e027a05fa40f912a3f58aa3935c325",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 25,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي تُسمى قلب القرآن؟",
+    "options": [
+      "يس",
+      "الرحمن",
+      "الملك"
+    ],
+    "correctIndex": 0,
+    "answer": "يس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "186e9b8993f812e7fc43658b17f91bb5",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 26,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي سُمّيت باسم امرأة؟",
+    "options": [
+      "مريم",
+      "النساء",
+      "المجادلة"
+    ],
+    "correctIndex": 0,
+    "answer": "مريم",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "b1379ef65a6f5cf62f69b5d4cb8341a5",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 27,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي وردت فيها البسملة مرتين؟",
+    "options": [
+      "النمل",
+      "الفاتحة",
+      "التوبة"
+    ],
+    "correctIndex": 0,
+    "answer": "النمل",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "588842fab65da48b69fdf6067c1c930a",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 28,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي تُسمى عروس القرآن؟",
+    "options": [
+      "الرحمن",
+      "الواقعة",
+      "الملك"
+    ],
+    "correctIndex": 0,
+    "answer": "الرحمن",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "118dcc7c5bd8eae8c681b8a2f0209330",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 29,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي تتحدث عن أصحاب الفيل؟",
+    "options": [
+      "الفيل",
+      "قريش",
+      "الماعون"
+    ],
+    "correctIndex": 0,
+    "answer": "الفيل",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "3258bec01794fe73f302f401830ca572",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 30,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي تبدأ بـ: قل هو الله أحد؟",
+    "options": [
+      "الإخلاص",
+      "الفلق",
+      "الناس"
+    ],
+    "correctIndex": 0,
+    "answer": "الإخلاص",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "9469fea323ae995d119997fbc6854fcd",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 31,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي تبدأ بـ: قل أعوذ برب الفلق؟",
+    "options": [
+      "الفلق",
+      "الإخلاص",
+      "الناس"
+    ],
+    "correctIndex": 0,
+    "answer": "الفلق",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "17c92cd9a90416a09504e0683b5dfb60",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 32,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي تبدأ بـ: قل أعوذ برب الناس؟",
+    "options": [
+      "الناس",
+      "الفلق",
+      "الكافرون"
+    ],
+    "correctIndex": 0,
+    "answer": "الناس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "c6680e5b0bff8b6c56f1116ed23dadcd",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 33,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "كم عدد سور القرآن الكريم؟",
+    "options": [
+      "114 سورة",
+      "110 سور",
+      "120 سورة"
+    ],
+    "correctIndex": 0,
+    "answer": "114 سورة",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "9cab78b0cbac451087a76c669ec56e98",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 34,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما أول سورة في ترتيب المصحف؟",
+    "options": [
+      "الفاتحة",
+      "البقرة",
+      "العلق"
+    ],
+    "correctIndex": 0,
+    "answer": "الفاتحة",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "745e99125256578b58834b0adb23934a",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 35,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما آخر سورة في ترتيب المصحف؟",
+    "options": [
+      "الناس",
+      "الإخلاص",
+      "الفلق"
+    ],
+    "correctIndex": 0,
+    "answer": "الناس",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "821e50dc9cb1e226ff1a663eef4fd240",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 36,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي ورد فيها ذكر ليلة القدر؟",
+    "options": [
+      "القدر",
+      "الدخان",
+      "العلق"
+    ],
+    "correctIndex": 0,
+    "answer": "القدر",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "6150b0dc8935eceba9d549f2657c50b1",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 37,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي تُسمى بني إسرائيل؟",
+    "options": [
+      "الإسراء",
+      "الكهف",
+      "طه"
+    ],
+    "correctIndex": 0,
+    "answer": "الإسراء",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "726d77d575f5d099aed9b86e5181fe40",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 38,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما السورة التي سُمّيت باسم قبيلة النبي ﷺ؟",
+    "options": [
+      "قريش",
+      "الأنفال",
+      "محمد"
+    ],
+    "correctIndex": 0,
+    "answer": "قريش",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "121797db904ff6569ecfb9f6348e2ced",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 39,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما أول معركة كبرى في الإسلام؟",
+    "options": [
+      "غزوة بدر",
+      "غزوة أحد",
+      "غزوة الخندق"
+    ],
+    "correctIndex": 0,
+    "answer": "غزوة بدر",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "e5eb9234790b39e817c249d173deea0c",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 40,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "في أي غزوة استُشهد حمزة بن عبد المطلب رضي الله عنه؟",
+    "options": [
+      "غزوة أحد",
+      "غزوة بدر",
+      "غزوة تبوك"
+    ],
+    "correctIndex": 0,
+    "answer": "غزوة أحد",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "caa79f162ea88e3c51f4ac881dc1d42b",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 41,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما اسم المعاهدة التي عقدها النبي ﷺ مع قريش؟",
+    "options": [
+      "صلح الحديبية",
+      "بيعة العقبة",
+      "وثيقة المدينة"
+    ],
+    "correctIndex": 0,
+    "answer": "صلح الحديبية",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "44a7e98a24ec654805ae851fe07a6687",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 42,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما اسم البيعة التي سبقت الهجرة إلى المدينة؟",
+    "options": [
+      "بيعة العقبة",
+      "بيعة الرضوان",
+      "بيعة النساء"
+    ],
+    "correctIndex": 0,
+    "answer": "بيعة العقبة",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "00e16b3deadecf3ae465e388c249ebb0",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 43,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما أول مسجد بُني في الإسلام؟",
+    "options": [
+      "مسجد قباء",
+      "المسجد النبوي",
+      "المسجد الحرام"
+    ],
+    "correctIndex": 0,
+    "answer": "مسجد قباء",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "87955a3a4f8027147e2cb601e32b5876",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 44,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "ما المسجد الذي بناه النبي ﷺ بعد الهجرة في المدينة؟",
+    "options": [
+      "المسجد النبوي",
+      "مسجد قباء",
+      "المسجد الأقصى"
+    ],
+    "correctIndex": 0,
+    "answer": "المسجد النبوي",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "11e1da62e5bdc5a969399ed8cc8fc179",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 45,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "في أي عام وقع فتح مكة؟",
+    "options": [
+      "8 هـ",
+      "2 هـ",
+      "10 هـ"
+    ],
+    "correctIndex": 0,
+    "answer": "8 هـ",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "1f8deffbefc57064fabb88b7f23c9af3",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 46,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من آخر الأنبياء والمرسلين؟",
+    "options": [
+      "محمد ﷺ",
+      "عيسى عليه السلام",
+      "موسى عليه السلام"
+    ],
+    "correctIndex": 0,
+    "answer": "محمد ﷺ",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "3baed2de0116368d24ee03bf4ef09d5a",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 47,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من الملك الموكل بالوحي؟",
+    "options": [
+      "جبريل عليه السلام",
+      "ميكائيل عليه السلام",
+      "إسرافيل عليه السلام"
+    ],
+    "correctIndex": 0,
+    "answer": "جبريل عليه السلام",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "fa487385135e444c38bbd8732a6b9ba7",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 48,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من الصحابي الذي جمع الناس على مصحف واحد في خلافته؟",
+    "options": [
+      "عثمان بن عفان",
+      "أبو بكر الصديق",
+      "عمر بن الخطاب"
+    ],
+    "correctIndex": 0,
+    "answer": "عثمان بن عفان",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "fc068d1b490b16425ae7d182df794c28",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 49,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من أول الخلفاء الراشدين؟",
+    "options": [
+      "أبو بكر الصديق",
+      "عمر بن الخطاب",
+      "علي بن أبي طالب"
+    ],
+    "correctIndex": 0,
+    "answer": "أبو بكر الصديق",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  },
+  {
+    "id": "0643f4d20cfba7a676656925c1ee2ea9",
+    "source": "religion-review-queue",
+    "sourceQuestionNumber": 50,
+    "type": "knowledge",
+    "subtype": "religion",
+    "prompt": "من ثاني الخلفاء الراشدين؟",
+    "options": [
+      "عمر بن الخطاب",
+      "عثمان بن عفان",
+      "أبو بكر الصديق"
+    ],
+    "correctIndex": 0,
+    "answer": "عمر بن الخطاب",
+    "difficulty": "normal",
+    "active": false,
+    "qaStatus": "needs_review",
+    "reviewFlags": [
+      "factual_review_required",
+      "wording_review_required",
+      "religious_review_required"
+    ],
+    "sourceAnswerEvidence": "Quran.com surah index / Ministry of Awqaf seerah source / needs specialist review"
+  }
+]
