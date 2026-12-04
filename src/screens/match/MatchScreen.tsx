@@ -162,14 +162,6 @@ export function MatchScreen() {
   }, [phase, match?.lastAnswerResult]);
 
   useEffect(() => {
-    if (match?.mode !== 'solo' || phase !== 'round_result' || !match.lastAnswerResult) return;
-    const timer = window.setTimeout(() => handleNext(), 1100);
-    return () => window.clearTimeout(timer);
-    // The server result is received before this request; no local result is used to unlock a round.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, match?.mode, match?.lastAnswerResult?.requestId]);
-
-  useEffect(() => {
     if (phase === 'finished') {
       void hapticHeavy();
       playSound('finish');
@@ -381,6 +373,9 @@ export function MatchScreen() {
                     {match.lastAnswerResult?.outcome === 'wrong' && 'إجابة خاطئة'}
                     {match.lastAnswerResult?.outcome === 'timeout' && 'فات الأوان'}
                   </p>
+                  {match.lastAnswerResult?.outcome !== 'correct' && (
+                    <p className="mb-4 text-xs text-white/50">توقّف الانتقال بعد النتيجة. اضغط للمتابعة عندما تكون مستعدًا.</p>
+                  )}
                   {match.lastAnswerResult &&
                     match.lastAnswerResult.points + (match.lastAnswerResult.bonus ?? 0) > 0 && (
                       <p className="mb-4 text-sm text-white/60">
