@@ -68,8 +68,9 @@ export function DifficultyScreen() {
           <div className="tree-canopy" aria-hidden="true"><span /><span /><span /><span /></div>
           <div className="tree-trunk" aria-hidden="true"><i /><i /><i /></div>
           <div className="tree-roots" aria-hidden="true"><i /><i /><i /><i /></div>
-          {[...BRANCHES].reverse().map((branch, branchIndex) => (
-            <section key={branch.number} className={`tree-branch tree-branch-${branchIndex % 2 ? 'left' : 'right'}`}>
+          <p className="tree-scroll-hint">مرّر للأعلى لاكتشاف الأغصان الأعلى — كل نافذة تضم 10 أوراق</p>
+          {BRANCHES.map((branch, branchIndex) => (
+            <section key={branch.number} className={`tree-branch tree-branch-${branchIndex % 2 ? 'left' : 'right'}`} aria-label={`الغصن ${branch.number}: الأوراق ${branch.number === 1 ? 1 : (branch.number - 1) * 10 + 1} إلى ${branch.number * 10}`}>
               <div className="tree-branch-stem" aria-hidden="true" />
               <div className="tree-branch-label"><span className="tree-branch-number">{branch.number}</span><span><small>الغصن {branch.number}</small><strong>{branch.title}</strong></span></div>
               <div className="tree-leaves-grid">

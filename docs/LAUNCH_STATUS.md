@@ -12,8 +12,9 @@
 ## Supabase Production
 
 - **Project ref:** `jwhrbadnirwjyinplbmn`.
-- **Database:** Production يثبت migrations `20261204000002_docx_and_religion_review_queue` و`20261204000003_activate_reviewed_content_and_solo_allocation` بعد `20261202014355_fix_daily_progression_and_direct_players`.
-- **Database verification:** 119/119 سؤالًا من version 42 مفعّل ومعتمد، و119 approval بإشارات factual/wording/religious وcohort production. جدول Solo يحتوي 500 سؤال فريدًا، موزعة على 100 مرحلة، وكل مرحلة 5 جولات. RLS مفعّل على `solo_leaf_challenges`، وRPC `create_solo_match_atomic` قابل للتنفيذ من `service_role` فقط.
+- **Database:** Production يثبت migrations `20261204000002_docx_and_religion_review_queue` و`20261204000003_activate_reviewed_content_and_solo_allocation` و`20261205000001_dedupe_content_and_fix_daily` بعد `20261202014355_fix_daily_progression_and_direct_players`.
+- **Database verification:** version 43 يحتوي 12 سؤالًا إضافيًا active/approved، مع 3 اختيارات وإجابة صحيحة واحدة لكل سؤال. جدول Solo يحتوي 500 challenge_id فريدًا ومفتاح prompt فريدًا، موزعة على 100 مرحلة، وكل مرحلة 5 جولات. لا توجد مجموعات prompt مكررة في allocation. RLS مفعّل على `solo_leaf_challenges`، وRPC `create_solo_match_atomic` قابل للتنفيذ من `service_role` فقط.
+- **Daily verification:** السجل المصحح `a0000001-0a12-4000-8000-000000000048` أصبح prompt: «ما الشيء الذي يضيء السماء نهارًا؟». تعريف `record_daily_progress(uuid, integer)` في Production يستخدم aliases مؤهلة (`pr.*` و`r.*`) لمنع ambiguity في `daily_challenges_completed`.
 - **Security hardening:** طُبقت حماية إضافية بتقييد تحديث profiles من العميل إلى `username/display_name/avatar_url/onboarding_done`، تقييد `get_public_profiles` إلى `authenticated`، وتصحيح predicate قراءة matches ليطابق `mp.match_id = matches.id`.
 - **Content release:** أُطلقت أعلام الدول الرسمية المحددة فقط عندما يحتوي كل سؤال على إجابة صحيحة واحدة؛ لا يوجد bulk activation لبنك `needs_review`.
 - **Question-bank review queue (2026-12-04):** بعد تأكيد المالك للمراجعة، دخلت الدفعة Production بنجاح. تم أيضًا تصحيح `ON CONFLICT` في مصدر SQL ليتوافق مع القيد الحقيقي `(challenge_id, normalized_answer)`.
@@ -37,8 +38,8 @@
 
 ## بوابات الجودة
 
-- **PASS محلي:** TypeScript، ESLint، Vitest (27 اختبارًا)، production build، وطابور المراجعة (119 سجلًا، 3 اختيارات وإجابة واحدة لكل سجل)، و`git diff --check`. الانتقال بعد `wrong/timeout` تلقائي بعد مهلة عرض قصيرة، والإجابة الصحيحة تبقى بمتابعة يدوية.
-- **Migration Production:** PASS — migrations `20261204000002` و`20261204000003` مسجلتان، والعدادات والتحقق من التوزيع والصلاحيات قرئت من Production.
+- **PASS محلي:** TypeScript، ESLint بلا أخطاء (تحذير React Hook موجود مسبقًا)، Vitest (30 اختبارًا)، production build، وبوابات production (57 اختبارًا)، وطابور المراجعة (119 سجلًا، 3 اختيارات وإجابة واحدة لكل سجل)، و`git diff --check`. الانتقال بعد `wrong/timeout` تلقائي بعد مهلة عرض قصيرة، والإجابة الصحيحة تبقى بمتابعة يدوية.
+- **Migration Production:** PASS — `20261205000001` مسجلة فعليًا، وقرئت من Production أرقام version 43 وDaily وتوزيع Solo وفحص التكرار.
 - **نشر الوظائف:** PASS للوظائف العشر أعلاه؛ البصمات والإصدارات قرئت من قائمة Supabase بعد النشر.
 - **RLS/Auth review:** PASS للفحوص الساكنة وبوابات الأمان؛ سياسات profiles وrooms وmatches وprogress تربط القراءة/الكتابة بـ`auth.uid()` أو عضوية الغرفة/المباراة، ولا توجد صلاحية عميل لـRPC Solo الحساسة. لا يُعد ذلك بديلًا عن E2E بحسابات وأجهزة حقيقية.
 - **E2E خارجي:** لا يُرفع إلى دليل مستقل في هذه الدفعة لعدم وجود logs أو screenshots أو IDs قابلة لإعادة التحقق داخل البيئة.
@@ -49,7 +50,7 @@
 - **مفعّل في الكود:** شجرة التحدي، Daily، الحساب، قراءة المتجر، المطابقة، البطولة، الفرق، الغرف، المضيف، الثنائي، وCreator.
 - **مغلق عمدًا:** `ads=false` و`billing=false` حتى تثبيت AdMob production IDs وSSV، Google Play products، service account، RTDN، AAB موقّع، وشراء/Restore فعلي.
 - المؤقت الموحد في الواجهة والخادم 20 ثانية، وتظهر حالة `timeout` بصيغة «فات الأوان»، وملخص المباراة يستخدم رسائل فوز/خسارة/تعادل واضحة.
-- الواجهة تحتفظ بالثيم الداكن والفاتح، safe areas، الهاتف والتابلت، والوضعين الرأسي والأفقي. لا يُعتبر ذلك بديلًا عن اختبار الأجهزة الحقيقية.
+- شجرة التحدي أعيد تنظيمها خطيًا من 1 إلى 100: نافذة تمرير/snap تعرض غصنًا من 10 أوراق، مع جذع مركزي ملتف بصريًا وأوراق ثنائية الجانب وخلفية طبيعية layered، مع responsive و`prefers-reduced-motion`. لا يُعتبر ذلك بديلًا عن اختبار الأجهزة الحقيقية.
 
 ## قرار الإطلاق
 
