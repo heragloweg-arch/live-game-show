@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Leaf, Loader2, LockKeyhole, TreePine } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -65,30 +65,34 @@ export function DifficultyScreen() {
       <section className="tree-journey-section" aria-label="رحلة شجرة التحدي">
         <div className="tree-section-heading"><div><p className="eyebrow">تقدم شجرة التحدي</p><h2>تقدم متسلسل</h2></div><span>{BRANCH_COUNT} أغصان · {BRANCH_COUNT * LEAVES_PER_BRANCH} ورقة</span></div>
         <div className="tree-stage">
-          <div className="tree-canopy" aria-hidden="true"><span /><span /><span /><span /></div>
           <div className="tree-trunk" aria-hidden="true"><i /><i /><i /></div>
-          <div className="tree-roots" aria-hidden="true"><i /><i /><i /><i /></div>
           <p className="tree-scroll-hint">مرّر للأعلى لاكتشاف الأغصان الأعلى — كل نافذة تضم 10 أوراق</p>
           {BRANCHES.map((branch, branchIndex) => (
             <section key={branch.number} className={`tree-branch tree-branch-${branchIndex % 2 ? 'left' : 'right'}`} aria-label={`الغصن ${branch.number}: الأوراق ${branch.number === 1 ? 1 : (branch.number - 1) * 10 + 1} إلى ${branch.number * 10}`}>
               <div className="tree-branch-stem" aria-hidden="true" />
               <div className="tree-branch-label"><span className="tree-branch-number">{branch.number}</span><span><small>الغصن {branch.number}</small><strong>{branch.title}</strong></span></div>
-              <div className="tree-leaves-grid">
+              <div className="tree-growth-list">
                 {branch.leaves.map((leaf) => {
                   const key = `${branch.number}-${leaf.number}`;
+                  const globalLeaf = (branch.number - 1) * LEAVES_PER_BRANCH + leaf.number;
+                  const side = (globalLeaf % 7 === 0 || globalLeaf % 5 === 1) ? 'left' : 'right';
                   const leafProgress = journey.leaves.find((item) => item.branch === branch.number && item.leaf === leaf.number);
                   const disabled = !leafProgress?.unlocked || !!loading;
                   return (
-                    <motion.button key={key} type="button" whileTap={{ scale: .94 }} disabled={disabled} onClick={() => void start(branch.number, leaf.number)} className={`tree-leaf ${leafProgress?.completed ? 'is-completed' : leafProgress?.unlocked ? 'is-open' : 'is-locked'}`} aria-label={`${branch.title}، ورقة ${leaf.number}`}>
+                    <div key={key} className={`tree-leaf-row is-${side}`} style={{ '--leaf-progress': `${globalLeaf / 100}` } as CSSProperties}>
+                      <span className="tree-growth-node" aria-hidden="true" />
+                      <motion.button type="button" whileTap={{ scale: .94 }} disabled={disabled} onClick={() => void start(branch.number, leaf.number)} className={`tree-leaf ${leafProgress?.completed ? 'is-completed' : leafProgress?.unlocked ? 'is-open' : 'is-locked'}`} aria-label={`${branch.title}، ورقة ${leaf.number}`}>
                       <span className="tree-leaf-shine" />
                       {loading === key ? <Loader2 className="h-5 w-5 animate-spin" /> : leafProgress?.completed ? <Check className="h-5 w-5" /> : leafProgress?.unlocked ? <Leaf className="h-5 w-5" /> : <LockKeyhole className="h-4 w-4" />}
                       <strong>{leaf.number}</strong>
                       <span className="tree-leaf-steps" aria-label={`${leafProgress?.completed ? LEAF_QUESTION_COUNT : 0} من ${LEAF_QUESTION_COUNT} أسئلة`}>{Array.from({ length: LEAF_QUESTION_COUNT }, (_, step) => <i key={step} className={leafProgress?.completed ? 'is-filled' : ''} />)}</span>
                       <small>{leafProgress?.completed ? 'مكتملة · مكافأة خادمية' : leafProgress?.unlocked ? `${LEAF_QUESTION_COUNT} أسئلة · ${LEAF_REQUIRED_CORRECT} تفتح التالية` : 'مقفلة'}</small>
-                    </motion.button>
+                      </motion.button>
+                    </div>
                   );
                 })}
               </div>
+              {branch.number === BRANCH_COUNT && <><div className="tree-canopy tree-canopy-finale" aria-hidden="true"><span /><span /><span /><span /></div><div className="tree-roots" aria-hidden="true"><i /><i /><i /><i /></div></>}
             </section>
           ))}
         </div>
