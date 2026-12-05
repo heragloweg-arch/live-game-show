@@ -1,29 +1,36 @@
 # حالة إطلاق قدها — LIVE
 
-> آخر تحديث: 2026-12-04. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
+> آخر تحديث: 2026-12-05. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
 
 ## المصدر والـartifact
 
-- **المستودع:** `main`، آخر commit مثبت ومدفوع هو `665d5cc5` (`fix: require explicit progression after answer results`).
-- **الرفع:** `origin/main` يطابق `665d5cc5`، وworking tree نظيف.
+- **المستودع:** `main`، آخر commit مثبت ومدفوع قبل هذه الدفعة هو `d0906511` (`docs: record conditional answer progression`).
+- **الرفع:** سيُسجل commit هذه الدفعة بعد تثبيت إصلاح قيد المحتوى وتحديث هذا التقرير.
 - **Build:** `npm run build` نجح، و`PACKAGE_MANIFEST.json` يُولد تلقائيًا من `dist/build-info.json`.
 - **Performance:** lazy loading لـLiveKit محفوظ. تحذير chunk الكبير ظاهر كما هو ولم يُخفَ عبر `chunkSizeWarningLimit`.
 
 ## Supabase Production
 
 - **Project ref:** `jwhrbadnirwjyinplbmn`.
-- **Database:** سجل Production يثبت migration الإصلاح الجديدة `20261202014355_fix_daily_progression_and_direct_players` بعد migrations العقد النهائي للشجرة والحضور والتقدم.
-- **Database verification:** ثبتت قيود الفروع والأوراق `1..10`، حالات الدعوات الخمس، أعمدة `daily_challenges_completed` و`solo_leaves_completed` و`last_seen_at`، فهرس الحضور، إضافة `match_invites` إلى Realtime، والدوال الجديدة. آخر migration المسجلة ما زالت `20261202014355`؛ دفعة المحتوى `20261204000002` وmigration التفعيل `20261204000003` لم تُطبقا.
+- **Database:** Production يثبت migrations `20261204000002_docx_and_religion_review_queue` و`20261204000003_activate_reviewed_content_and_solo_allocation` بعد `20261202014355_fix_daily_progression_and_direct_players`.
+- **Database verification:** 119/119 سؤالًا من version 42 مفعّل ومعتمد، و119 approval بإشارات factual/wording/religious وcohort production. جدول Solo يحتوي 500 سؤال فريدًا، موزعة على 100 مرحلة، وكل مرحلة 5 جولات. RLS مفعّل على `solo_leaf_challenges`، وRPC `create_solo_match_atomic` قابل للتنفيذ من `service_role` فقط.
 - **Security hardening:** طُبقت حماية إضافية بتقييد تحديث profiles من العميل إلى `username/display_name/avatar_url/onboarding_done`، تقييد `get_public_profiles` إلى `authenticated`، وتصحيح predicate قراءة matches ليطابق `mp.match_id = matches.id`.
 - **Content release:** أُطلقت أعلام الدول الرسمية المحددة فقط عندما يحتوي كل سؤال على إجابة صحيحة واحدة؛ لا يوجد bulk activation لبنك `needs_review`.
-- **Question-bank review queue (2026-12-04):** أُنشئت دفعة قابلة لإعادة التوليد تضم 69 مرشحًا مصححًا من DOCX و50 سؤالًا دينيًا، وكلها `active=false` و`qa_status='needs_review'`. بعد تأكيد المالك للمراجعة، أُضيفت migration `20261204000003` لتسجيل approvals وتفعيل version 42 وبناء 500 سؤال Solo فريد؛ لم تُنفذ على Production بعد.
-- **Edge Functions المعدلة:** محاولة نشر `match` من الإصلاح المحلي الأخير وصلت إلى رفع الملفات ثم فشلت قبل النشر برسالة Supabase `401 Invalid access token`. لذلك لم يتغير إصدار `match`، ولا يوجد دليل على نشر الكود المعدل. Production يثبت فقط الإصدارات السابقة: `match` 51، `room` 24، و`answer` 22.
+- **Question-bank review queue (2026-12-04):** بعد تأكيد المالك للمراجعة، دخلت الدفعة Production بنجاح. تم أيضًا تصحيح `ON CONFLICT` في مصدر SQL ليتوافق مع القيد الحقيقي `(challenge_id, normalized_answer)`.
+- **Edge Functions المعدلة:** النشر Production نجح للوظائف `match 53`, `room 25`, `answer 23`, `daily 40`, `matchmaking 30`, `team 25`, `tournament 27`, `couple 20`, `account 16`, `safety 18`؛ وكلها `ACTIVE` حسب قراءة Supabase بعد النشر.
 
 | الوظيفة | الحالة | الإصدار المثبت |
 |---|---|---:|
-| answer | ACTIVE | 22 |
-| match | ACTIVE — الكود الجديد غير منشور | 51 (قديم) |
-| room | ACTIVE | 24 |
+| answer | ACTIVE | 23 |
+| match | ACTIVE | 53 |
+| room | ACTIVE | 25 |
+| daily | ACTIVE | 40 |
+| matchmaking | ACTIVE | 30 |
+| team | ACTIVE | 25 |
+| tournament | ACTIVE | 27 |
+| couple | ACTIVE | 20 |
+| account | ACTIVE | 16 |
+| safety | ACTIVE | 18 |
 
 - بقية الوظائف الموجودة في Production بقيت `ACTIVE` ولم تُعاد إعادة نشرها دون تغيير مصدر.
 - نشر الوظائف لا يثبت وحده دورة شراء أو إعلان أو اختبار أجهزة متعدد.
@@ -31,8 +38,9 @@
 ## بوابات الجودة
 
 - **PASS محلي:** TypeScript، ESLint، Vitest (27 اختبارًا)، production build، وطابور المراجعة (119 سجلًا، 3 اختيارات وإجابة واحدة لكل سجل)، و`git diff --check`. الانتقال بعد `wrong/timeout` تلقائي بعد مهلة عرض قصيرة، والإجابة الصحيحة تبقى بمتابعة يدوية.
-- **Migration Production:** آخر migration المسجلة `20261202014355`; تفعيل version 42 وتوزيع Solo 500 سؤال غير مثبتين على Production.
-- **نشر match:** BLOCKED — اعتماد Supabase المقدم أعاد `401 Invalid access token`؛ يلزم اعتماد صالح لإعادة المحاولة.
+- **Migration Production:** PASS — migrations `20261204000002` و`20261204000003` مسجلتان، والعدادات والتحقق من التوزيع والصلاحيات قرئت من Production.
+- **نشر الوظائف:** PASS للوظائف العشر أعلاه؛ البصمات والإصدارات قرئت من قائمة Supabase بعد النشر.
+- **RLS/Auth review:** PASS للفحوص الساكنة وبوابات الأمان؛ سياسات profiles وrooms وmatches وprogress تربط القراءة/الكتابة بـ`auth.uid()` أو عضوية الغرفة/المباراة، ولا توجد صلاحية عميل لـRPC Solo الحساسة. لا يُعد ذلك بديلًا عن E2E بحسابات وأجهزة حقيقية.
 - **E2E خارجي:** لا يُرفع إلى دليل مستقل في هذه الدفعة لعدم وجود logs أو screenshots أو IDs قابلة لإعادة التحقق داخل البيئة.
 - **AAB / Google Play Billing / Restore / RTDN / AdMob SSV / LiveKit:** `NOT PROVEN` ميدانيًا. وجود Functions الخاصة بها لا يثبت دورة التشغيل الكاملة.
 
@@ -45,4 +53,4 @@
 
 ## قرار الإطلاق
 
-**NO-GO للإطلاق العام أو إعلان Store Ready.** إصلاح التوقف اليدوي محفوظ ومدفوع، لكن دفعة المحتوى وmigration توزيع Solo الجديدة لم تُطبقا على Production بسبب عدم توفر اعتماد Supabase صالح (آخر اختبار إدارة أعاد `401`). كود `match` الجديد لم يُنشر، وSupabase advisories ما زالت تعرض تحذيرات RLS/صلاحيات وأداء يلزم تنظيفها تدريجيًا. يلزم قبل الإطلاق العام إثبات تطبيق `20261204000002` و`20261204000003`، إثبات نشر match بالإصدار/البصمة، ثم AAB موقّع، Google Play Billing وRestore وRTDN، AdMob SSV، LiveKit، واختبارات تشغيل متعددة الأجهزة قابلة للتدقيق، ثم قياس cohort مثل D1/D7 وإكمال Daily وRematch وتحويل Plus.
+**NO-GO للإطلاق العام أو إعلان Store Ready.** قاعدة البيانات والمحتوى ووظائف اللعب الأساسية مثبتة Production، لكن ما زال يلزم قبل الإطلاق العام AAB موقّع، Google Play Billing وRestore وRTDN، AdMob SSV، LiveKit، واختبارات تشغيل متعددة الأجهزة قابلة للتدقيق، ثم قياس cohort مثل D1/D7 وإكمال Daily وRematch وتحويل Plus. لا يجوز اعتبار نجاح migrations أو نشر Functions وحده إثباتًا لدورة المتجر أو الدفع أو التشغيل الميداني الكامل.
