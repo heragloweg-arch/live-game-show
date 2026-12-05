@@ -2,12 +2,12 @@
   "product": "Qaddaha",
   "repository": "https://github.com/heragloweg-arch/live-game-show.git",
   "branch": "main",
-  "commit": "916896eaa22952fc8e2a2f813da37d70218e5cd7",
+  "commit": "41993bd8850338926954a45090f076ccead3e281",
   "version": "1.0.0",
-  "generatedAt": "2026-12-05T20:44:26.181Z",
+  "generatedAt": "2026-12-05T20:45:17.235Z",
   "buildInfo": {
     "path": "dist/build-info.json",
-    "gitCommit": "916896eaa22952fc8e2a2f813da37d70218e5cd7",
+    "gitCommit": "41993bd8850338926954a45090f076ccead3e281",
     "contentFingerprint": "287bb07cce6dbb345e8fc0575cc48535bbdfba30"
   },
   "sourceOfTruth": "repository source + dist/build-info.json",
