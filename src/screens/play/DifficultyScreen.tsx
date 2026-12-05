@@ -1,10 +1,11 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Leaf, Loader2, LockKeyhole, TreePine } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { createSoloMatch, getSoloJourneyProgress } from '../../services/api/matchApi';
 import { useAuthStore } from '../../store/authStore';
 import { BRANCH_COUNT, LEAF_QUESTION_COUNT, LEAF_REQUIRED_CORRECT, LEAVES_PER_BRANCH, getSoloJourney, type SoloProgressRow } from '../../services/game/soloJourneyProgress';
+import { playSound } from '../../utils/sound';
 
 const BRANCHES = Array.from({ length: BRANCH_COUNT }, (_, branchIndex) => ({
   number: branchIndex + 1,
@@ -18,6 +19,7 @@ export function DifficultyScreen() {
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<SoloProgressRow[]>([]);
+  const treeStageRef = useRef<HTMLDivElement>(null);
   const journey = getSoloJourney(progress);
   const completedCount = journey.leaves.filter((leaf) => leaf.completed).length;
 
@@ -26,10 +28,17 @@ export function DifficultyScreen() {
     void getSoloJourneyProgress().then(setProgress).catch(() => setProgress([]));
   }, [userId]);
 
+  useEffect(() => {
+    const stage = treeStageRef.current;
+    if (!stage) return;
+    stage.scrollTop = stage.scrollHeight;
+  }, []);
+
   const start = async (branchNumber: number, leafNumber: number) => {
     const key = `${branchNumber}-${leafNumber}`;
     setError(null);
     setLoading(key);
+    playSound('leaf_open');
     try {
       const match = await createSoloMatch('normal', { branch: branchNumber, leaf: leafNumber });
       navigate(`/match/${match.matchId}?branch=${branchNumber}&leaf=${leafNumber}`, { replace: true });
@@ -64,10 +73,10 @@ export function DifficultyScreen() {
 
       <section className="tree-journey-section" aria-label="رحلة شجرة التحدي">
         <div className="tree-section-heading"><div><p className="eyebrow">تقدم شجرة التحدي</p><h2>تقدم متسلسل</h2></div><span>{BRANCH_COUNT} أغصان · {BRANCH_COUNT * LEAVES_PER_BRANCH} ورقة</span></div>
-        <div className="tree-stage">
+        <div ref={treeStageRef} className="tree-stage">
           <div className="tree-trunk" aria-hidden="true"><i /><i /><i /></div>
-          <p className="tree-scroll-hint">مرّر للأعلى لاكتشاف الأغصان الأعلى — كل نافذة تضم 10 أوراق</p>
-          {BRANCHES.map((branch, branchIndex) => (
+          <p className="tree-scroll-hint" aria-hidden="true">استكشف الطريق</p>
+          {[...BRANCHES].reverse().map((branch, branchIndex) => (
             <section key={branch.number} className={`tree-branch tree-branch-${branchIndex % 2 ? 'left' : 'right'}`} aria-label={`الغصن ${branch.number}: الأوراق ${branch.number === 1 ? 1 : (branch.number - 1) * 10 + 1} إلى ${branch.number * 10}`}>
               <div className="tree-branch-stem" aria-hidden="true" />
               <div className="tree-branch-label"><span className="tree-branch-number">{branch.number}</span><span><small>الغصن {branch.number}</small><strong>{branch.title}</strong></span></div>
@@ -84,7 +93,7 @@ export function DifficultyScreen() {
                       <motion.button type="button" whileTap={{ scale: .94 }} disabled={disabled} onClick={() => void start(branch.number, leaf.number)} className={`tree-leaf ${leafProgress?.completed ? 'is-completed' : leafProgress?.unlocked ? 'is-open' : 'is-locked'}`} aria-label={`${branch.title}، ورقة ${leaf.number}`}>
                       <span className="tree-leaf-shine" />
                       {loading === key ? <Loader2 className="h-5 w-5 animate-spin" /> : leafProgress?.completed ? <Check className="h-5 w-5" /> : leafProgress?.unlocked ? <Leaf className="h-5 w-5" /> : <LockKeyhole className="h-4 w-4" />}
-                      <strong>{leaf.number}</strong>
+                      <strong>{globalLeaf}</strong>
                       <span className="tree-leaf-steps" aria-label={`${leafProgress?.completed ? LEAF_QUESTION_COUNT : 0} من ${LEAF_QUESTION_COUNT} أسئلة`}>{Array.from({ length: LEAF_QUESTION_COUNT }, (_, step) => <i key={step} className={leafProgress?.completed ? 'is-filled' : ''} />)}</span>
                       <small>{leafProgress?.completed ? 'مكتملة · مكافأة خادمية' : leafProgress?.unlocked ? `${LEAF_QUESTION_COUNT} أسئلة · ${LEAF_REQUIRED_CORRECT} تفتح التالية` : 'مقفلة'}</small>
                       </motion.button>

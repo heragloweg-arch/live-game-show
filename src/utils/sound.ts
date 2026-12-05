@@ -1,4 +1,4 @@
-type SoundName = 'correct' | 'wrong' | 'tick' | 'finish' | 'click';
+type SoundName = 'correct' | 'wrong' | 'tick' | 'finish' | 'click' | 'leaf_open' | 'leaf_finish';
 
 const STORAGE_KEY = 'qaddaha_sound_enabled';
 
@@ -28,14 +28,16 @@ export function playSound(name: SoundName) {
       correct: { frequencies: [523.25, 659.25, 783.99], duration: 0.11, gain: 0.07 },
       wrong: { frequencies: [220, 164.81], duration: 0.14, gain: 0.055 },
       finish: { frequencies: [392, 523.25, 659.25, 783.99], duration: 0.16, gain: 0.08 },
+      leaf_open: { frequencies: [392, 523.25, 659.25], duration: 0.16, gain: 0.055 },
+      leaf_finish: { frequencies: [523.25, 659.25, 783.99, 1046.5], duration: 0.22, gain: 0.075 },
     };
     const note = notes[name];
     note.frequencies.forEach((frequency, index) => {
       const oscillator = ctx.createOscillator();
       const gain = ctx.createGain();
-      oscillator.type = name === 'wrong' ? 'sine' : 'triangle';
+      oscillator.type = name === 'wrong' ? 'sine' : name.startsWith('leaf_') ? 'sine' : 'triangle';
       oscillator.frequency.value = frequency;
-      const start = now + index * (name === 'finish' ? 0.08 : 0.035);
+      const start = now + index * (name === 'finish' || name === 'leaf_finish' ? 0.08 : 0.045);
       gain.gain.setValueAtTime(0.0001, start);
       gain.gain.exponentialRampToValueAtTime(note.gain, start + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + note.duration);
