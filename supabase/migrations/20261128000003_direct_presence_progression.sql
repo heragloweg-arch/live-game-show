@@ -63,6 +63,9 @@ BEGIN
 END;
 $$;
 
+-- PostgreSQL cannot change a RETURNS TABLE row type with CREATE OR REPLACE.
+-- Remove the legacy projection before installing the server-authoritative one.
+DROP FUNCTION IF EXISTS public.list_direct_players(UUID);
 CREATE OR REPLACE FUNCTION public.list_direct_players(p_user_id UUID)
 RETURNS TABLE(
   id UUID,
