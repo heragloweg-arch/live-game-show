@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import {
-  joinRoom, listParticipants,
+  getRoom, joinRoom, listParticipants,
   type RoomInfo, type RoomParticipant,
 } from '../../services/livekit/voiceApi';
 import { useLiveKitRoom } from '../../hooks/useLiveKitRoom';
@@ -79,14 +79,8 @@ export function RoomScreen() {
     setPhase('connecting');
     setErr(null);
     try {
-      // We need to be a participant — if coming from host, already is
-      setRoom({
-        id,
-        code: id.slice(0, 6).toUpperCase(),
-        title: 'غرفة التحدي',
-        status: 'live',
-        hostId: '',
-      });
+      const roomInfo = await getRoom(id);
+      setRoom(roomInfo);
       await voice.connect(id, false);
       const list = await listParticipants(id);
       setMembers(list);
@@ -192,9 +186,15 @@ export function RoomScreen() {
             {room?.code ?? roomId}
           </p>
         </div>
-        <div className="flex items-center gap-1 rounded-full bg-red-500/20 px-2.5 py-1 text-[10px] font-bold text-red-400">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />
-          LIVE
+        <div className={cn(
+          'flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold',
+          room?.status === 'live' ? 'bg-red-500/20 text-red-400' : 'bg-amber-400/15 text-amber-200'
+        )}>
+          <span className={cn(
+            'h-1.5 w-1.5 rounded-full',
+            room?.status === 'live' ? 'animate-pulse bg-red-400' : 'bg-amber-300'
+          )} />
+          {room?.status === 'live' ? 'LIVE' : 'بانتظار البدء'}
         </div>
       </header>
 

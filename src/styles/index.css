@@ -1,4 +1,7 @@
 
+*, *::before, *::after { box-sizing: border-box; }
+.auth-page { place-items: start center; padding: max(24px, var(--safe-top)) 16px max(24px, var(--safe-bottom)); min-height: 100dvh; display: grid; background: #071512; color: #f6f0d9; }
+.auth-card { position: relative; width: 100%; max-width: 470px; padding: clamp(22px, 5vw, 36px); border: 1px solid rgba(235, 210, 143, .16); border-radius: 28px; background: rgba(12, 34, 29, .88); box-shadow: 0 28px 70px rgba(0,0,0,.3); }
 /* Challenge Forest — full journey, 10 distinct regions, no central rope */
 .forest-screen { position: relative; min-height: 100dvh; overflow-x: hidden; padding: max(12px, var(--safe-top)) 12px max(20px, var(--safe-bottom)); background: #061512; color: #f6f0d9; }
 .forest-screen::before { content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .42; background: radial-gradient(circle at 50% 0%, rgba(205, 169, 90, .1), transparent 28%), linear-gradient(180deg, rgba(9, 34, 29, .15), rgba(2, 10, 9, .72)); }
@@ -20,4 +23,22 @@
 .forest-next { position: sticky; bottom: 12px; z-index: 10; display: flex; align-items: center; gap: 9px; margin-top: 14px; padding: 11px 13px; border: 1px solid rgba(227, 203, 132, .17); border-radius: 20px; background: rgba(10, 35, 29, .88); box-shadow: 0 15px 35px rgba(0,0,0,.3), inset 0 1px rgba(255,255,255,.06); backdrop-filter: blur(18px); }.forest-next__icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border-radius: 11px; color: #f0d279; background: rgba(226, 186, 82, .12); }.forest-next div { min-width: 0; }.forest-next small { display: block; color: rgba(233, 223, 184, .47); font-size: 9px; }.forest-next strong { display: block; margin-top: 1px; color: #f5e9bb; font-family: var(--font-display,Cairo,sans-serif); font-size: 12px; }.forest-next button { display: flex; align-items: center; gap: 1px; min-height: 39px; margin-right: auto; padding: 0 11px; border-radius: 12px; color: #203029; background: #e5ca79; font-family: var(--font-display,Cairo,sans-serif); font-size: 12px; font-weight: 950; transition: transform 160ms cubic-bezier(.23,1,.32,1); }.forest-next button:active { transform: scale(.96); }.forest-next button:disabled { opacity: .55; }
 @keyframes forest-current-breathe { 0%,100% { transform: scale(.98); } 50% { transform: scale(1.04); } } @keyframes forest-spin { to { transform: rotate(360deg); } } @keyframes forest-firefly { 0%,100% { opacity:.15; transform: translate(0,0); } 50% { opacity:.9; transform: translate(8px,-10px); } }
 @media (max-width: 390px) { .forest-zone { min-height: 560px; }.forest-zone__heading { padding-inline: 14px; }.forest-zone__heading em { display: none; }.forest-nodes { inset-inline: 4px; }.forest-node__button { width: 49px; height: 49px; }.forest-node__label { top: 53px; } }
+@media (min-width: 768px) {
+  .forest-screen { padding-inline: clamp(24px, 5vw, 64px); }
+  .forest-journey { width: min(100%, 900px); }
+  .forest-journey__header { padding-inline-end: 62px; }
+  .forest-hero__copy { padding-block: 44px; }
+  .forest-zone { min-height: clamp(660px, 72vw, 780px); }
+  .forest-zone__heading { padding-inline: 26px; }
+  .forest-node__button { width: 60px; height: 60px; }
+  .forest-node__label { top: 64px; font-size: 10px; }
+  .forest-next { padding: 14px 17px; }
+  .forest-next button { min-height: 44px; padding-inline: 16px; }
+}
+@media (min-width: 1280px) {
+  .forest-journey { width: min(100%, 1080px); }
+  .forest-map { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .forest-zone { min-height: 700px; }
+  .forest-hero { grid-column: 1 / -1; }
+}
 @media (prefers-reduced-motion: reduce) { .forest-node--open.is-current .forest-node__button, .forest-zone__backdrop i, .forest-zone__fireflies i, .forest-node__loader { animation: none; }.forest-node__button, .forest-next button, .forest-back-button { transition: none; } }

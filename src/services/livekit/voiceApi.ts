@@ -108,6 +108,11 @@ export async function joinRoom(code: string): Promise<RoomInfo> {
   return data.room;
 }
 
+export async function getRoom(roomId: string): Promise<RoomInfo> {
+  const data = await invoke<{ room: RoomInfo }>({ action: 'get_room', roomId });
+  return data.room;
+}
+
 export async function goLive(roomId: string): Promise<void> {
   await invoke({ action: 'go_live', roomId });
 }

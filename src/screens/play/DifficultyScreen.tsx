@@ -48,6 +48,7 @@ export function DifficultyScreen() {
         <ArrowRight size={19} aria-hidden="true" />
       </Link>
       {error && <div className="garden-error" role="alert">{error}</div>}
+      <p className="sr-only">لا يوجد منافس أمامك؛ هذه رحلة فردية داخل غابة التحدي.</p>
       <QaddahaGardenZone
         leaves={toForestLeaves(journey.leaves)}
         completedCount={completedCount}

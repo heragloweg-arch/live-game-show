@@ -296,6 +296,12 @@
       ]
     },
     {
+      "name": "join_room_atomic",
+      "files": [
+        "supabase/functions/voice/index.ts"
+      ]
+    },
+    {
       "name": "join_team_pickup_atomic",
       "files": [
         "supabase/functions/team/index.ts"

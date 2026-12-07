@@ -466,18 +466,16 @@ export function HostScreen() {
             )}
 
             {/* Live challenges */}
-            {(phase === 'live' || phase === 'lobby') && room && (
+            {phase === 'live' && room && (
               <>
-                {phase === 'live' && (
-                  <div className="mb-4">
-                    <HostShowDirector
-                      stage={showStage}
-                      onStageChange={setShowStage}
-                      participantCount={members.length}
-                      isLive
-                    />
-                  </div>
-                )}
+                <div className="mb-4">
+                  <HostShowDirector
+                    stage={showStage}
+                    onStageChange={setShowStage}
+                    participantCount={members.length}
+                    isLive
+                  />
+                </div>
                 <RoomChallengePanel roomId={room.id} isHost />
               </>
             )}

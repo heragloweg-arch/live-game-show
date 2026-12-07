@@ -113,6 +113,7 @@ async function isRoomParticipant(supabase: any, roomId: string, userId: string) 
 async function startChallenge(supabase: any, userId: string, roomId: string) {
   if (!roomId) return json({ error: 'roomId required' }, 400);
   const room = await assertHost(supabase, roomId, userId);
+  if (room.status !== 'live') return json({ error: 'يجب بدء البث قبل إطلاق التحدي.', code: 'ROOM_NOT_LIVE' }, 409);
 
   // A repeated start request must not close or replace a live round.
   const { data: activeRound } = await supabase
@@ -209,7 +210,12 @@ async function startChallenge(supabase: any, userId: string, roomId: string) {
     .select()
     .single();
 
-  if (error) return json({ error: error.message }, 500);
+  if (error) {
+    // UNIQUE(room_id, round_number) serializes two simultaneous host taps.
+    // The losing request returns the round created by the winner.
+    if (error.code === '23505') return await getState(supabase, userId, roomId);
+    return json({ error: error.message }, 500);
+  }
 
   // Retire prior rounds only after the replacement is safely stored.
   await supabase
@@ -501,21 +507,31 @@ async function submitAnswer(supabase: any, userId: string, body: any) {
 
 async function reveal(supabase: any, userId: string, roomId: string, roomRoundId: string) {
   await assertHost(supabase, roomId, userId);
-  await supabase
+  const { data, error } = await supabase
     .from('room_rounds')
     .update({ status: 'revealed' })
     .eq('id', roomRoundId)
-    .eq('room_id', roomId);
+    .eq('room_id', roomId)
+    .eq('status', 'active')
+    .select('id')
+    .maybeSingle();
+  if (error) return json({ error: error.message }, 500);
+  if (!data) return json({ error: 'الجولة غير نشطة أو غير موجودة.' }, 409);
   return json({ ok: true, status: 'revealed' });
 }
 
 async function closeRound(supabase: any, userId: string, roomId: string, roomRoundId: string) {
   await assertHost(supabase, roomId, userId);
-  await supabase
+  const { data, error } = await supabase
     .from('room_rounds')
     .update({ status: 'closed' })
     .eq('id', roomRoundId)
-    .eq('room_id', roomId);
+    .eq('room_id', roomId)
+    .in('status', ['active', 'revealed'])
+    .select('id')
+    .maybeSingle();
+  if (error) return json({ error: error.message }, 500);
+  if (!data) return json({ error: 'الجولة غير موجودة أو مغلقة مسبقاً.' }, 409);
   return json({ ok: true, status: 'closed' });
 }
 

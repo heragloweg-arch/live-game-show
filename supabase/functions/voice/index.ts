@@ -248,29 +248,45 @@ serveWithCors(async (req) => {
       if (!room) return json({ error: 'الغرفة غير موجودة أو انتهت' }, 404);
       if (await hasBlockedRoomMember(supabase, room.id, user.id)) return json({ error: 'لا يمكن الانضمام إلى غرفة تضم مستخدمًا محظورًا.' }, 403);
 
-      const { count } = await supabase
-        .from('room_participants')
-        .select('*', { count: 'exact', head: true })
-        .eq('room_id', room.id);
-
-      if ((count ?? 0) >= room.max_participants) {
-        return json({ error: 'الغرفة ممتلئة' }, 400);
+      const { data: joined, error: joinError } = await supabase.rpc('join_room_atomic', {
+        p_room_id: room.id,
+        p_user_id: user.id,
+      });
+      if (joinError) {
+        if (joinError.message.includes('ROOM_FULL')) return json({ error: 'الغرفة ممتلئة' }, 409);
+        if (joinError.message.includes('ROOM_ENDED')) return json({ error: 'الغرفة غير موجودة أو انتهت' }, 404);
+        return json({ error: 'تعذر الانضمام إلى الغرفة بأمان.' }, 503);
       }
-
-      await supabase.from('room_participants').upsert(
-        { room_id: room.id, user_id: user.id, is_host: room.host_id === user.id },
-        { onConflict: 'room_id,user_id' }
-      );
 
       return json({
         room: {
-          id: room.id,
-          code: room.code,
-          title: room.title,
-          status: room.status,
-          hostId: room.host_id,
+          id: String(joined.room_id),
+          code: String(joined.code),
+          title: String(joined.title),
+          status: joined.status,
+          hostId: String(joined.host_id),
         },
       });
+    }
+
+    // ── get_room ─────────────────────────────────────────
+    if (action === 'get_room') {
+      const roomId = String(body.roomId ?? '');
+      if (!roomId) return json({ error: 'roomId required' }, 400);
+      const { data: room } = await supabase
+        .from('rooms')
+        .select('id,code,title,status,host_id')
+        .eq('id', roomId)
+        .maybeSingle();
+      if (!room) return json({ error: 'Room not found' }, 404);
+      const { data: membership } = await supabase
+        .from('room_participants')
+        .select('user_id')
+        .eq('room_id', roomId)
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (room.host_id !== user.id && !membership) return json({ error: 'Not a room participant' }, 403);
+      return json({ room: { id: room.id, code: room.code, title: room.title, status: room.status, hostId: room.host_id } });
     }
 
     // ── end_room ─────────────────────────────────────────
