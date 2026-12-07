@@ -145,7 +145,7 @@ export function HomeScreen() {
         <motion.section variants={item} className="level-card">
           <div className="flex items-center justify-between">
             <div>
-              <p className="eyebrow">شجرة التحدي</p>
+              <p className="eyebrow">غابة التحدي</p>
               <div className="mt-1 flex items-baseline gap-2">
                 <strong className="font-display text-2xl font-black text-white">المستوى {level}</strong>
                 <span className="text-xs text-white/40">نجم صاعد</span>
@@ -153,7 +153,7 @@ export function HomeScreen() {
             </div>
             <div className="level-badge"><Medal className="h-5 w-5" /></div>
           </div>
-          <p className="mt-3 text-xs text-white/45">يتحدد مستواك بعدد تحديات اليوم والأوراق المكتملة في الشجرة.</p>
+          <p className="mt-3 text-xs text-white/45">يتحدد مستواك بعدد تحديات اليوم والمراحل المكتملة في الغابة.</p>
         </motion.section>
 
         <motion.section variants={item}>

@@ -5,7 +5,7 @@ import { createSoloMatch, getSoloJourneyProgress } from '../../services/api/matc
 import { useAuthStore } from '../../store/authStore';
 import { getSoloJourney, type SoloProgressRow } from '../../services/game/soloJourneyProgress';
 import { playSound } from '../../utils/sound';
-import { QaddahaGardenZone, toGardenLeaves } from '../../components/solo/QaddahaGardenZone';
+import { QaddahaGardenZone, toForestLeaves } from '../../components/solo/QaddahaGardenZone';
 
 export function DifficultyScreen() {
   const navigate = useNavigate();
@@ -25,7 +25,7 @@ export function DifficultyScreen() {
     const key = `${branchNumber}-${leafNumber}`;
     setError(null);
     setLoading(key);
-    playSound('leaf_open');
+    playSound('forest_open');
     try {
       const match = await createSoloMatch('normal', { branch: branchNumber, leaf: leafNumber });
       navigate(`/match/${match.matchId}?branch=${branchNumber}&leaf=${leafNumber}`, { replace: true });
@@ -43,13 +43,13 @@ export function DifficultyScreen() {
   };
 
   return (
-    <main className="solo-tree-screen garden-screen" dir="rtl">
-      <Link to="/play" className="garden-back-button" aria-label="العودة إلى ساحة قدها">
+    <main className="solo-tree-screen forest-screen" dir="rtl">
+      <Link to="/play" className="forest-back-button" aria-label="العودة إلى ساحة قدها">
         <ArrowRight size={19} aria-hidden="true" />
       </Link>
       {error && <div className="garden-error" role="alert">{error}</div>}
       <QaddahaGardenZone
-        leaves={toGardenLeaves(journey.leaves)}
+        leaves={toForestLeaves(journey.leaves)}
         completedCount={completedCount}
         loading={loading}
         onStart={(branch, leaf) => void start(branch, leaf)}

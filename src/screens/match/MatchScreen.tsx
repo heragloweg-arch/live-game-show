@@ -54,6 +54,8 @@ export function MatchScreen() {
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [removedChoices, setRemovedChoices] = useState<string[]>([]);
   const [lifelineBusy, setLifelineBusy] = useState(false);
+  const [finalRoundReady, setFinalRoundReady] = useState(false);
+  const [finalRoundAdLoading, setFinalRoundAdLoading] = useState(false);
   const [soloCorrect, setSoloCorrect] = useState(0);
   const countedAnswerRef = useRef<string | null>(null);
   const displayedSoloCorrect = match?.mode === 'solo'
@@ -125,16 +127,33 @@ export function MatchScreen() {
   };
 
   const handleNext = () => {
+    setFinalRoundReady(false);
     server.goNextRound();
     setRemovedChoices([]);
   };
 
   useEffect(() => {
     if (phase !== 'round_result' || !match?.lastAnswerResult) return;
-    const outcome = match.lastAnswerResult.outcome;
-    if (outcome !== 'wrong' && outcome !== 'timeout') return;
-    const timer = window.setTimeout(handleNext, 1100);
+    const isFinalRound = (match.currentRound ?? 1) >= (match.totalRounds ?? 5);
+    if (isFinalRound) {
+      setFinalRoundReady(false);
+      setFinalRoundAdLoading(true);
+      let cancelled = false;
+      void (async () => {
+        await showAd('between_rounds');
+        await showAd('between_rounds');
+        if (!cancelled) {
+          setFinalRoundAdLoading(false);
+          setFinalRoundReady(true);
+          playSound('forest_complete');
+        }
+      })();
+      return () => { cancelled = true; };
+    }
+    const timer = window.setTimeout(handleNext, 850);
     return () => window.clearTimeout(timer);
+    // The request id is the atomic result boundary from the server.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, match?.lastAnswerResult?.requestId]);
 
   const handleFiftyFifty = async () => {
@@ -157,6 +176,9 @@ export function MatchScreen() {
     if (o === 'correct') {
       void hapticSuccess();
       playSound('correct');
+    } else if (o === 'timeout') {
+      void hapticError();
+      playSound('forest_timeout');
     } else {
       void hapticError();
       playSound('wrong');
@@ -188,7 +210,7 @@ export function MatchScreen() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6">
         <p className="text-red-400">{active.error ?? 'حدث خطأ'}</p>
-        <Link to="/play/difficulty" className="btn-primary">العودة إلى شجرة التحدي</Link>
+        <Link to="/play/difficulty" className="btn-primary">العودة إلى غابة التحدي</Link>
       </div>
     );
   }
@@ -202,7 +224,7 @@ export function MatchScreen() {
         </Link>
         <div className="flex items-center gap-2 text-sm text-white/50">
           <Zap className="h-4 w-4 text-zatona-400" />
-          {match?.mode === 'solo' ? 'شجرة التحدي · ورقة شخصية' : `جولة ${match?.currentRound ?? 1} / ${match?.totalRounds ?? 5}`}
+          {match?.mode === 'solo' ? 'غابة التحدي · مرحلة شخصية' : `جولة ${match?.currentRound ?? 1} / ${match?.totalRounds ?? 5}`}
           <span className="text-[10px] text-zatona-500">SERVER</span>
         </div>
         <div className="w-9" />
@@ -276,12 +298,12 @@ export function MatchScreen() {
             >
               <p className="mb-2 text-sm text-white/50">استعد</p>
               <h2 className="font-display text-4xl font-black text-gradient">
-                {match?.mode === 'team' ? 'معركة الفرق' : match?.mode === 'solo' ? 'شجرتك تبدأ' : 'VS'}
+                {match?.mode === 'team' ? 'معركة الفرق' : match?.mode === 'solo' ? 'غابتك تبدأ' : 'VS'}
               </h2>
               <p className="mt-3 text-white/60">
                 {match?.mode === 'team'
                   ? `${match.teamSize || ''} ضد ${match.teamSize || ''}`
-                  : match?.mode === 'solo' ? 'ورقة جديدة في شجرة التحدي' : match?.opponent?.username}
+                  : match?.mode === 'solo' ? 'مرحلة جديدة في غابة التحدي' : match?.opponent?.username}
               </p>
             </motion.div>
           )}
@@ -379,10 +401,13 @@ export function MatchScreen() {
                   >
                     {match.lastAnswerResult?.outcome === 'correct' && 'إجابة صحيحة! 🎉'}
                     {match.lastAnswerResult?.outcome === 'wrong' && 'إجابة خاطئة'}
-                    {match.lastAnswerResult?.outcome === 'timeout' && 'فات الأوان'}
+                  {match.lastAnswerResult?.outcome === 'timeout' && 'خليك أسرع'}
                   </p>
-                  {match.lastAnswerResult?.outcome !== 'correct' && (
-                    <p className="mb-4 text-xs text-white/50">سيتم الانتقال إلى الجولة التالية تلقائيًا…</p>
+                  {(match.currentRound ?? 1) < (match.totalRounds ?? 5) && (
+                    <p className="mb-4 text-xs text-white/50">يتم الانتقال تلقائيًا إلى السؤال التالي…</p>
+                  )}
+                  {(match.currentRound ?? 1) >= (match.totalRounds ?? 5) && !finalRoundReady && (
+                    <p className="mb-4 text-xs text-amber-200/70">{finalRoundAdLoading ? 'جارٍ تجهيز المكافأة...' : 'بعد الإعلان يظهر زر متابعة الرحلة.'}</p>
                   )}
                   {match.lastAnswerResult &&
                     match.lastAnswerResult.points + (match.lastAnswerResult.bonus ?? 0) > 0 && (
@@ -395,11 +420,11 @@ export function MatchScreen() {
                       الإجابة الصحيحة: {match.round.challenge.correctAnswer}
                     </p>
                   )}
-                  <button onClick={handleNext} className="btn-primary w-full">
-                    {(match.currentRound ?? 1) >= (match.totalRounds ?? 5)
-                      ? 'النتيجة النهائية'
-                      : 'الجولة التالية'}
-                  </button>
+                  {(match.currentRound ?? 1) >= (match.totalRounds ?? 5) && finalRoundReady && (
+                    <button onClick={handleNext} className="btn-primary w-full">
+                      متابعة
+                    </button>
+                  )}
                 </div>
               )}
             </motion.div>

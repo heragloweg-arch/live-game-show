@@ -4,7 +4,7 @@ import { ArrowRight, DoorOpen, Leaf, Mic2, Sparkles, Swords, Trophy, Users } fro
 import { cn } from '../../utils/cn';
 
 const modes = [
-  { icon: Leaf, title: 'شجرة التحدي', description: '100 ورقة ثابتة بصعوبة متدرجة', tone: 'cyan', primary: true, action: '/play/difficulty' },
+  { icon: Leaf, title: 'غابة التحدي', description: '100 مرحلة ثابتة بصعوبة متدرجة', tone: 'cyan', primary: true, action: '/play/difficulty' },
   { icon: Swords, title: 'المواجهة المباشرة', description: 'اختر لاعبًا متصلًا وتحدّه فورًا', tone: 'violet', action: '/play/matchmaking?diff=normal' },
 ] as const;
 

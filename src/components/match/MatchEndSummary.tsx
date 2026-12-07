@@ -40,6 +40,6 @@ export function MatchEndSummary({ mode, won, draw, playerScore, opponentScore, c
     {mode === 'solo' && leafUnlocked && leafBoostContext && <RewardedCoinsCTA title="افتح الورقة التالية" rewardContext={leafBoostContext} onComplete={onLeafBoostComplete} />}
     <button type="button" onClick={onShare} className="btn-secondary w-full"><Share2 className="h-4 w-4" />شارك نتيجتك</button>
     <div className="grid grid-cols-2 gap-3">{onRematch ? <button type="button" onClick={onRematch} className="btn-primary w-full">إعادة مباراة</button> : <Link to={mode === 'solo' ? '/play/difficulty' : '/play'} onClick={onReset} className="btn-primary w-full text-center">{mode === 'solo' ? 'إعادة الورقة' : 'العودة للّعب'}</Link>}<Link to="/daily" onClick={onReset} className="btn-secondary w-full text-center">حزمة اليوم</Link></div>
-    <Link to={mode === 'solo' ? '/play/difficulty' : '/home'} onClick={onReset} className="btn-ghost w-full"><ArrowLeft className="h-4 w-4" />{mode === 'solo' ? 'شجرة التحدي' : 'الرئيسية'}</Link>
+    <Link to={mode === 'solo' ? '/play/difficulty' : '/home'} onClick={onReset} className="btn-ghost w-full"><ArrowLeft className="h-4 w-4" />{mode === 'solo' ? 'غابة التحدي' : 'الرئيسية'}</Link>
   </div>;
 }
