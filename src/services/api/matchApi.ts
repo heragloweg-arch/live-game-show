@@ -96,15 +96,15 @@ async function invoke<T>(fnName: string, body: Record<string, unknown>): Promise
 }
 
 export async function createSoloMatch(
-  difficulty: Difficulty = 'normal',
-  journey?: { branch: number; leaf: number },
+  difficulty: Difficulty,
+  journey: { branch: number; leaf: number },
   format: GameFormat = 'mixed',
 ): Promise<MatchState> {
   const data = await invoke<{ match: MatchState }>('match', {
     action: 'create_solo',
     difficulty,
-    journeyBranch: journey?.branch,
-    journeyLeaf: journey?.leaf,
+    journeyBranch: journey.branch,
+    journeyLeaf: journey.leaf,
     format,
   });
   return data.match;
@@ -161,10 +161,14 @@ export async function nextRound(matchId: string): Promise<MatchResponse> {
 }
 
 export async function finishMatch(matchId: string): Promise<MatchResponse> {
-  return invoke<MatchResponse>('match', {
-    action: 'finish',
-    matchId,
-  });
+  const request = () => invoke<MatchResponse>('match', { action: 'finish', matchId });
+  try {
+    return await request();
+  } catch (error) {
+    if (!(error instanceof MatchApiError) || error.code !== 'JOURNEY_PROGRESS_UNAVAILABLE') throw error;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return request();
+  }
 }
 
 export async function abandonMatch(matchId: string, reason: 'navigation' | 'user_exit' | 'network_failure' | 'client_error' | 'timeout' = 'navigation'): Promise<{ ok: boolean; alreadyTerminated?: boolean }> {

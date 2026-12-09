@@ -6,6 +6,7 @@ const read = (path) => readFileSync(path, 'utf8');
 const matchmaking = read('supabase/functions/matchmaking/index.ts');
 const match = read('supabase/functions/match/index.ts');
 const room = read('supabase/functions/room/index.ts');
+const roomScreen = read('src/screens/room/RoomScreen.tsx');
 const tournament = read('supabase/functions/tournament/index.ts');
 const team = read('supabase/functions/team/index.ts');
 const migration = read('supabase/migrations/20261026000003_team_tournament_league.sql');
@@ -28,6 +29,12 @@ test('Room reveal and answer security remain server-authoritative', () => {
   assert.match(room, /status.*revealed/);
   assert.match(room, /roomChallengeSecurity/);
   assert.match(room, /status.*active/);
+});
+
+test('Room polling fallback refreshes room status as well as participants', () => {
+  assert.match(roomScreen, /Promise\.allSettled\(\[\s*getRoom\(activeRoomId\),\s*listParticipants\(activeRoomId\)/);
+  assert.match(roomScreen, /roomResult\.status === 'fulfilled'\) setRoom/);
+  assert.match(roomScreen, /participantResult\.status === 'fulfilled'\) setMembers/);
 });
 
 test('Team league has five-member cap, atomic registration, fixtures, standings and idempotent prizes', () => {

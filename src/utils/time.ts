@@ -13,6 +13,19 @@ export function remainingMs(serverEndAt: string, serverNow: string): number {
   return Math.max(0, end - now);
 }
 
+export interface ServerClockAnchor {
+  serverEpochMs: number;
+  monotonicMs: number;
+}
+
+export function anchorServerClock(serverNow: string, monotonicNow: number): ServerClockAnchor {
+  return { serverEpochMs: parseServerTime(serverNow), monotonicMs: monotonicNow };
+}
+
+export function estimateServerTime(anchor: ServerClockAnchor, monotonicNow: number): number {
+  return anchor.serverEpochMs + Math.max(0, monotonicNow - anchor.monotonicMs);
+}
+
 export function formatCountdown(ms: number): string {
   const totalSec = Math.ceil(ms / 1000);
   const m = Math.floor(totalSec / 60);

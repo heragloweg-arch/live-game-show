@@ -12,6 +12,13 @@ import { assertMatchParticipant, assertMatchNotFinished } from '../_shared/authz
 import { validateAnswer } from '../_shared/answerValidator.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
 
+class AnswerStateError extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+    this.name = 'AnswerStateError';
+  }
+}
+
 serveWithCors(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
@@ -66,6 +73,7 @@ serveWithCors(async (req) => {
       .eq('user_id', user.id)
       .maybeSingle();
     if (prior) {
+      if (prior.match_id !== matchId) return json({ error: 'Round does not belong to match' }, 403);
       return json({
         result: {
           requestId: prior.request_id,
@@ -83,8 +91,11 @@ serveWithCors(async (req) => {
     // Idempotency
     const { data: existing } = await supabase
       .from('answer_submissions')
-      .select('*')
+      .select('request_id, outcome, points, bonus, server_validated_at, normalized_answer')
       .eq('request_id', requestId)
+      .eq('match_id', matchId)
+      .eq('round_id', roundId)
+      .eq('user_id', user.id)
       .maybeSingle();
 
     if (existing) {
@@ -185,6 +196,10 @@ serveWithCors(async (req) => {
 
     return json({ result });
   } catch (err) {
+    if (err instanceof AnswerStateError) {
+      const status = err.code === 'INVALID_ARGUMENT' ? 400 : err.code === 'MATCH_PARTICIPANT_REQUIRED' ? 403 : 409;
+      return json({ error: err.message, code: err.code }, status);
+    }
     console.error('[answer]', err);
     return json({ error: String(err) }, 500);
   }
@@ -215,6 +230,19 @@ async function persistAnswer(supabase: any, opts: {
     p_response_time_ms: opts.responseTimeMs,
     p_client_timestamp: opts.clientTimestamp ?? null,
   });
+  if (data?.accepted === false) {
+    const code = String(data.code ?? 'ANSWER_REJECTED');
+    const message = code === 'ROUND_CLOSED'
+      ? 'انتهت هذه الجولة؛ لم يتم تسجيل الإجابة.'
+      : code === 'MATCH_FINISHED'
+        ? 'انتهت المباراة؛ لم يتم تسجيل الإجابة.'
+        : code === 'MATCH_PARTICIPANT_REQUIRED'
+          ? 'لست مشاركًا في هذه المباراة.'
+          : code === 'REQUEST_ID_CONFLICT'
+            ? 'معرّف الطلب مستخدم لإجابة أخرى.'
+            : 'تعذر قبول الإجابة في حالة المباراة الحالية.';
+    throw new AnswerStateError(code, message);
+  }
   if (!error && data) {
     return {
       requestId: data.requestId ?? opts.requestId,

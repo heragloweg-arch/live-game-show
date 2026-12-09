@@ -1,9 +1,9 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2, Zap, Trophy, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { cn } from '../../utils/cn';
-import { formatCountdown } from '../../utils/time';
+import { anchorServerClock, estimateServerTime, formatCountdown } from '../../utils/time';
 import { AnswerHint } from '../game/AnswerHint';
 import { UnifiedAnswerInput } from '../game/UnifiedAnswerInput';
 import { hasPlayableAnswerContract } from '../../utils/challengeContract';
@@ -38,6 +38,7 @@ export function RoomChallengePanel({ roomId, isHost }: Props) {
   >([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const serverClockAnchor = useRef(anchorServerClock(new Date().toISOString(), performance.now()));
 
   const remaining = round?.serverEndAt
     ? Math.max(0, new Date(round.serverEndAt).getTime() - new Date(serverNow).getTime())
@@ -46,6 +47,7 @@ export function RoomChallengePanel({ roomId, isHost }: Props) {
   const poll = useCallback(async () => {
     try {
       const state = await getRoomChallengeState(roomId);
+      serverClockAnchor.current = anchorServerClock(state.serverNow, performance.now());
       setServerNow(state.serverNow);
       if (state.round) {
         setRound(state.round);
@@ -89,7 +91,10 @@ export function RoomChallengePanel({ roomId, isHost }: Props) {
 
   useEffect(() => {
     if (!round?.id) return;
-    const t = setInterval(() => setServerNow(new Date().toISOString()), 250);
+    const t = setInterval(() => {
+      const estimatedServerTime = estimateServerTime(serverClockAnchor.current, performance.now());
+      setServerNow(new Date(estimatedServerTime).toISOString());
+    }, 250);
     return () => clearInterval(t);
   }, [round?.id]);
 
