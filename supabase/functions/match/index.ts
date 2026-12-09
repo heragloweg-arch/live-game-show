@@ -184,6 +184,12 @@ async function createSoloMatch(
   journeyLeaf?: number,
   format = 'mixed',
 ) {
+  if (
+    typeof journeyBranch !== 'number' || !Number.isInteger(journeyBranch) || journeyBranch < 1 || journeyBranch > 10 ||
+    typeof journeyLeaf !== 'number' || !Number.isInteger(journeyLeaf) || journeyLeaf < 1 || journeyLeaf > 10
+  ) {
+    return json({ error: 'مرحلة الغابة غير صالحة', code: 'INVALID_JOURNEY_STAGE' }, 400);
+  }
   const { data, error } = await supabase.rpc('create_solo_match_atomic', {
     p_user_id: user.id,
     p_journey_branch: journeyBranch ?? null,
@@ -580,19 +586,34 @@ async function finishMatch(supabase: any, matchId: string, userId: string | null
     const branch = Number(journeyMatch?.config_snapshot?.journeyBranch);
     const leaf = Number(journeyMatch?.config_snapshot?.journeyLeaf);
     if (journeyMatch?.mode === 'solo' && Number.isInteger(branch) && Number.isInteger(leaf)) {
-      const { data: progress, error: progressError } = await supabase.rpc('complete_solo_journey_leaf', {
+      const { data: progress, error: progressError } = await completeSoloJourneyLeafWithRetry(supabase, {
         p_user_id: userId,
         p_branch_number: branch,
         p_leaf_number: leaf,
         p_match_id: matchId,
       });
-      if (progressError) console.error('[finish] challenge tree progress', progressError);
+      if (progressError) {
+        console.error('[finish] challenge tree progress failed after retry', progressError);
+        return json({ error: 'تم تثبيت نتيجة المباراة، لكن تعذر حفظ تقدم المرحلة. أعد المحاولة.', code: 'JOURNEY_PROGRESS_UNAVAILABLE' }, 503);
+      }
       journeyProgress = Array.isArray(progress) ? progress[0] ?? null : progress;
     }
   }
   const state = await buildMatchState(supabase, matchId, userId ?? undefined);
-  return json({ match: state, rewards: settled.rewards, journeyProgress, alreadySettled: !!settled.already });
+  const rewards = settled.already ? await loadRewardSnapshot(supabase, matchId) : settled.rewards;
+  return json({ match: state, rewards, journeyProgress, alreadySettled: !!settled.already });
 
+}
+
+async function completeSoloJourneyLeafWithRetry(supabase: any, args: Record<string, unknown>) {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const result = await supabase.rpc('complete_solo_journey_leaf', args);
+    if (!result.error) return result;
+    lastError = result.error;
+    if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 180));
+  }
+  return { data: null, error: lastError };
 }
 
 async function loadRewardSnapshot(supabase: any, matchId: string) {
@@ -603,12 +624,16 @@ async function loadRewardSnapshot(supabase: any, matchId: string) {
   const out = [];
   for (const p of parts ?? []) {
     if (!p.user_id || p.is_ai) continue;
-    const { data: prof } = await supabase
+    const { data: prof, error: profileError } = await supabase
       .from('profiles')
       .select('wins, losses, total_matches, xp, level, xp_to_next, coins, username, display_name')
       .eq('id', p.user_id)
       .single();
-    out.push({ userId: p.user_id, profile: prof, coinsBalance: prof?.coins ?? 0 });
+    if (profileError || !prof) {
+      console.error('[finish] reward snapshot unavailable', p.user_id, profileError?.message ?? 'profile missing');
+      continue;
+    }
+    out.push({ userId: p.user_id, profile: prof, coinsBalance: prof.coins ?? 0 });
   }
   return out;
 }

@@ -14,6 +14,10 @@ const answerHandler = await readFile(
   new URL('../supabase/functions/answer/index.ts', import.meta.url),
   'utf8'
 );
+const atomicAnswerMigration = await readFile(
+  new URL('../supabase/migrations/20261209013722_20261208000001_atomic_answer_round_close.sql', import.meta.url),
+  'utf8'
+);
 
 test('atomic round migration owns the match and round transition', () => {
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.advance_match_round/);
@@ -43,13 +47,34 @@ test('answer Edge Function leaves score ownership inside submit_answer_atomic', 
   assert.doesNotMatch(answerHandler, /status:\s*'ANSWER_SUBMITTED'/);
 });
 
+test('answer acceptance shares the match and round locks with atomic round closure', () => {
+  assert.match(atomicAnswerMigration, /CREATE OR REPLACE FUNCTION public\.submit_answer_atomic/);
+  assert.match(atomicAnswerMigration, /SECURITY DEFINER[\s\S]*SET search_path = pg_catalog, public, pg_temp/);
+  assert.match(atomicAnswerMigration, /FROM public\.matches[\s\S]*FOR UPDATE/);
+  assert.match(atomicAnswerMigration, /FROM public\.rounds[\s\S]*FOR UPDATE/);
+  assert.match(atomicAnswerMigration, /v_round\.status <> 'active'[\s\S]*v_match\.current_round <> v_round\.round_number/);
+  assert.match(atomicAnswerMigration, /p_outcome IS NULL/);
+  assert.match(atomicAnswerMigration, /server_end_at[\s\S]*v_outcome := 'timeout'[\s\S]*v_points := 0/);
+  assert.match(atomicAnswerMigration, /REVOKE ALL ON FUNCTION public\.submit_answer_atomic[\s\S]*GRANT EXECUTE ON FUNCTION public\.submit_answer_atomic[\s\S]*TO service_role/);
+  assert.match(answerHandler, /data\?\.accepted === false/);
+  assert.match(answerHandler, /ROUND_CLOSED/);
+  const requestIdPath = answerHandler.slice(answerHandler.indexOf('// Idempotency'), answerHandler.indexOf('// Load round + challenge'));
+  assert.match(requestIdPath, /\.eq\('match_id', matchId\)/);
+  assert.match(requestIdPath, /\.eq\('round_id', roundId\)/);
+  assert.match(requestIdPath, /\.eq\('user_id', user\.id\)/);
+});
+
 test('finish action refuses to settle an in-progress match', () => {
   const finishStart = handler.indexOf('async function finishMatch(');
+  const finishEnd = handler.indexOf('async function completeSoloJourneyLeafWithRetry(', finishStart);
   assert.ok(finishStart >= 0);
-  const finish = handler.slice(finishStart, finishStart + 2200);
+  assert.ok(finishEnd > finishStart);
+  const finish = handler.slice(finishStart, finishEnd);
   assert.match(finish, /MATCH_NOT_READY/);
   assert.match(finish, /MATCH_FINISHED/);
   assert.match(finish, /FINAL_RESULT/);
+  assert.match(finish, /settled\.already \? await loadRewardSnapshot\(supabase, matchId\)/);
+  assert.match(handler, /if \(profileError \|\| !prof\) \{[\s\S]*continue;/);
 });
 
 const soloMigration = await readFile(
@@ -60,6 +85,14 @@ const soloLeafContract = await readFile(
   new URL('../supabase/migrations/20261128000002_solo_ten_by_ten_five_question_contract.sql', import.meta.url),
   'utf8'
 );
+const matchApi = await readFile(
+  new URL('../src/services/api/matchApi.ts', import.meta.url),
+  'utf8'
+);
+const soloSearchPathMigration = await readFile(
+  new URL('../supabase/migrations/20261209013732_20261208000002_harden_solo_progress_search_path.sql', import.meta.url),
+  'utf8'
+);
 
 test('Solo journey progress is server-authoritative and idempotent', () => {
   assert.match(soloMigration, /CREATE TABLE IF NOT EXISTS public\.solo_journey_progress/);
@@ -68,6 +101,7 @@ test('Solo journey progress is server-authoritative and idempotent', () => {
   assert.match(soloMigration, /ON CONFLICT \(user_id, branch_number, leaf_number\) DO NOTHING/);
   assert.match(soloMigration, /complete_solo_journey_leaf/);
   assert.match(soloMigration, /REVOKE ALL ON FUNCTION public\.complete_solo_journey_leaf/);
+  assert.match(soloSearchPathMigration, /ALTER FUNCTION public\.complete_solo_journey_leaf[\s\S]*SET search_path = 'pg_catalog, public, pg_temp'/);
 });
 
 test('Solo match carries the journey stage and records it after settlement', () => {
@@ -76,6 +110,11 @@ test('Solo match carries the journey stage and records it after settlement', () 
   assert.match(handler, /journeyLeaf/);
   assert.match(handler, /JOURNEY_STAGE_LOCKED/);
   assert.match(handler, /complete_solo_journey_leaf/);
+  assert.match(handler, /completeSoloJourneyLeafWithRetry/);
+  assert.match(handler, /JOURNEY_PROGRESS_UNAVAILABLE/);
+  assert.match(handler, /attempt < 2/);
+  assert.match(matchApi, /error\.code !== 'JOURNEY_PROGRESS_UNAVAILABLE'/);
+  assert.match(matchApi, /setTimeout\(resolve, 300\)/);
 });
 
 test('Solo leaves use five questions and require four correct answers', () => {

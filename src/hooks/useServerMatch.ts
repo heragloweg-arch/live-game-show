@@ -101,14 +101,14 @@ export function useServerMatch() {
     }, 250);
   }, [setMatch]);
 
-  const startSolo = useCallback(async (difficulty: Difficulty = 'normal') => {
+  const startSolo = useCallback(async (journey: { branch: number; leaf: number }, difficulty: Difficulty = 'normal') => {
     clearTimers();
     clearMatch();
     setError(null);
     setPhase('loading');
 
     try {
-      const state = await createSoloMatch(difficulty);
+      const state = await createSoloMatch(difficulty, journey);
       setMatch(state);
       saveActiveMatch(state.matchId, state.mode);
       track('match_start', { matchId: state.matchId, mode: state.mode });

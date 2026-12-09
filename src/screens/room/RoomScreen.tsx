@@ -45,10 +45,12 @@ export function RoomScreen() {
   useEffect(() => {
     if (phase !== 'inside' || !activeRoomId) return;
     const refresh = async () => {
-      try {
-        const list = await listParticipants(activeRoomId);
-        setMembers(list);
-      } catch { /* ignore */ }
+      const [roomResult, participantResult] = await Promise.allSettled([
+        getRoom(activeRoomId),
+        listParticipants(activeRoomId),
+      ]);
+      if (roomResult.status === 'fulfilled') setRoom(roomResult.value);
+      if (participantResult.status === 'fulfilled') setMembers(participantResult.value);
     };
     void refresh();
     const stop = startRoomRealtime(activeRoomId, {

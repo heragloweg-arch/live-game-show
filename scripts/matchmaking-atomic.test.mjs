@@ -131,3 +131,13 @@ test('Invite acceptance atomically claims the invite and creates complete match 
   assert.match(inviteMigration, /UPDATE public\.match_invites SET status='accepted'/);
   assert.match(matchHandler, /supabase\.rpc\('accept_match_invite_atomic'/);
 });
+
+test('Solo match creation rejects missing or invalid forest stages before calling the atomic RPC', () => {
+  const stageGuard = matchHandler.indexOf("code: 'INVALID_JOURNEY_STAGE'");
+  const soloRpc = matchHandler.indexOf("supabase.rpc('create_solo_match_atomic'");
+  assert.ok(stageGuard >= 0 && soloRpc > stageGuard);
+  assert.match(matchHandler, /Number\.isInteger\(journeyBranch\)/);
+  assert.match(matchHandler, /Number\.isInteger\(journeyLeaf\)/);
+  assert.match(matchHandler, /journeyBranch < 1 \|\| journeyBranch > 10/);
+  assert.match(matchHandler, /journeyLeaf < 1 \|\| journeyLeaf > 10/);
+});
