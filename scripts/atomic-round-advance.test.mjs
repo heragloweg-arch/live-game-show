@@ -15,7 +15,7 @@ const answerHandler = await readFile(
   'utf8'
 );
 const atomicAnswerMigration = await readFile(
-  new URL('../supabase/migrations/20261208000001_atomic_answer_round_close.sql', import.meta.url),
+  new URL('../supabase/migrations/20261209013722_20261208000001_atomic_answer_round_close.sql', import.meta.url),
   'utf8'
 );
 
@@ -90,7 +90,7 @@ const matchApi = await readFile(
   'utf8'
 );
 const soloSearchPathMigration = await readFile(
-  new URL('../supabase/migrations/20261208000002_harden_solo_progress_search_path.sql', import.meta.url),
+  new URL('../supabase/migrations/20261209013732_20261208000002_harden_solo_progress_search_path.sql', import.meta.url),
   'utf8'
 );
 
