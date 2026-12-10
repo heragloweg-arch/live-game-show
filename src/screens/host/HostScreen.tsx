@@ -225,24 +225,29 @@ export function HostScreen() {
       <div className="pointer-events-none absolute -left-20 top-20 h-64 w-64 rounded-full bg-zatona-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -right-20 bottom-40 h-48 w-48 rounded-full bg-gold-500/10 blur-3xl" />
 
-      <header className="relative z-10 mb-6 flex items-center gap-3">
-        <Link
-          to="/home"
+      <header className="host-header relative z-10 mb-6 flex items-center gap-3">
+        <button
+          type="button"
           className="btn-ghost -mr-2 p-2"
-          onClick={(event) => {
+          onClick={() => {
             if (room && phase !== 'ended') {
-              event.preventDefault();
               if (!window.confirm('العودة ستُنهي الغرفة وتفصل المشاركين. هل تريد المتابعة؟')) return;
               void handleEnd().then((ended) => {
-                if (ended) navigate('/home');
+                if (!ended) return;
+                if (window.history.length > 1) navigate(-1);
+                else navigate('/play');
               });
               return;
             }
             void voice.disconnect();
+            if (window.history.length > 1) navigate(-1);
+            else navigate('/play');
           }}
+          aria-label="العودة للصفحة السابقة"
         >
           <ArrowRight className="h-5 w-5" />
-        </Link>
+        </button>
+        <div className="host-brand-mark"><img src="/images/logo-qaddaha.png" alt="قدها" /></div>
         <div className="flex-1">
           <h1 className="font-display text-2xl font-bold">لوحة المضيف</h1>
           <p className="text-xs text-white/45">Host · LiveKit Voice</p>

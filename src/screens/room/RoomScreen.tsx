@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight, Mic, MicOff, Users, Volume2, Loader2,
@@ -113,28 +113,43 @@ export function RoomScreen() {
     }
   }
 
+  const handleBack = () => {
+    void voice.disconnect();
+    if (window.history.length > 1) navigate(-1);
+    else navigate('/play');
+  };
+
   // ── Join gate ──────────────────────────────────────────
   if (phase === 'join' || phase === 'error') {
     return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6">
+      <div className="room-entry relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-5" dir="rtl">
         <div className="pointer-events-none absolute inset-0 bg-radial-glow opacity-60" />
+        <header className="room-entry-header absolute inset-x-5 top-5 z-10 flex items-center justify-between">
+          <button type="button" onClick={handleBack} className="btn-ghost room-back-button" aria-label="العودة للصفحة السابقة"><ArrowRight className="h-5 w-5" /></button>
+          <div className="room-brand"><img src="/images/logo-qaddaha.png" alt="قدها" /><span>غرف قدها</span></div>
+        </header>
         <motion.div
           initial={{ scale: 0.92, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="card relative z-10 w-full max-w-sm p-8 text-center"
+          className="room-entry-card card relative z-10 w-full max-w-sm p-6 text-center"
         >
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-zatona-500/25 to-neon-purple/20">
-            <Users className="h-8 w-8 text-zatona-400" />
+          <div className="room-entry-logo mx-auto mb-4"><img src="/images/logo-qaddaha.png" alt="قدها" /></div>
+          <div className="mb-2 flex items-center justify-center gap-2 text-xs font-bold tracking-wide text-zatona-300"><Sparkles className="h-3.5 w-3.5" /> ساحة اللعب الجماعي</div>
+          <h1 className="mb-1 font-display text-2xl font-black">ادخل غرفة قدها</h1>
+          <p className="mb-6 text-sm leading-7 text-white/45">العب بصوتك، أجب بسرعة، وتنافس مع أصدقائك في جولات مباشرة.</p>
+
+          <div className="room-flow-steps mb-5 grid grid-cols-3 gap-2 text-[10px]">
+            <div><b>01</b><span>أنشئ أو اختر غرفة</span></div>
+            <div><b>02</b><span>شارك الكود</span></div>
+            <div><b>03</b><span>ابدأ التحدي</span></div>
           </div>
-          <h2 className="mb-1 font-display text-xl font-bold">انضم لغرفة تحدي</h2>
-          <p className="mb-6 text-sm text-white/45">أدخل كود الغرفة المكوّن من 6 أحرف</p>
 
           <input
             value={codeInput}
             onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
             onKeyDown={(e) => e.key === 'Enter' && handleJoinByCode()}
             maxLength={8}
-            placeholder="XXXXXX"
+            placeholder="أدخل كود الغرفة"
             className="input-field mb-4 text-center font-display text-2xl font-black tracking-[0.3em]"
             dir="ltr"
           />
@@ -151,9 +166,9 @@ export function RoomScreen() {
             <LogIn className="h-5 w-5" />
             انضم الآن
           </button>
-          <Link to="/home" className="btn-ghost mt-3 block text-sm text-white/40">
-            رجوع
-          </Link>
+          <div className="room-entry-divider"><span>أو</span></div>
+          <button type="button" onClick={() => navigate('/host')} className="room-create-button btn-secondary w-full gap-2 py-3.5"><Sparkles className="h-4 w-4" /> إنشاء غرفة جديدة</button>
+          <button type="button" onClick={handleBack} className="btn-ghost mt-3 w-full text-sm text-white/40">العودة للصفحة السابقة</button>
         </motion.div>
       </div>
     );
@@ -174,14 +189,16 @@ export function RoomScreen() {
       <div className="pointer-events-none absolute -right-16 top-24 h-56 w-56 rounded-full bg-neon-purple/10 blur-3xl" />
       <div className="pointer-events-none absolute -left-16 bottom-32 h-48 w-48 rounded-full bg-zatona-500/10 blur-3xl" />
 
-      <header className="relative z-10 flex items-center justify-between border-b border-white/5 px-4 py-3">
-        <Link
-          to="/home"
+      <header className="room-live-header relative z-10 flex items-center justify-between border-b border-white/5 px-4 py-3">
+        <button
+          type="button"
+          onClick={handleBack}
           className="btn-ghost p-2"
-          onClick={() => voice.disconnect()}
+          aria-label="العودة للصفحة السابقة"
         >
           <ArrowRight className="h-5 w-5" />
-        </Link>
+        </button>
+        <div className="room-live-brand"><img src="/images/logo-qaddaha.png" alt="قدها" /></div>
         <div className="text-center">
           <p className="text-sm font-medium">{room?.title ?? 'غرفة التحدي'}</p>
           <p className="font-display text-xs tracking-widest text-white/40">

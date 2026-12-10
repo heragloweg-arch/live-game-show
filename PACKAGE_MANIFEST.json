@@ -2,13 +2,13 @@
   "product": "Qaddaha",
   "repository": "https://github.com/heragloweg-arch/live-game-show.git",
   "branch": "main",
-  "commit": "7040e9ce837aa2cab72516015b4c1ef3eb035b8a",
+  "commit": "32f25150c3cc8e9b6b9a0670d5491e2fdb2631c7",
   "version": "1.0.0",
-  "generatedAt": "2026-12-10T03:16:50.158Z",
+  "generatedAt": "2026-12-10T12:19:13.080Z",
   "buildInfo": {
     "path": "dist/build-info.json",
-    "gitCommit": "7040e9ce837aa2cab72516015b4c1ef3eb035b8a",
-    "contentFingerprint": "cfa7ab813e8dc858671d280bbf98872e2baac032"
+    "gitCommit": "32f25150c3cc8e9b6b9a0670d5491e2fdb2631c7",
+    "contentFingerprint": "b1f44f435dbd4b35f2c1b12fb4b02d5d92b6d8c1"
   },
   "sourceOfTruth": "repository source + dist/build-info.json",
   "releaseDecision": "NO-GO until external E2E, signed AAB/Google Play Billing, AdMob SSV, LiveKit, and production key-rotation evidence are closed"
