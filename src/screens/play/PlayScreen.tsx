@@ -9,10 +9,10 @@ const modes = [
 ] as const;
 
 const upcomingModes = [
-  { icon: Trophy, title: 'الدوريات', description: 'منافسة موسمية بمكافآت أكبر' },
-  { icon: DoorOpen, title: 'الغرف', description: 'ساحة خاصة للأصدقاء' },
-  { icon: Users, title: 'الأصدقاء', description: 'دعوات ومواجهات معارفك' },
-  { icon: Mic2, title: 'المضيف', description: 'قدّم عرضك أمام الجمهور' },
+  { icon: Trophy, title: 'الدوريات', description: 'منافسة موسمية بمكافآت أكبر', action: '/tournament', tone: 'gold' },
+  { icon: DoorOpen, title: 'الغرف', description: 'أنشئ أو انضم إلى ساحة خاصة', action: '/room/join', tone: 'cyan' },
+  { icon: Users, title: 'الأصدقاء', description: 'اختر منافساً متصلاً وابدأ فوراً', action: '/play/matchmaking?diff=normal', tone: 'violet' },
+  { icon: Mic2, title: 'المضيف', description: 'قدّم عرضك أمام الجمهور', action: '/host', tone: 'pink' },
 ] as const;
 
 export function PlayScreen() {
@@ -37,9 +37,9 @@ export function PlayScreen() {
         </div>
       </section>
       <section className="play-section play-upcoming" aria-labelledby="upcoming-heading">
-        <div className="play-section-heading"><div><span className="eyebrow">قريبًا في قدها</span><h2 id="upcoming-heading">ساحاتك القادمة</h2></div><span className="play-count">قيد الاختبار</span></div>
+        <div className="play-section-heading"><div><span className="eyebrow">مسارات إضافية</span><h2 id="upcoming-heading">افتح ساحتك</h2></div><span className="play-count">متاحة الآن</span></div>
         <div className="play-upcoming-grid">
-          {upcomingModes.map(({ icon: Icon, title, description }) => <div key={title} className="play-upcoming-card" aria-disabled="true"><span className="play-mode-icon"><Icon size={19} /></span><span><strong>{title}</strong><small>{description}</small></span><em>قريبًا</em></div>)}
+          {upcomingModes.map(({ icon: Icon, title, description, action, tone }) => <button key={title} type="button" className={cn('play-upcoming-card', `play-upcoming-${tone}`)} onClick={() => navigate(action)}><span className="play-mode-icon"><Icon size={19} /></span><span className="play-upcoming-copy"><strong>{title}</strong><small>{description}</small></span><em>افتح</em><ArrowRight className="play-upcoming-arrow" size={17} /></button>)}
         </div>
       </section>
       <Link to="/home" className="play-home-link">العودة إلى لوحة التحكم <ArrowRight size={15} /></Link>
