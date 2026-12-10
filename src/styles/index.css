@@ -191,3 +191,13 @@ img, video, canvas { max-inline-size: 100%; block-size: auto; }
 .play-upcoming-card:hover { border-color: rgba(34,211,238,.35); background: rgba(34,211,238,.07); transform: translateY(-2px); }
 .play-back, .play-home-link { display: inline-flex; min-height: 44px; align-items: center; gap: 7px; color: rgba(255,255,255,.64); text-decoration: none; }
 .play-back:hover, .play-home-link:hover { color: #fff; }
+
+/* Feedback layer مستوحاة من طبقة المؤثرات القديمة، معزولة داخل React ولا تعتمد على DOM عالمي. */
+.result-glow { position: relative; overflow: hidden; min-height: 150px; display: grid; align-content: center; justify-items: center; padding: 22px 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 20px; background: radial-gradient(circle at 50% 0%, rgba(250,204,21,.14), transparent 52%), rgba(255,255,255,.035); box-shadow: inset 0 1px rgba(255,255,255,.1), 0 16px 38px rgba(0,0,0,.18); }
+.result-glow::before, .result-glow::after { position: absolute; width: 120px; height: 120px; border: 1px solid rgba(250,204,21,.2); border-radius: 50%; content: ''; pointer-events: none; }
+.result-glow::before { top: -74px; right: -28px; animation: feedback-orbit 5s linear infinite; }
+.result-glow::after { bottom: -86px; left: -30px; border-color: rgba(34,211,238,.18); animation: feedback-orbit 6s linear infinite reverse; }
+.result-glow > * { position: relative; z-index: 1; }
+.daily-question-card:has(.result-glow) { border-color: rgba(250,204,21,.34); box-shadow: 0 24px 62px rgba(0,0,0,.3), 0 0 34px rgba(250,204,21,.08), inset 0 1px rgba(255,255,255,.1); }
+@keyframes feedback-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .result-glow::before, .result-glow::after { animation: none; } }

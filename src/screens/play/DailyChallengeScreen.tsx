@@ -10,6 +10,7 @@ import { RewardedCoinsCTA } from '../../components/ads/RewardedCoinsCTA';
 import { AnswerHint } from '../../components/game/AnswerHint';
 import { UnifiedAnswerInput } from '../../components/game/UnifiedAnswerInput';
 import { hasPlayableAnswerContract } from '../../utils/challengeContract';
+import { playSound } from '../../utils/sound';
 
 export function DailyChallengeScreen() {
   const refreshProfile = useAuthStore((s) => s.refreshProfile);
@@ -59,6 +60,7 @@ export function DailyChallengeScreen() {
         if (res.packComplete) track('daily_pack_complete', { packId: slot.pack_id, coinGain: res.coinGain, xpGain: res.xpGain, streak: res.streak.current_streak });
         setResult({ correct: res.correct, coinGain: res.coinGain ?? 0, xpGain: res.xpGain ?? 0 });
         if (res.packComplete) {
+          playSound(res.correct ? 'forest_complete' : 'forest_timeout');
           setPackComplete(true);
           setPerfectPack(!!(res as { perfectPack?: boolean }).perfectPack);
         }
@@ -68,9 +70,11 @@ export function DailyChallengeScreen() {
           streak: res.streak,
         } : current);
         if (res.correct) {
+          if (!res.packComplete) playSound('correct');
           confetti({ particleCount: 85, spread: 70, origin: { y: 0.65 }, colors: ['#22c55e', '#eab308', '#f97316'] });
           try { navigator.vibrate?.([35, 20, 55]); } catch { /* optional haptic */ }
         } else {
+          playSound('wrong');
           try { navigator.vibrate?.(70); } catch { /* optional haptic */ }
         }
         void refreshProfile();
