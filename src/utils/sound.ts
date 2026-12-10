@@ -1,4 +1,4 @@
-export type SoundName = 'correct' | 'wrong' | 'tick' | 'finish' | 'click' | 'leaf_open' | 'leaf_finish' | 'forest_open' | 'forest_complete' | 'forest_timeout';
+export type SoundName = 'correct' | 'wrong' | 'tick' | 'finish' | 'click' | 'arena_forest' | 'arena_duel' | 'arena_league' | 'arena_room' | 'arena_host' | 'leaf_open' | 'leaf_finish' | 'forest_open' | 'forest_complete' | 'forest_timeout';
 
 type AudioContextWithWebkit = typeof AudioContext & { new (contextOptions?: AudioContextOptions): AudioContext };
 
@@ -57,6 +57,11 @@ export function playSound(name: SoundName) {
     const now = ctx.currentTime;
     const notes: Record<SoundName, { frequencies: number[]; duration: number; gain: number; spacing?: number }> = {
       click: { frequencies: [440], duration: 0.045, gain: 0.035 },
+      arena_forest: { frequencies: [261.63, 392, 523.25], duration: 0.13, gain: 0.055, spacing: 0.045 },
+      arena_duel: { frequencies: [329.63, 392, 659.25], duration: 0.12, gain: 0.055, spacing: 0.04 },
+      arena_league: { frequencies: [293.66, 440, 587.33], duration: 0.14, gain: 0.06, spacing: 0.05 },
+      arena_room: { frequencies: [220, 329.63, 440], duration: 0.14, gain: 0.055, spacing: 0.05 },
+      arena_host: { frequencies: [349.23, 523.25, 698.46], duration: 0.14, gain: 0.06, spacing: 0.05 },
       tick: { frequencies: [640], duration: 0.06, gain: 0.025 },
       correct: { frequencies: [523.25, 659.25, 783.99], duration: 0.11, gain: 0.07 },
       wrong: { frequencies: [220, 164.81], duration: 0.14, gain: 0.055 },
@@ -73,7 +78,7 @@ export function playSound(name: SoundName) {
       const oscillator = ctx.createOscillator();
       const gain = ctx.createGain();
       const start = now + index * spacing;
-      oscillator.type = name === 'wrong' || name.startsWith('leaf_') || name.startsWith('forest_') ? 'sine' : 'triangle';
+      oscillator.type = name === 'wrong' || name.startsWith('leaf_') || name.startsWith('forest_') || name.startsWith('arena_') ? 'sine' : 'triangle';
       oscillator.frequency.value = frequency;
       gain.gain.setValueAtTime(0.0001, start);
       gain.gain.exponentialRampToValueAtTime(note.gain, start + 0.012);

@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './styles/index.css';
+import { playSound } from './utils/sound';
 
 const BUILD_ID = document.querySelector('meta[name="qaddaha-build"]')?.getAttribute('content') || 'runtime-unknown';
 const root = document.getElementById('root');
@@ -36,6 +37,15 @@ function renderBootError(reason: string) {
   if (!root) return;
   ReactDOM.createRoot(root).render(<BootErrorScreen reason={reason} />);
   root.dataset.mounted = 'true';
+}
+
+function installInteractionFeedback() {
+  document.addEventListener('pointerdown', (event) => {
+    const target = event.target as HTMLElement | null;
+    const interactive = target?.closest('button, a, [role="button"]') as HTMLElement | null;
+    if (!interactive || interactive.dataset.sound || interactive.hasAttribute('disabled') || interactive.getAttribute('aria-disabled') === 'true') return;
+    playSound('click');
+  }, { capture: true, passive: true });
 }
 
 function getMissingProductionEnv() {
@@ -74,6 +84,7 @@ async function bootstrap() {
     void initNativeShell().catch(() => undefined);
 
     const { default: App } = await import('./App');
+    installInteractionFeedback();
     renderApp(App);
   } catch (error) {
     renderBootError(error instanceof Error ? error.message : String(error));
