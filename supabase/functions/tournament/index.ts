@@ -165,7 +165,24 @@ serveWithCors(async (req) => {
         });
         if (claimError) return json({ error: 'تعذر حجز بدء البطولة بأمان.', code: 'BRACKET_CLAIM_FAILED' }, 503);
         bracketClaimed = claim?.claimed === true;
-        if (bracketClaimed) bracket = await generateBracket(supabase, tournamentId, true);
+        if (bracketClaimed) {
+          try {
+            bracket = await generateBracket(supabase, tournamentId, true);
+            const generatedMatches = Array.isArray(bracket) ? bracket : bracket?.matches;
+            const expectedMatches = t.format === 'round_robin'
+              ? (afterCount ?? 0) * ((afterCount ?? 0) - 1) / 2
+              : nextPowerOf2(afterCount ?? 0) - 1;
+            if (!generatedMatches || generatedMatches.length !== expectedMatches) {
+              throw new Error('BRACKET_MATCH_COUNT_MISMATCH');
+            }
+          } catch (generationError) {
+            const { error: releaseError } = await supabase.rpc('release_tournament_bracket_generation', {
+              p_tournament_id: tournamentId,
+            });
+            console.error('[tournament] bracket generation failed', generationError, releaseError);
+            return json({ error: 'تعذر إنشاء شبكة البطولة بأمان، حاول مجددًا.', code: 'BRACKET_GENERATION_FAILED' }, 503);
+          }
+        }
       }
       return json({ ok: true, entryFee: joined?.entryFee ?? t.entry_coins, alreadyJoined: joined?.alreadyJoined ?? false, filled: afterCount, maxPlayers: t.max_players, bracketGenerated: !!bracket, bracket });
     }
@@ -495,32 +512,36 @@ async function tryAdvanceWinner(supabase: any, tm: any, winnerId: string) {
   const nextRound = (tm.round_number ?? 1) + 1;
 
   // Find a next-round match with empty slot
-  const { data: candidates } = await supabase
+  const { data: candidates, error: candidatesError } = await supabase
     .from('tournament_matches')
     .select('*')
     .eq('tournament_id', tm.tournament_id)
     .eq('round_number', nextRound)
     .eq('status', 'pending')
     .order('created_at');
+  if (candidatesError) throw new Error(candidatesError.message);
 
   if (!candidates?.length) return;
 
   // Pair index: R1 match order maps to R2 slots
-  const { data: r1all } = await supabase
+  const { data: r1all, error: r1Error } = await supabase
     .from('tournament_matches')
     .select('id')
     .eq('tournament_id', tm.tournament_id)
     .eq('round_number', tm.round_number)
     .order('created_at');
+  if (r1Error) throw new Error(r1Error.message);
   const idx = (r1all ?? []).findIndex((x: any) => x.id === tm.id);
   const slot = Math.floor(Math.max(0, idx) / 2);
   const target = candidates[Math.min(slot, candidates.length - 1)];
   if (!target) return;
 
   if (!target.player_a) {
-    await supabase.from('tournament_matches').update({ player_a: winnerId }).eq('id', target.id);
+    const { error } = await supabase.from('tournament_matches').update({ player_a: winnerId }).eq('id', target.id);
+    if (error) throw new Error(error.message);
   } else if (!target.player_b) {
-    await supabase.from('tournament_matches').update({ player_b: winnerId }).eq('id', target.id);
+    const { error } = await supabase.from('tournament_matches').update({ player_b: winnerId }).eq('id', target.id);
+    if (error) throw new Error(error.message);
   }
 }
 

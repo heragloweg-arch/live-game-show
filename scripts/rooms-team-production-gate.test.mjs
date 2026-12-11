@@ -11,6 +11,8 @@ const tournament = read('supabase/functions/tournament/index.ts');
 const team = read('supabase/functions/team/index.ts');
 const teamJoinAtomic = read('supabase/migrations/20261211000001_atomic_team_join.sql');
 const tournamentBracketClaim = read('supabase/migrations/20261211000002_atomic_tournament_bracket_claim.sql');
+const rateLimitCleanupMigration = read('supabase/migrations/20261211000003_rate_limit_cleanup_and_definer_search_path.sql');
+const historicalRateLimitMigration = read('supabase/migrations/20261019050000_account_deletion_rate_limits.sql');
 const migration = read('supabase/migrations/20261026000003_team_tournament_league.sql');
 const aiFallbackMigration = read('supabase/migrations/20261027131128_atomic_matchmaking_ai_fallback.sql');
 const flagReconcile = read('supabase/migrations/20261026000004_reconcile_flag_content_seed.sql');
@@ -54,20 +56,37 @@ test('Team league has five-member cap, atomic registration, fixtures, standings 
 
 test('Team invite joins lock the account and target team atomically', () => {
   assert.match(teamJoinAtomic, /CREATE OR REPLACE FUNCTION public\.join_team_atomic/);
+  assert.match(teamJoinAtomic, /SET search_path = pg_catalog, pg_temp/);
   assert.match(teamJoinAtomic, /FROM public\.profiles WHERE id = p_user_id FOR UPDATE/);
   assert.match(teamJoinAtomic, /FROM public\.teams[\s\S]*FOR UPDATE/);
   assert.match(teamJoinAtomic, /TEAM_FULL/);
   assert.match(teamJoinAtomic, /DELETE FROM public\.team_members WHERE user_id = p_user_id/);
+  assert.match(teamJoinAtomic, /WHERE user_id = p_user_id AND team_id <> v_team\.id/);
   assert.match(team, /supabase\.rpc\('join_team_atomic'/);
   assert.doesNotMatch(team, /const \{ count \} = await supabase\.from\('team_members'/);
 });
 
 test('Tournament bracket generation has a serialized claim', () => {
   assert.match(tournamentBracketClaim, /CREATE OR REPLACE FUNCTION public\.claim_tournament_bracket_generation/);
+  assert.match(tournamentBracketClaim, /SET search_path = pg_catalog, pg_temp/);
   assert.match(tournamentBracketClaim, /FROM public\.tournaments WHERE id = p_tournament_id FOR UPDATE/);
   assert.match(tournamentBracketClaim, /v_matches > 0/);
   assert.match(tournamentBracketClaim, /SET status = 'active'/);
+  assert.match(tournamentBracketClaim, /CREATE OR REPLACE FUNCTION public\.release_tournament_bracket_generation/);
+  assert.match(tournamentBracketClaim, /status NOT IN \('pending', 'completed'\)/);
   assert.match(tournament, /supabase\.rpc\('claim_tournament_bracket_generation'/);
+  assert.match(tournament, /supabase\.rpc\('release_tournament_bracket_generation'/);
+  assert.match(tournament, /BRACKET_MATCH_COUNT_MISMATCH/);
+  assert.match(tournament, /if \(candidatesError\) throw new Error/);
+});
+
+test('Rate-limit cleanup and definer search-path hardening use an additive migration', () => {
+  assert.doesNotMatch(historicalRateLimitMigration, /cleanup_rate_limit_buckets/);
+  assert.match(rateLimitCleanupMigration, /CREATE OR REPLACE FUNCTION public\.cleanup_rate_limit_buckets/);
+  assert.match(rateLimitCleanupMigration, /DEFAULT 172800/);
+  assert.match(rateLimitCleanupMigration, /ALTER FUNCTION public\.consume_rate_limit_atomic[\s\S]*SET search_path = pg_catalog, pg_temp/);
+  assert.match(rateLimitCleanupMigration, /ALTER FUNCTION public\.delete_account_data_atomic[\s\S]*SET search_path = pg_catalog, pg_temp/);
+  assert.match(rateLimitCleanupMigration, /GRANT EXECUTE ON FUNCTION public\.cleanup_rate_limit_buckets\(INT\) TO service_role/);
 });
 
 test('Readiness exposes the exact qaddaha service and deployed build commit', () => {

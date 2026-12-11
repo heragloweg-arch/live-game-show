@@ -8,7 +8,7 @@ CREATE OR REPLACE FUNCTION public.join_team_atomic(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, pg_temp
+SET search_path = pg_catalog, pg_temp
 AS $$
 DECLARE
   v_team public.teams;
@@ -39,6 +39,8 @@ BEGIN
   LIMIT 1;
 
   IF v_existing = v_team.id THEN
+    DELETE FROM public.team_members
+    WHERE user_id = p_user_id AND team_id <> v_team.id;
     RETURN jsonb_build_object(
       'ok', true,
       'alreadyJoined', true,

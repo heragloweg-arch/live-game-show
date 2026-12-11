@@ -194,6 +194,12 @@
       ]
     },
     {
+      "name": "claim_tournament_bracket_generation",
+      "files": [
+        "supabase/functions/tournament/index.ts"
+      ]
+    },
+    {
       "name": "complete_ad_reward_ssv_atomic",
       "files": [
         "supabase/functions/admob-ssv/index.ts"
@@ -302,6 +308,12 @@
       ]
     },
     {
+      "name": "join_team_atomic",
+      "files": [
+        "supabase/functions/team/index.ts"
+      ]
+    },
+    {
       "name": "join_team_pickup_atomic",
       "files": [
         "supabase/functions/team/index.ts"
@@ -353,6 +365,12 @@
       "name": "record_app_open_atomic",
       "files": [
         "supabase/functions/analytics/index.ts"
+      ]
+    },
+    {
+      "name": "release_tournament_bracket_generation",
+      "files": [
+        "supabase/functions/tournament/index.ts"
       ]
     },
     {
