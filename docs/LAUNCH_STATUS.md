@@ -1,10 +1,10 @@
 # حالة إطلاق قدها — LIVE
 
-> آخر تحديث: 2026-12-09. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
+> آخر تحديث: 2026-12-11. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
 
 ## المصدر والـartifact
 
-- **المستودع:** `main`، آخر commit مثبت ومدفوع حاليًا هو `a3d32247` (`chore: refresh release manifest for botanical tree`).
+- **المستودع:** `main`؛ النسخة البرمجية المنشورة لوظائف Supabase في هذه المرحلة مبنية على commit `6e4dfad4`، وأسماء migrations المحلية متزامنة مع أرقام الإصدارات المسجلة في Production.
 - **الرفع:** تم دفع دفعة التصميم النباتي إلى `origin/main` دون force-push؛ `HEAD` و`origin/main` متطابقان.
 - **Build:** `npm run build` نجح، و`PACKAGE_MANIFEST.json` يُولد تلقائيًا من `dist/build-info.json`.
 - **Performance:** lazy loading لـLiveKit محفوظ. تحذير chunk الكبير ظاهر كما هو ولم يُخفَ عبر `chunkSizeWarningLimit`.
@@ -87,3 +87,47 @@
 [1]: https://live-game-show-production-31045377.up.railway.app/ "تطبيق قدها المنشور على Railway"
 [2]: https://github.com/heragloweg-arch/live-game-show "مستودع قدها على GitHub"
 [3]: https://github.com/heragloweg-arch/live-game-show/tree/fix/responsive-auth-garden-20261208 "فرع إصلاح الاستجابة واتساق الجولات"
+
+
+## تحديث 2026-12-11 — ترحيلات الأمان ونشر Edge Functions
+
+طُبقت migrations الثلاث على مشروع Supabase Production `jwhrbadnirwjyinplbmn`، وأعيدت تسمية ملفاتها محليًا حتى يطابق بادئ كل ملف رقم الإصدار المسجل في سجل Supabase:
+
+| الإصدار المسجل | migration |
+|---:|---|
+| `20261211145934` | `20261211000001_atomic_team_join` |
+| `20261211145953` | `20261211000002_atomic_tournament_bracket_claim` |
+| `20261211150005` | `20261211000003_rate_limit_cleanup_and_definer_search_path` |
+
+تحققنا من وجود `join_team_atomic` و`claim_tournament_bracket_generation` و`release_tournament_bracket_generation` و`cleanup_rate_limit_buckets`. كل دوال `SECURITY DEFINER` الجديدة والمشددة تستخدم `search_path = pg_catalog, pg_temp`، والتنفيذ محصور في `postgres` و`service_role`. لا يملك `anon` أو `authenticated` صلاحية تنفيذها. بقيت 26 صفًا في `rate_limit_buckets` كما كانت؛ لم تُشغّل دالة التنظيف ولم تُحذف بيانات. `pg_cron` غير مثبت في Production، لذلك لم تُجدول الدالة للتشغيل الدوري.
+
+نُشرت الوظائف الثماني عشرة المتأثرة وأصبحت جميعها `ACTIVE`. بقيت وظيفتا `admob-ssv` و`google-play-rtdn` دون إعادة نشر لأن مصدرهما لم يتغير في هذه الدفعة.
+
+| الوظيفة | الإصدار بعد النشر | `verify_jwt` |
+|---|---:|---|
+| account | 18 | false |
+| analytics | 10 | false |
+| answer | 25 | true |
+| couple | 22 | true |
+| creator | 17 | false |
+| daily | 42 | true |
+| economy | 24 | true |
+| match | 55 | true |
+| matchmaking | 32 | true |
+| metrics | 33 | true |
+| overlay | 21 | false |
+| room | 29 | false |
+| safety | 20 | true |
+| subscription | 26 | true |
+| team | 27 | false |
+| tiktok | 17 | false |
+| tournament | 29 | true |
+| voice | 26 | false |
+
+قورنت الملفات المنشورة في `team` و`tournament` حرفيًا بمصدر المستودع. تطابق المصدران وملفات `_shared` التابعة لهما؛ `team` يستدعي `join_team_atomic` و`enforceRequestRateLimit`، و`tournament` يستدعي RPCs الحجز والاسترداد ويتحقق من عدد مباريات الشبكة. تؤكد مراجعة المصدر المحلي أن الوظائف الثماني عشرة المتأثرة تستورد rate limiter المشترك. لم تتغير إعدادات `verify_jwt` عن القيم الحية السابقة.
+
+بعد مواءمة أسماء migrations، نجح `npm run ci`، وVitest بنتيجة 32/32، وProduction Gates بنتيجة 63/63، و`git diff --check`. بقي تحذير حزمة LiveKit الأكبر من 500 كيلوبايت ظاهرًا في build. هذا التحديث لا يغيّر قرار الإطلاق: يبقى `NO-GO` إلى أن تُغلق بوابات Billing وAdMob وLiveKit وAAB الموقّع واختبارات الأجهزة الفعلية.
+
+### المرحلة التالية من خطة Red Team
+
+البند التالي هو إزالة استعلامات N+1 في مسارات البطولة؛ فقراءة `list` لا تزال تنفذ استعلام عدّ منفصلًا لكل بطولة، وقراءة تفاصيل البطولة لا تزال تجمع سجلات ومواجهات على حدة. يلي ذلك تضييق CORS، ثم حماية Webhooks وحدود body/WAF، ثم outbox وcircuit breakers ومراقبة الأداء، وفق ترتيب التقرير.
