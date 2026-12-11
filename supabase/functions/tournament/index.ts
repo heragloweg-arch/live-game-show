@@ -65,22 +65,13 @@ serveWithCors(async (req) => {
     if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
 
     if (action === 'list') {
-      const { data, error } = await supabase
-        .from('tournaments')
-        .select('*')
-        .in('status', ['registration', 'active', 'completed'])
-        .order('starts_at', { ascending: false })
-        .limit(20);
+      const { data, error } = await supabase.rpc('list_tournaments_with_entry_counts');
       if (error) return json({ error: error.message }, 500);
 
-      const withCounts = [];
-      for (const t of data ?? []) {
-        const { count } = await supabase
-          .from('tournament_entries')
-          .select('*', { count: 'exact', head: true })
-          .eq('tournament_id', t.id);
-        withCounts.push({ ...t, entriesCount: count ?? 0 });
-      }
+      const withCounts = (data ?? []).map((row: any) => ({
+        ...(row.tournament ?? {}),
+        entriesCount: Number(row.entries_count ?? 0),
+      }));
       return json({ tournaments: withCounts });
     }
 
@@ -416,82 +407,76 @@ async function generateBracket(supabase: any, tournamentId: string, force = fals
 
   const { data: entries } = await supabase
     .from('tournament_entries')
-    .select('user_id, seed')
+    .select('id, user_id, seed')
     .eq('tournament_id', tournamentId);
   if (!entries || entries.length < 2) return null;
 
   // Clear old matches if regenerating
-  await supabase.from('tournament_matches').delete().eq('tournament_id', tournamentId);
+  const { error: deleteError } = await supabase.from('tournament_matches').delete().eq('tournament_id', tournamentId);
+  if (deleteError) throw new Error(deleteError.message);
 
   const players = shuffle(entries.map((e: any) => e.user_id as string));
   const size = nextPowerOf2(players.length);
   while (players.length < size) players.push(null); // bye
 
-  // Seed numbers
-  for (let i = 0; i < entries.length; i++) {
-    await supabase
-      .from('tournament_entries')
-      .update({ seed: i + 1 })
-      .eq('tournament_id', tournamentId)
-      .eq('user_id', entries[i].user_id);
-  }
+  // Preserve entry state while assigning all seeds through the server-side batch RPC.
+  const seedRows = players
+    .filter((player): player is string => Boolean(player))
+    .map((player, index) => ({
+      user_id: player,
+      seed: index + 1,
+    }));
+  const { error: seedError } = await supabase.rpc('update_tournament_entry_seeds_batch', {
+    p_tournament_id: tournamentId,
+    p_seeds: seedRows,
+  });
+  if (seedError) throw new Error(seedError.message);
 
-  const created: any[] = [];
-  // Round 1 pairs
-  for (let i = 0; i < size; i += 2) {
-    const a = players[i];
-    const b = players[i + 1];
+  // Build every match row in memory, then insert the bracket in one request.
+  const rows: any[] = [];
+  const roundOneCount = size / 2;
+  for (let i = 0; i < roundOneCount; i += 1) {
+    const a = players[i * 2];
+    const b = players[i * 2 + 1];
     const isBye = !a || !b;
-    const winner = isBye ? a || b : null;
-    const { data: row } = await supabase
-      .from('tournament_matches')
-      .insert({
-        tournament_id: tournamentId,
-        round_number: 1,
-        player_a: a,
-        player_b: b,
-        winner_id: winner,
-        status: isBye ? 'completed' : 'pending',
-      })
-      .select()
-      .single();
-    if (row) created.push(row);
+    rows.push({
+      tournament_id: tournamentId,
+      round_number: 1,
+      match_index: i + 1,
+      player_a: a,
+      player_b: b,
+      winner_id: isBye ? a || b : null,
+      status: isBye ? 'completed' : 'pending',
+    });
   }
 
-  // Pre-create later round empty slots (structure)
-  let roundMatches = size / 2;
+  let roundMatches = roundOneCount;
   let round = 2;
   while (roundMatches >= 1) {
-    for (let i = 0; i < roundMatches / 2; i++) {
-      // only create placeholder rows for rounds > 1 when we have pairs from previous
-      // Simpler: create empty pending matches for next rounds count
-    }
-    // Create roundMatches/2 slots? Actually for single elim next round count is roundMatches/2
     const nextCount = Math.floor(roundMatches / 2);
     if (nextCount < 1) break;
-    for (let i = 0; i < nextCount; i++) {
-      const { data: row } = await supabase
-        .from('tournament_matches')
-        .insert({
-          tournament_id: tournamentId,
-          round_number: round,
-          player_a: null,
-          player_b: null,
-          status: 'pending',
-        })
-        .select()
-        .single();
-      if (row) created.push(row);
+    const previousRound = rows.slice(rows.length - roundMatches);
+    for (let i = 0; i < nextCount; i += 1) {
+      const previousA = previousRound[i * 2];
+      const previousB = previousRound[i * 2 + 1];
+      rows.push({
+        tournament_id: tournamentId,
+        round_number: round,
+        match_index: i + 1,
+        player_a: previousA?.winner_id ?? null,
+        player_b: previousB?.winner_id ?? null,
+        status: 'pending',
+      });
     }
     roundMatches = nextCount;
     round++;
   }
 
-  // Advance bye winners into round 2
-  const r1 = created.filter((m) => m.round_number === 1 && m.status === 'completed' && m.winner_id);
-  for (const m of r1) {
-    await tryAdvanceWinner(supabase, m, m.winner_id);
-  }
+  const { data: created, error: insertError } = await supabase
+    .from('tournament_matches')
+    .insert(rows)
+    .select();
+  if (insertError) throw new Error(insertError.message);
 
   await supabase
     .from('tournaments')
@@ -504,45 +489,7 @@ async function generateBracket(supabase: any, tournamentId: string, force = fals
     .eq('tournament_id', tournamentId)
     .order('round_number');
 
-  return { matches: all ?? created, size, players: players.length };
-}
-
-async function tryAdvanceWinner(supabase: any, tm: any, winnerId: string) {
-  if (!winnerId) return;
-  const nextRound = (tm.round_number ?? 1) + 1;
-
-  // Find a next-round match with empty slot
-  const { data: candidates, error: candidatesError } = await supabase
-    .from('tournament_matches')
-    .select('*')
-    .eq('tournament_id', tm.tournament_id)
-    .eq('round_number', nextRound)
-    .eq('status', 'pending')
-    .order('created_at');
-  if (candidatesError) throw new Error(candidatesError.message);
-
-  if (!candidates?.length) return;
-
-  // Pair index: R1 match order maps to R2 slots
-  const { data: r1all, error: r1Error } = await supabase
-    .from('tournament_matches')
-    .select('id')
-    .eq('tournament_id', tm.tournament_id)
-    .eq('round_number', tm.round_number)
-    .order('created_at');
-  if (r1Error) throw new Error(r1Error.message);
-  const idx = (r1all ?? []).findIndex((x: any) => x.id === tm.id);
-  const slot = Math.floor(Math.max(0, idx) / 2);
-  const target = candidates[Math.min(slot, candidates.length - 1)];
-  if (!target) return;
-
-  if (!target.player_a) {
-    const { error } = await supabase.from('tournament_matches').update({ player_a: winnerId }).eq('id', target.id);
-    if (error) throw new Error(error.message);
-  } else if (!target.player_b) {
-    const { error } = await supabase.from('tournament_matches').update({ player_b: winnerId }).eq('id', target.id);
-    if (error) throw new Error(error.message);
-  }
+  return { matches: all ?? created ?? [], size, players: players.length };
 }
 
 
@@ -558,24 +505,29 @@ async function generateRoundRobin(supabase: any, tournamentId: string, force = f
   const players = (entries || []).map((e: any) => e.user_id);
   if (players.length < 2) return null;
 
-  await supabase.from('tournament_matches').delete().eq('tournament_id', tournamentId);
+  const { error: deleteError } = await supabase.from('tournament_matches').delete().eq('tournament_id', tournamentId);
+  if (deleteError) throw new Error(deleteError.message);
 
-  const created: any[] = [];
+  const rows: any[] = [];
   let n = 0;
   for (let i = 0; i < players.length; i++) {
     for (let j = i + 1; j < players.length; j++) {
       n++;
-      const { data: row } = await supabase.from('tournament_matches').insert({
+      rows.push({
         tournament_id: tournamentId,
         round_number: 1,
         match_index: n,
         player_a: players[i],
         player_b: players[j],
         status: 'pending',
-      }).select().single();
-      if (row) created.push(row);
+      });
     }
   }
+  const { data: created, error: insertError } = await supabase
+    .from('tournament_matches')
+    .insert(rows)
+    .select();
+  if (insertError) throw new Error(insertError.message);
   await supabase.from('tournaments').update({ status: 'active', updated_at: new Date().toISOString() }).eq('id', tournamentId);
-  return created;
+  return created ?? [];
 }

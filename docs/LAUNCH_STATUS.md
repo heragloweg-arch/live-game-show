@@ -130,4 +130,16 @@
 
 ### المرحلة التالية من خطة Red Team
 
-البند التالي هو إزالة استعلامات N+1 في مسارات البطولة؛ فقراءة `list` لا تزال تنفذ استعلام عدّ منفصلًا لكل بطولة، وقراءة تفاصيل البطولة لا تزال تجمع سجلات ومواجهات على حدة. يلي ذلك تضييق CORS، ثم حماية Webhooks وحدود body/WAF، ثم outbox وcircuit breakers ومراقبة الأداء، وفق ترتيب التقرير.
+## تحديث 2026-12-12 — إزالة N+1 في البطولة
+
+أُزيلت استعلامات N+1 من مسارات البطولة في المصدر المحلي: `list` يستخدم RPC `list_tournaments_with_entry_counts` دفعيًا، وتوليد الشبكة يحدّث seeds عبر `update_tournament_entry_seeds_batch` ثم يبني كل الصفوف في الذاكرة ويدخلها دفعة واحدة، كما صار توليد round-robin إدراجًا دفعيًا. أضيفت بوابة regression مستقلة لهذه العقود، وتحديث بوابة البطولة المشتركة.
+
+تحقق Supabase الحي على المشروع `jwhrbadnirwjyinplbmn` من migration `20261211152646` التي توفر RPCs الدفعة، ومن migration الفهارس `20261211232134` المسجلة باسم `20261212020000_tournament_batch_indexes`. الفهارس الحية الثلاثة موجودة: `idx_tournament_entries_tid_points` و`idx_tournament_matches_tid_round_index` و`idx_tournament_matches_tid_status_round`. RPCs الدفعة قابلة للتنفيذ من `service_role` فقط ومرفوضة عن `authenticated`.
+
+البوابات المحلية بعد التعديل: typecheck PASS، lint PASS، Vitest `32/32` PASS، Production Gates `67/67` PASS، regression البطولة `13/13` PASS، build PASS، و`git diff --check` PASS. ظهر تحذير حجم chunk LiveKit المعتاد، كما أبلغ `npm ci` عن 23 تنبيهًا في تبعيات موجودة؛ لم تُجرَ ترقية قسرية.
+
+لم تُغلق هذه الدفعة تضييق CORS أو حماية Webhooks/WAF أو outbox/circuit breakers؛ ولا تغيّر قرار الإطلاق: **NO-GO** حتى الأدلة الخارجية وChecklist الإطلاق، كما أن نشر Edge Function وRailway يحتاج تحققًا حيًا مستقلًا بعد تسجيل commit هذه الدفعة.
+
+### المرحلة التالية من خطة Red Team
+
+بعد نشر نسخة `tournament` الجديدة والتحقق من بصمتها الحية، يلي ذلك تضييق CORS إلى allowlist صريحة، ثم حماية Webhooks بحد body/timeout/rate limit ومراقبة retry، ثم outbox وcircuit breakers ومراقبة الأداء، وفق ترتيب التقرير.
