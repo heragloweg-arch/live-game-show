@@ -5,6 +5,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -62,6 +63,8 @@ serveWithCors(async (req) => {
 
     const body = await req.json();
     const action = body.action as string;
+    const rate = await enforceRequestRateLimit(supabase, req, user.id, `metrics:${action || 'unknown'}`, 30, 60);
+    if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
 
     if (action === 'overview') {
       const { count: profiles } = await supabase.from('profiles').select('*', { count: 'exact', head: true });

@@ -9,6 +9,8 @@ const room = read('supabase/functions/room/index.ts');
 const roomScreen = read('src/screens/room/RoomScreen.tsx');
 const tournament = read('supabase/functions/tournament/index.ts');
 const team = read('supabase/functions/team/index.ts');
+const teamJoinAtomic = read('supabase/migrations/20261211000001_atomic_team_join.sql');
+const tournamentBracketClaim = read('supabase/migrations/20261211000002_atomic_tournament_bracket_claim.sql');
 const migration = read('supabase/migrations/20261026000003_team_tournament_league.sql');
 const aiFallbackMigration = read('supabase/migrations/20261027131128_atomic_matchmaking_ai_fallback.sql');
 const flagReconcile = read('supabase/migrations/20261026000004_reconcile_flag_content_seed.sql');
@@ -48,6 +50,24 @@ test('Team league has five-member cap, atomic registration, fixtures, standings 
   assert.match(tournament, /action === 'team_join'/);
   assert.match(tournament, /action === 'start_team_match'/);
   assert.match(team, /Math\.min\(5/);
+});
+
+test('Team invite joins lock the account and target team atomically', () => {
+  assert.match(teamJoinAtomic, /CREATE OR REPLACE FUNCTION public\.join_team_atomic/);
+  assert.match(teamJoinAtomic, /FROM public\.profiles WHERE id = p_user_id FOR UPDATE/);
+  assert.match(teamJoinAtomic, /FROM public\.teams[\s\S]*FOR UPDATE/);
+  assert.match(teamJoinAtomic, /TEAM_FULL/);
+  assert.match(teamJoinAtomic, /DELETE FROM public\.team_members WHERE user_id = p_user_id/);
+  assert.match(team, /supabase\.rpc\('join_team_atomic'/);
+  assert.doesNotMatch(team, /const \{ count \} = await supabase\.from\('team_members'/);
+});
+
+test('Tournament bracket generation has a serialized claim', () => {
+  assert.match(tournamentBracketClaim, /CREATE OR REPLACE FUNCTION public\.claim_tournament_bracket_generation/);
+  assert.match(tournamentBracketClaim, /FROM public\.tournaments WHERE id = p_tournament_id FOR UPDATE/);
+  assert.match(tournamentBracketClaim, /v_matches > 0/);
+  assert.match(tournamentBracketClaim, /SET status = 'active'/);
+  assert.match(tournament, /supabase\.rpc\('claim_tournament_bracket_generation'/);
 });
 
 test('Readiness exposes the exact qaddaha service and deployed build commit', () => {

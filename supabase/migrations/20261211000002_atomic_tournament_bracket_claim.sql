@@ -1,0 +1,39 @@
+-- Serialize the transition from full registration to bracket generation.
+-- The actual batch insert remains in the Edge Function, but only one request may claim it.
+
+CREATE OR REPLACE FUNCTION public.claim_tournament_bracket_generation(p_tournament_id UUID)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+DECLARE
+  v_t public.tournaments;
+  v_count INT;
+  v_matches INT;
+BEGIN
+  SELECT * INTO v_t FROM public.tournaments WHERE id = p_tournament_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'TOURNAMENT_NOT_FOUND'; END IF;
+
+  SELECT count(*)::INT INTO v_count
+  FROM public.tournament_entries
+  WHERE tournament_id = p_tournament_id;
+
+  SELECT count(*)::INT INTO v_matches
+  FROM public.tournament_matches
+  WHERE tournament_id = p_tournament_id;
+
+  IF v_matches > 0 OR v_t.status <> 'registration' OR v_count < v_t.max_players THEN
+    RETURN jsonb_build_object('claimed', false, 'entries', v_count, 'matches', v_matches, 'status', v_t.status::text);
+  END IF;
+
+  UPDATE public.tournaments
+  SET status = 'active', updated_at = now()
+  WHERE id = p_tournament_id AND status = 'registration';
+
+  RETURN jsonb_build_object('claimed', true, 'entries', v_count, 'matches', 0, 'status', 'active');
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.claim_tournament_bracket_generation(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claim_tournament_bracket_generation(UUID) TO service_role;

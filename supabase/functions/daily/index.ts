@@ -18,6 +18,7 @@ function gameDayMena(d = new Date()): string {
 
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
 import { normalizeArabic } from '../_shared/arabic.ts';
+import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 import { calculateScore, DEFAULT_SCORING } from '../_shared/scoring.ts';
 
 function json(data: unknown, status = 200) {
@@ -57,6 +58,8 @@ serveWithCors(async (req) => {
 
     const body = await req.json();
     const action = body.action as string;
+    const rate = await enforceRequestRateLimit(supabase, req, user.id, `daily:${action || 'unknown'}`, 30, 60);
+    if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
     const day = todayUTC();
 
     if (action === 'get_today') {

@@ -15,6 +15,7 @@ import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
 import { normalizeArabic } from '../_shared/arabic.ts';
+import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 import { calculateScore, DEFAULT_SCORING } from '../_shared/scoring.ts';
 import {
   acceptedAnswersAfterReveal,
@@ -50,6 +51,8 @@ serveWithCors(async (req) => {
 
     const body = await req.json();
     const action = body.action as string;
+    const rate = await enforceRequestRateLimit(supabase, req, user.id, `room:${action || 'unknown'}`, 30, 60);
+    if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
 
     if (action === 'start_challenge') {
       return await startChallenge(supabase, user.id, body.roomId);

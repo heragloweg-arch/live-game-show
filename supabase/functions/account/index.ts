@@ -1,7 +1,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
-import { enforceRateLimit } from '../_shared/rateLimit.ts';
+import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -25,7 +25,7 @@ serveWithCors(async (req) => {
   const { data: { user }, error: authError } = await supabase.auth.getUser(token);
   if (authError || !user || user.is_anonymous) return json({ error: 'Valid signed-in account required' }, 401);
 
-  const rate = await enforceRateLimit(supabase, user.id, 'account:delete', 2, 3600);
+  const rate = await enforceRequestRateLimit(supabase, req, user.id, 'account:delete', 2, 3600);
   if (!rate.allowed) return json({ error: 'تم تجاوز محاولات حذف الحساب، حاول لاحقًا.', code: 'RATE_LIMITED' }, 429);
 
   let body: { action?: string; confirmation?: string };

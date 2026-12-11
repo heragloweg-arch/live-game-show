@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { serveWithCors } from '../_shared/cors.ts';
+import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 const configuredOrigin = Deno.env.get('CORS_ALLOWED_ORIGIN') ?? Deno.env.get('TIKTOK_APP_ORIGIN') ?? 'https://qaddaha.app';
 const corsHeaders = {
@@ -35,6 +36,8 @@ serveWithCors(async (req) => {
 
     const body = await req.json().catch(() => null);
     if (!body || body.action !== 'app_open') return json({ error: 'Unsupported action' }, 400);
+    const rate = await enforceRequestRateLimit(admin, req, user.id, 'analytics:app_open', 12, 60);
+    if (!rate.allowed) return json({ error: 'تم تجاوز حد تسجيل الجلسات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
     const sessionId = body.sessionId;
     if (typeof sessionId !== 'string' || sessionId.length < 8 || sessionId.length > 100 || !/^[A-Za-z0-9_-]+$/.test(sessionId)) {
       return json({ error: 'Invalid session id' }, 400);

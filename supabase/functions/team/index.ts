@@ -4,6 +4,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { serveWithCors } from '../_shared/cors.ts';
+import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 const configuredOrigin = Deno.env.get('CORS_ALLOWED_ORIGIN') ?? Deno.env.get('TIKTOK_APP_ORIGIN') ?? 'https://qaddaha.app';
 const corsHeaders = {
   'Access-Control-Allow-Origin': configuredOrigin,
@@ -54,6 +55,8 @@ serveWithCors(async (req) => {
 
     const body = await req.json();
     const action = body.action as string;
+    const rate = await enforceRequestRateLimit(supabase, req, user.id, `team:${action || 'unknown'}`, 30, 60);
+    if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
 
     if (action === 'my_team') {
       const { data: mem } = await supabase.from('team_members').select('team_id, role').eq('user_id', user.id).maybeSingle();
@@ -82,14 +85,17 @@ serveWithCors(async (req) => {
 
     if (action === 'join') {
       const code = String(body.code || '').trim().toUpperCase();
-      const { data: team } = await supabase.from('teams').select('*').eq('invite_code', code).maybeSingle();
-      if (!team) return json({ error: 'رمز غير صالح' }, 404);
-      const { count } = await supabase.from('team_members').select('*', { count: 'exact', head: true }).eq('team_id', team.id);
-      if ((count ?? 0) >= team.max_members) return json({ error: 'الفريق ممتلئ' }, 400);
-      // one team per user
-      await supabase.from('team_members').delete().eq('user_id', user.id);
-      await supabase.from('team_members').insert({ team_id: team.id, user_id: user.id, role: 'member' });
-      return json({ team });
+      if (!code) return json({ error: 'رمز الفريق مطلوب' }, 400);
+      const { data, error } = await supabase.rpc('join_team_atomic', {
+        p_user_id: user.id,
+        p_invite_code: code,
+      });
+      if (error) {
+        if (error.message.includes('TEAM_NOT_FOUND')) return json({ error: 'رمز غير صالح' }, 404);
+        if (error.message.includes('TEAM_FULL')) return json({ error: 'الفريق ممتلئ' }, 409);
+        return json({ error: 'تعذر الانضمام إلى الفريق بأمان.' }, 503);
+      }
+      return json({ team: data?.team, alreadyJoined: data?.alreadyJoined === true });
     }
 
     if (action === 'leave') {

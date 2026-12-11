@@ -2,6 +2,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { enforcePublicRateLimit, enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -31,6 +32,8 @@ serveWithCors(async (req) => {
   if (action === 'get') {
     const token = String(body.token ?? '');
     if (!/^[0-9a-f]{64}$/i.test(token)) return json({ error: 'Overlay link is invalid or expired' }, 404);
+    const rate = await enforcePublicRateLimit(supabase, req, token.toLowerCase(), 'overlay:get', 30, 60);
+    if (!rate.allowed) return json({ error: 'تم تجاوز حد تحديث البث، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
     const { data: link, error: linkError } = await supabase.from('room_overlay_tokens')
       .select('id,room_id,expires_at').eq('token_hash', await sha256(token.toLowerCase())).is('revoked_at', null)
       .gt('expires_at', new Date().toISOString()).maybeSingle();
@@ -75,6 +78,8 @@ serveWithCors(async (req) => {
   if (room.host_id !== user.id && !membership?.is_host) return json({ error: 'Host permission required' }, 403);
 
   if (action === 'create') {
+    const rate = await enforceRequestRateLimit(supabase, req, user.id, 'overlay:create', 5, 600);
+    if (!rate.allowed) return json({ error: 'تم تجاوز حد إنشاء روابط البث.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
     const token = makeToken(), expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const { data: created, error } = await supabase.from('room_overlay_tokens').insert({ room_id: roomId, created_by: user.id, token_hash: await sha256(token), expires_at: expiresAt }).select('id,expires_at').single();
     if (error || !created) return json({ error: 'Unable to create overlay link' }, 500);

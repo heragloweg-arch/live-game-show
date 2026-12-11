@@ -8,6 +8,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 
 function isTournamentAdmin(userId: string): boolean {
@@ -60,6 +61,8 @@ serveWithCors(async (req) => {
 
     const body = await req.json();
     const action = body.action as string;
+    const rate = await enforceRequestRateLimit(supabase, req, user.id, `tournament:${action || 'unknown'}`, 20, 60);
+    if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
 
     if (action === 'list') {
       const { data, error } = await supabase
@@ -155,7 +158,15 @@ serveWithCors(async (req) => {
       if (!t) return json({ error: 'Tournament not found' }, 404);
       const { count: afterCount } = await supabase.from('tournament_entries').select('*', { count: 'exact', head: true }).eq('tournament_id', tournamentId);
       let bracket = null;
-      if ((afterCount ?? 0) >= t.max_players) bracket = await generateBracket(supabase, tournamentId);
+      let bracketClaimed = false;
+      if ((afterCount ?? 0) >= t.max_players) {
+        const { data: claim, error: claimError } = await supabase.rpc('claim_tournament_bracket_generation', {
+          p_tournament_id: tournamentId,
+        });
+        if (claimError) return json({ error: 'تعذر حجز بدء البطولة بأمان.', code: 'BRACKET_CLAIM_FAILED' }, 503);
+        bracketClaimed = claim?.claimed === true;
+        if (bracketClaimed) bracket = await generateBracket(supabase, tournamentId, true);
+      }
       return json({ ok: true, entryFee: joined?.entryFee ?? t.entry_coins, alreadyJoined: joined?.alreadyJoined ?? false, filled: afterCount, maxPlayers: t.max_players, bracketGenerated: !!bracket, bracket });
     }
 
