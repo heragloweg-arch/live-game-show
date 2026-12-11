@@ -4,15 +4,10 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Room,
-  RoomEvent,
-  Track,
-  ConnectionState,
-  type RemoteParticipant,
-  type LocalParticipant,
-} from 'livekit-client';
+import type { Room, RemoteParticipant, LocalParticipant, Track } from 'livekit-client';
 import { fetchLiveKitToken, type LiveKitCredentials } from '../services/livekit/voiceApi';
+
+const MICROPHONE_SOURCE = 'microphone' as Track.Source;
 
 export interface VoiceParticipant {
   identity: string;
@@ -42,7 +37,7 @@ export function useLiveKitRoom() {
     const list: VoiceParticipant[] = [];
 
     const push = (p: LocalParticipant | RemoteParticipant, isLocal: boolean) => {
-      const micPub = p.getTrackPublication(Track.Source.Microphone);
+      const micPub = p.getTrackPublication(MICROPHONE_SOURCE);
       list.push({
         identity: p.identity,
         name: p.name || p.identity.slice(0, 8),
@@ -68,13 +63,18 @@ export function useLiveKitRoom() {
         const credentials = await fetchLiveKitToken(roomId, canPublish);
         setCreds(credentials);
 
+        // LiveKit is only needed after the player explicitly joins voice.
+        // Keeping this import inside connect prevents the 500KB+ SDK from
+        // competing with the first screen and route-level JavaScript.
+        const { Room: LiveKitRoom, RoomEvent, ConnectionState } = await import('livekit-client');
+
         // Cleanup previous
         if (roomRef.current) {
           await roomRef.current.disconnect();
           roomRef.current = null;
         }
 
-        const room = new Room({
+        const room = new LiveKitRoom({
           adaptiveStream: true,
           dynacast: true,
           audioCaptureDefaults: {

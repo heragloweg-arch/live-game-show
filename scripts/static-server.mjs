@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { access, readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { createBrotliCompress, createGzip } from 'node:zlib';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -37,6 +38,12 @@ function headers(type, cacheControl) {
     'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()',
     'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
   };
+}
+
+function acceptsEncoding(req, encoding) {
+  return String(req.headers['accept-encoding'] || '')
+    .split(',')
+    .some((part) => part.trim().split(';')[0] === encoding);
 }
 
 async function fileExists(path) {
@@ -113,11 +120,41 @@ const server = createServer(async (req, res) => {
   }
 
   const type = contentTypes[extname(filePath)] || 'application/octet-stream';
-  const cache = extname(filePath) === '.html' || filePath.endsWith('env-config.js')
+  const isHtml = extname(filePath) === '.html';
+  const isRuntimeConfig = filePath.endsWith('env-config.js');
+  const cache = isHtml || isRuntimeConfig
     ? 'no-store'
-    : 'public, max-age=31536000, immutable';
+    : 'public, max-age=31536000, immutable, stale-while-revalidate=86400';
   const info = await stat(filePath);
-  res.writeHead(200, { ...headers(type, cache), 'Content-Length': info.size });
+  const etag = `"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`;
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, { ...headers(type, cache), ETag: etag });
+    res.end();
+    return;
+  }
+
+  const canCompress = !isHtml && !isRuntimeConfig && info.size > 1024;
+  const useBrotli = canCompress && acceptsEncoding(req, 'br');
+  const useGzip = canCompress && !useBrotli && acceptsEncoding(req, 'gzip');
+  const encoding = useBrotli ? 'br' : useGzip ? 'gzip' : null;
+  const responseHeaders = {
+    ...headers(type, cache),
+    ETag: etag,
+    'X-Request-Cache': isHtml || isRuntimeConfig ? 'dynamic' : 'immutable-asset',
+    Vary: 'Accept-Encoding',
+  };
+  if (encoding) {
+    responseHeaders['Content-Encoding'] = encoding;
+    res.writeHead(200, responseHeaders);
+    if (req.method === 'HEAD') res.end();
+    else {
+      const compressor = useBrotli ? createBrotliCompress() : createGzip();
+      createReadStream(filePath).pipe(compressor).pipe(res);
+    }
+    return;
+  }
+
+  res.writeHead(200, { ...responseHeaders, 'Content-Length': info.size });
   if (req.method === 'HEAD') res.end();
   else createReadStream(filePath).pipe(res);
 });
