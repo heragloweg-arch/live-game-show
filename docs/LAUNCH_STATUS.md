@@ -143,3 +143,17 @@
 ### المرحلة التالية من خطة Red Team
 
 بعد نشر نسخة `tournament` الجديدة والتحقق من بصمتها الحية، يلي ذلك تضييق CORS إلى allowlist صريحة، ثم حماية Webhooks بحد body/timeout/rate limit ومراقبة retry، ثم outbox وcircuit breakers ومراقبة الأداء، وفق ترتيب التقرير.
+
+## تحديث 2026-12-12 — Webhooks وOutbox وCircuit Breakers
+
+طُبقت migration `20261212040000_webhook_outbox` فعليًا على Supabase Production للمشروع `jwhrbadnirwjyinplbmn`. تحققت القراءة الحية من جدول `event_outbox` ومن RPCs `enqueue_outbox_event` و`claim_outbox_events` و`complete_outbox_event` و`fail_outbox_event`، كما تحققت صلاحية التنفيذ لـ`service_role` ورفضها عن `authenticated`. يحتوي outbox على dedupe key، وحالات pending/processing/completed/failed، وleases، و`available_at`، وعدّاد محاولات.
+
+أضيف تسجيل حدث analytics داخل المعاملة نفسها في `record_app_open_atomic`. Topics الحالية هي `analytics` و`notification`. لم يُبنَ consumer أو worker مجدول بعد، لذلك تبقى معالجة الأحداث المؤجلة مرحلة لاحقة ولا تُعد الإشعارات مفعّلة بمجرد وجود الجدول.
+
+حُميت `admob-ssv` بحد URL، وrate limiting عام، وECDSA verification، ومنع التكرار، وcircuit breaker لجلب مفاتيح AdMob. حُميت `google-play-rtdn` بحد body قدره 256KB، ومهلة قراءة قدرها 5 ثوانٍ، وrate limiting، والتحقق من OIDC، وcircuit breakers لجلب مفاتيح OIDC وطلبات Google Play الخارجية. استجابات body غير الصالح أو المتجاوز للحد تستخدم 413/408 حيث ينطبق ذلك.
+
+الإصدارات الحية بعد النشر: `admob-ssv` الإصدار 20 وحالته `ACTIVE`، و`google-play-rtdn` الإصدار 22 وحالته `ACTIVE`. كلاهما يستخدم `verify_jwt=false` لأن التحقق الخاص بالـwebhook يتم داخل الوظيفة. اختبار RTDN بدون Authorization أعاد HTTP 503 برسالة أن إعداد مصادقة webhook غير متاح في البيئة الحالية، ولم يشغّل reconciliation. اختبار AdMob بدون إعداد SSV أعاد HTTP 503، لذلك لم يصل إلى مسار التحقق من التوقيع أو حد الرابط.
+
+نتائج التحقق المحلي: Production Gates `72/72`، وVitest `32/32` ضمن 12 ملفًا، وTypeScript PASS، وESLint PASS، وbuild PASS. ظهر تحذير LiveKit المعتاد لأن chunk بعد التصغير أكبر من 500KB. أضيف regression test مستقل لتغطية عقود Webhooks وOutbox وCircuit Breakers.
+
+الـcircuit breaker الحالي process/isolate-local داخل Edge Function، وليس distributed. يحتاج الحمل العالي إلى تقييم تخزين الحالة في Supabase أو Redis. كما أن outbox يحتاج consumer فعليًا مع claim/complete/fail وجدولة تشغيل قبل الاعتماد عليه للتحليلات أو الإشعارات في الإنتاج.

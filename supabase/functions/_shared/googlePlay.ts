@@ -1,3 +1,5 @@
+import { withCircuitBreaker } from './circuitBreaker.ts';
+
 /**
  * Google Play Developer API — subscription verification (production).
  * Secrets:
@@ -59,14 +61,14 @@ async function getAccessToken(sa: {
   const sigBuf = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, toArrayBuffer(sigInput));
   const jwt = `${header}.${claim}.${base64url(new Uint8Array(sigBuf))}`;
 
-  const res = await fetch('https://oauth2.googleapis.com/token', {
+  const res = await withCircuitBreaker('google-oauth-token', () => fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
       assertion: jwt,
     }),
-  });
+  }));
   const data = await res.json();
   if (!data.access_token) {
     throw new Error(data.error_description || data.error || 'Failed to get Google access token');
@@ -124,10 +126,10 @@ export async function getSubscriptionPurchaseV2(purchaseToken: string): Promise<
     const token = await getAccessToken(sa);
     const endpoint = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'
       + encodeURIComponent(packageName) + '/purchases/subscriptionsv2/tokens/' + encodeURIComponent(purchaseToken);
-    const response = await fetch(endpoint, {
+    const response = await withCircuitBreaker('google-play-subscription-read', () => fetch(endpoint, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       signal: AbortSignal.timeout(10000),
-    });
+    }));
     const body = await response.json();
     if (!response.ok) {
       return { ok: false, error: typeof body?.error?.message === 'string' ? body.error.message : `Play API ${response.status}` };
@@ -171,12 +173,12 @@ export async function acknowledgeSubscriptionPurchase(
     const endpoint = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'
       + encodeURIComponent(packageName) + '/purchases/subscriptions/'
       + encodeURIComponent(productId) + '/tokens/' + encodeURIComponent(purchaseToken) + ':acknowledge';
-    const response = await fetch(endpoint, {
+    const response = await withCircuitBreaker('google-play-subscription-ack', () => fetch(endpoint, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({}),
       signal: AbortSignal.timeout(10000),
-    });
+    }));
     if (response.ok) return { ok: true };
     const payload = await response.json().catch(() => ({}));
     return { ok: false, error: typeof payload?.error?.message === 'string' ? payload.error.message : `Play acknowledgement API ${response.status}` };
@@ -213,10 +215,10 @@ export async function verifyProductPurchase(
     const endpoint = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'
       + encodeURIComponent(packageName) + '/purchases/products/'
       + encodeURIComponent(productId) + '/tokens/' + encodeURIComponent(purchaseToken);
-    const response = await fetch(endpoint, {
+    const response = await withCircuitBreaker('google-play-product-read', () => fetch(endpoint, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       signal: AbortSignal.timeout(10000),
-    });
+    }));
     const body = await response.json();
     if (!response.ok) {
       return { ok: false, error: typeof body?.error?.message === 'string' ? body.error.message : `Play API ${response.status}` };
@@ -252,12 +254,12 @@ export async function acknowledgeProductPurchase(
     const endpoint = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'
       + encodeURIComponent(packageName) + '/purchases/products/'
       + encodeURIComponent(productId) + '/tokens/' + encodeURIComponent(purchaseToken) + ':acknowledge';
-    const response = await fetch(endpoint, {
+    const response = await withCircuitBreaker('google-play-product-ack', () => fetch(endpoint, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({}),
       signal: AbortSignal.timeout(10000),
-    });
+    }));
     if (response.ok) return { ok: true };
     const payload = await response.json().catch(() => ({}));
     return { ok: false, error: typeof payload?.error?.message === 'string' ? payload.error.message : `Play acknowledgement API ${response.status}` };

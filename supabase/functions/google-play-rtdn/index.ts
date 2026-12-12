@@ -3,6 +3,9 @@ import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { serveWithCors } from '../_shared/cors.ts';
 import { getSubscriptionPurchaseV2, acknowledgeSubscriptionPurchase } from '../_shared/googlePlay.ts';
+import { enforcePublicRateLimit } from '../_shared/rateLimit.ts';
+import { parseJsonBody, readBodyLimited, RequestBodyLimitError, RequestBodyTimeoutError } from '../_shared/webhook.ts';
+import { withCircuitBreaker } from '../_shared/circuitBreaker.ts';
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.byteLength);
@@ -24,9 +27,9 @@ let oidcKeys: JsonWebKey[] = [];
 let oidcKeysFetchedAt = 0;
 async function getGoogleOidcKeys(): Promise<JsonWebKey[]> {
   if (oidcKeys.length && Date.now() - oidcKeysFetchedAt < 45 * 60 * 1000) return oidcKeys;
-  const response = await fetch('https://www.googleapis.com/oauth2/v3/certs', {
+  const response = await withCircuitBreaker('google-oidc-keys', () => fetch('https://www.googleapis.com/oauth2/v3/certs', {
     headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000),
-  });
+  }));
   if (!response.ok) throw new Error('Google OIDC verification keys unavailable');
   const payload = await response.json();
   if (!Array.isArray(payload.keys)) throw new Error('Invalid Google OIDC key set');
@@ -63,6 +66,12 @@ async function verifyPubSubBearer(req: Request): Promise<boolean> {
 
 serveWithCors(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!supabaseUrl || !serviceKey) return json({ error: 'Server is not configured' }, 503);
+  const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const rate = await enforcePublicRateLimit(supabase, req, 'google-play-rtdn', 'webhook:google-play-rtdn', 120, 60);
+  if (!rate.allowed) return json({ error: 'Webhook rate limit exceeded' }, 429);
   try {
     if (!await verifyPubSubBearer(req)) return json({ error: 'Unauthorized Pub/Sub push' }, 401);
   } catch (error) {
@@ -71,8 +80,13 @@ serveWithCors(async (req) => {
   }
 
   let envelope: any;
-  try { envelope = await req.json(); }
-  catch { return json({ error: 'Invalid Pub/Sub envelope' }, 400); }
+  try {
+    envelope = parseJsonBody(await readBodyLimited(req, 256 * 1024, 5000));
+  } catch (error) {
+    if (error instanceof RequestBodyLimitError) return json({ error: 'Webhook body is too large' }, 413);
+    if (error instanceof RequestBodyTimeoutError) return json({ error: 'Webhook body read timed out' }, 408);
+    return json({ error: 'Invalid Pub/Sub envelope' }, 400);
+  }
   const message = envelope?.message;
   if (!message?.data || typeof message.data !== 'string') return json({ error: 'Missing Pub/Sub message data' }, 400);
   let notification: any;
@@ -86,11 +100,6 @@ serveWithCors(async (req) => {
   if (!event || typeof event.purchaseToken !== 'string' || typeof event.subscriptionId !== 'string') {
     return json({ ok: true, ignored: 'unsupported_notification' });
   }
-
-  const supabaseUrl = Deno.env.get('SUPABASE_URL');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!supabaseUrl || !serviceKey) return json({ error: 'Server is not configured' }, 503);
-  const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
   const { data: receipt, error: receiptError } = await supabase.from('purchase_receipts')
     .select('user_id,product_id,status').eq('provider', 'google_play').eq('purchase_token', event.purchaseToken).maybeSingle();
