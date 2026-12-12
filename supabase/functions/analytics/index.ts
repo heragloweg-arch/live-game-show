@@ -1,15 +1,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { serveWithCors } from '../_shared/cors.ts';
+import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
-
-const configuredOrigin = Deno.env.get('CORS_ALLOWED_ORIGIN') ?? Deno.env.get('TIKTOK_APP_ORIGIN') ?? 'https://qaddaha.app';
-const corsHeaders = {
-  'Access-Control-Allow-Origin': configuredOrigin,
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Vary': 'Origin',
-};
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -19,7 +11,8 @@ function json(data: unknown, status = 200) {
 }
 
 serveWithCors(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const cors = handleCors(req);
+  if (cors) return cors;
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
   try {

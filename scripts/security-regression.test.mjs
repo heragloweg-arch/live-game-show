@@ -17,6 +17,8 @@ const soloCoupleMigration = readFileSync('supabase/migrations/20261027132337_ato
 const subscription = readFileSync('supabase/functions/subscription/index.ts', 'utf8');
 const team = readFileSync('supabase/functions/team/index.ts', 'utf8');
 const couple = readFileSync('supabase/functions/couple/index.ts', 'utf8');
+const matchmaking = readFileSync('supabase/functions/matchmaking/index.ts', 'utf8');
+const analytics = readFileSync('supabase/functions/analytics/index.ts', 'utf8');
 const soloMigration = readFileSync('supabase/migrations/20261122000001_solo_no_competitor.sql', 'utf8');
 const annualMigration = readFileSync('supabase/migrations/20261122000002_remove_annual_subscription.sql', 'utf8');
 const app = readFileSync('src/App.tsx', 'utf8');
@@ -126,4 +128,11 @@ test('Annual subscription is disabled in the sellable catalog', () => {
   assert.match(annualMigration, /UPDATE public\.subscription_catalog/);
   assert.match(annualMigration, /plan = 'plus_yearly'/);
   assert.doesNotMatch(subscription, /\.eq\('google_product_id', productId\)\n\s*\.maybeSingle\(\)/);
+});
+
+test('Sensitive functions use the shared CORS allowlist instead of a fixed origin', () => {
+  for (const source of [team, matchmaking, analytics]) {
+    assert.match(source, /from '\.\.\/_shared\/cors\.ts'/);
+    assert.doesNotMatch(source, /const configuredOrigin =/);
+  }
 });
