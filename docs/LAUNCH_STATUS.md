@@ -4,7 +4,7 @@
 
 ## المصدر والـartifact
 
-- **المستودع:** `main`؛ دفعة Red Team P1 المحلية ملتزمة على commit `d40ae1d2` دون force-push.
+- **المستودع:** `main`؛ دفعة Red Team P1 المحلية ملتزمة على commit `d1fd0af3` دون force-push.
 - **Build:** اجتازت الدفعة TypeScript وESLint وVitest `32/32` وProduction Gates `72/72` و`verify:e2e-log` بنتيجة `10/10 BLOCKED_EXTERNAL` و`npm run build` و`git diff --check`.
 - **Performance:** لا يزال تحذير chunk الكبير موجودًا كما هو؛ لم يُخفَ عبر `chunkSizeWarningLimit`.
 
@@ -26,7 +26,7 @@
 
 ## Railway وE2E والمتجر
 
-- **Railway:** لا يوجد بعد دليل حي جديد يثبت `/ready` و`/build-info.json` على commit `d40ae1d2`؛ الحالة `NOT PROVEN`.
+- **Railway:** لا يوجد بعد دليل حي جديد يثبت `/ready` و`/build-info.json` على commit `d1fd0af3`؛ الحالة `NOT PROVEN`.
 - **E2E الخارجي:** `BLOCKED_EXTERNAL`؛ لا توجد سجلات ميدانية قابلة لإعادة التحقق لرحلات Solo/Daily/الغرف/1v1/الشبكة/الحظر/الحذف/LiveKit.
 - **AAB / Google Play Billing / Restore / RTDN / AdMob SSV / LiveKit:** `NOT PROVEN` ميدانيًا.
 
@@ -138,7 +138,7 @@
 الـcircuit breaker الحالي process/isolate-local داخل Edge Function، وليس distributed. يحتاج الحمل العالي إلى تقييم تخزين الحالة في Supabase أو Redis. كما أن outbox يحتاج consumer فعليًا مع claim/complete/fail وجدولة تشغيل قبل الاعتماد عليه للتحليلات أو الإشعارات في الإنتاج.
 =======
 - **دفعة قدها — 2026-12-13**
-- **Commit:** `d40ae1d2` — `security: harden webhooks and add provider resilience`
+- **Commit:** `d1fd0af3` — `security: harden webhooks and add provider resilience`
 - **النطاق:** CORS allowlist، حماية webhooks، ledger idempotency، outbox/circuit breaker، bracket batching، واختبارات Red Team P1.
 - **المخاطر المتبقية:** نشر tournament وgoogle-play-rtdn والتحقق الحرفي من المصدر الحي، Railway readiness، E2E ميداني، Billing/AdMob/LiveKit/AAB.
 - **Soft Launch؟** لا — مشروط بإغلاق الأدلة الخارجية وChecklist المشروع.
