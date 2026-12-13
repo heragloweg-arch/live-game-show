@@ -1,63 +1,42 @@
 # حالة إطلاق قدها — LIVE
 
-> آخر تحديث: 2026-12-11. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
+> آخر تحديث: 2026-12-13. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
 
 ## المصدر والـartifact
 
-- **المستودع:** `main`؛ النسخة البرمجية المنشورة لوظائف Supabase في هذه المرحلة مبنية على commit `6e4dfad4`، وأسماء migrations المحلية متزامنة مع أرقام الإصدارات المسجلة في Production.
-- **الرفع:** تم دفع دفعة التصميم النباتي إلى `origin/main` دون force-push؛ `HEAD` و`origin/main` متطابقان.
-- **Build:** `npm run build` نجح، و`PACKAGE_MANIFEST.json` يُولد تلقائيًا من `dist/build-info.json`.
-- **Performance:** lazy loading لـLiveKit محفوظ. تحذير chunk الكبير ظاهر كما هو ولم يُخفَ عبر `chunkSizeWarningLimit`.
+- **المستودع:** `main`؛ دفعة Red Team P1 المحلية ملتزمة على commit `d40ae1d2` دون force-push.
+- **Build:** اجتازت الدفعة TypeScript وESLint وVitest `32/32` وProduction Gates `72/72` و`verify:e2e-log` بنتيجة `10/10 BLOCKED_EXTERNAL` و`npm run build` و`git diff --check`.
+- **Performance:** لا يزال تحذير chunk الكبير موجودًا كما هو؛ لم يُخفَ عبر `chunkSizeWarningLimit`.
 
-## Supabase Production
+## Supabase Production — Red Team P1
 
-- **Project ref:** `jwhrbadnirwjyinplbmn`.
-- **Database:** Production يثبت migrations `20261204000002_docx_and_religion_review_queue` و`20261204000003_activate_reviewed_content_and_solo_allocation` و`20261205000001_dedupe_content_and_fix_daily` بعد `20261202014355_fix_daily_progression_and_direct_players`.
-- **Database verification:** version 43 يحتوي 12 سؤالًا إضافيًا active/approved، مع 3 اختيارات وإجابة صحيحة واحدة لكل سؤال. جدول Solo يحتوي 500 challenge_id فريدًا ومفتاح prompt فريدًا، موزعة على 100 مرحلة، وكل مرحلة 5 جولات. لا توجد مجموعات prompt مكررة في allocation. RLS مفعّل على `solo_leaf_challenges`، وRPC `create_solo_match_atomic` قابل للتنفيذ من `service_role` فقط.
-- **Daily verification:** السجل المصحح `a0000001-0a12-4000-8000-000000000048` أصبح prompt: «ما الشيء الذي يضيء السماء نهارًا؟». تعريف `record_daily_progress(uuid, integer)` في Production يستخدم aliases مؤهلة (`pr.*` و`r.*`) لمنع ambiguity في `daily_challenges_completed`.
-- **Security hardening:** طُبقت حماية إضافية بتقييد تحديث profiles من العميل إلى `username/display_name/avatar_url/onboarding_done`، تقييد `get_public_profiles` إلى `authenticated`، وتصحيح predicate قراءة matches ليطابق `mp.match_id = matches.id`.
-- **Content release:** أُطلقت أعلام الدول الرسمية المحددة فقط عندما يحتوي كل سؤال على إجابة صحيحة واحدة؛ لا يوجد bulk activation لبنك `needs_review`.
-- **Question-bank review queue (2026-12-04):** بعد تأكيد المالك للمراجعة، دخلت الدفعة Production بنجاح. تم أيضًا تصحيح `ON CONFLICT` في مصدر SQL ليتوافق مع القيد الحقيقي `(challenge_id, normalized_answer)`.
-- **Edge Functions المعدلة:** النشر Production نجح للوظائف `match 53`, `room 25`, `answer 23`, `daily 40`, `matchmaking 30`, `team 25`, `tournament 27`, `couple 20`, `account 16`, `safety 18`؛ وكلها `ACTIVE` حسب قراءة Supabase بعد النشر.
+- **Project ref:** `jwhrbadnirwjyinplbmn` فقط.
+- **Migration:** طُبقت migration الحية باسم `red_team_outbox_webhook_circuit_v2` بعد تكييفها مع `event_outbox` الموجود مسبقًا في Production؛ لم تُنشأ نسخة بديلة من الجدول.
+- **الجداول الحية:** `event_outbox` و`webhook_events` و`provider_circuit_breakers` موجودة.
+- **RPCs الحية:** توجد RPCs الخاصة بإدراج/حجز/إكمال/فشل outbox، وledger للـwebhooks، و`provider_circuit_allow/success/failure`؛ الفحص الحي أظهر `SECURITY DEFINER` للدوال المطلوبة. لم يُعتبر ذلك بديلًا عن اختبار ضغط أو E2E.
+- **Outbox:** تسجيل `analytics.app_open` في outbox يحدث بعد نجاح `record_app_open_atomic`، وفشل outbox تحذير لا يستبدل تسجيل الجلسة الخادمي.
+- **Webhooks:** AdMob SSV وGoogle Play RTDN يتضمنان تحقق التوقيع/OIDC قبل الأثر المالي، وledger idempotency، وحدود body/timeout حيث ينطبق، وrate limit بالـIP المجزأ، وcircuit breaker. RTDN لا ينشئ entitlement من دون receipt محجوز.
+- **CORS:** allowlist صريحة تشمل `qaddaha.app` و`www.qaddaha.app` وRailway الرسمي `live-game-show-production-317b.up.railway.app` وOrigins Capacitor/localhost المعتمدة؛ أزيل قبول Railway العام بنمط wildcard.
 
-| الوظيفة | الحالة | الإصدار المثبت |
-|---|---|---:|
-| answer | ACTIVE | 23 |
-| match | ACTIVE | 53 |
-| room | ACTIVE | 25 |
-| daily | ACTIVE | 40 |
-| matchmaking | ACTIVE | 30 |
-| team | ACTIVE | 25 |
-| tournament | ACTIVE | 27 |
-| couple | ACTIVE | 20 |
-| account | ACTIVE | 16 |
-| safety | ACTIVE | 18 |
+## Edge Functions
 
-- بقية الوظائف الموجودة في Production بقيت `ACTIVE` ولم تُعاد إعادة نشرها دون تغيير مصدر.
-- نشر الوظائف لا يثبت وحده دورة شراء أو إعلان أو اختبار أجهزة متعدد.
+- **نشر مثبت:** `analytics` أصبحت `ACTIVE` version `14`، و`admob-ssv` أصبحت `ACTIVE` version `22` بعد النشر من مصدر الدفعة مع الملفات المشتركة المطلوبة.
+- **لم يُثبت بعد:** `tournament` ما زالت النسخة الحية السابقة `32` حتى يتم نشرها والتحقق من مصدرها الحي مقابل helper الدفعي؛ و`google-play-rtdn` لم تُسجل لها نسخة جديدة في هذه الدفعة. لذلك لا أعتبر مواءمة جميع Edge Functions مغلقة.
+- نشر Edge Functions لا يثبت وحده صحة مزودي Google/AdMob أو دورة الدفع الكاملة.
 
-## بوابات الجودة
+## Railway وE2E والمتجر
 
-- **PASS محلي:** TypeScript، ESLint بلا أخطاء (تحذير React Hook موجود مسبقًا)، Vitest (30 اختبارًا)، production build، وبوابات production (57 اختبارًا)، وطابور المراجعة (119 سجلًا، 3 اختيارات وإجابة واحدة لكل سجل)، و`git diff --check`. الانتقال بعد `wrong/timeout` تلقائي بعد مهلة عرض قصيرة، والإجابة الصحيحة تبقى بمتابعة يدوية. آخر build بعد commit المصدر نجح، و`PACKAGE_MANIFEST.json` يحمل بصمة commit المولدة.
-- **Migration Production:** PASS — `20261205000001` مسجلة فعليًا، وقرئت من Production أرقام version 43 وDaily وتوزيع Solo وفحص التكرار.
-- **نشر الوظائف:** PASS للوظائف العشر أعلاه؛ البصمات والإصدارات قرئت من قائمة Supabase بعد النشر.
-- **RLS/Auth review:** PASS للفحوص الساكنة وبوابات الأمان؛ سياسات profiles وrooms وmatches وprogress تربط القراءة/الكتابة بـ`auth.uid()` أو عضوية الغرفة/المباراة، ولا توجد صلاحية عميل لـRPC Solo الحساسة. لا يُعد ذلك بديلًا عن E2E بحسابات وأجهزة حقيقية.
-- **E2E خارجي:** لا يُرفع إلى دليل مستقل في هذه الدفعة لعدم وجود logs أو screenshots أو IDs قابلة لإعادة التحقق داخل البيئة.
-- **AAB / Google Play Billing / Restore / RTDN / AdMob SSV / LiveKit:** `NOT PROVEN` ميدانيًا. وجود Functions الخاصة بها لا يثبت دورة التشغيل الكاملة.
-
-## Soft Launch والواجهة
-
-- **مفعّل في الكود:** غابة التحدي، Daily، الحساب، قراءة المتجر، المطابقة، البطولة، الفرق، الغرف، المضيف، الثنائي، وCreator.
-- **مغلق عمدًا:** `ads=false` و`billing=false` حتى تثبيت AdMob production IDs وSSV، Google Play products، service account، RTDN، AAB موقّع، وشراء/Restore فعلي.
-- المؤقت الموحد في الواجهة والخادم 20 ثانية، وتظهر حالة `timeout` بصيغة «خليك أسرع»، مع رسائل فورية «إجابة صحيحة» و«إجابة خاطئة». الأسئلة 1–4 تنتقل ذريًا تلقائيًا بعد النتيجة، والسؤال الخامس ينتظر الإعلانين ثم يعرض زر «متابعة».
-- **غابة التحدي:** أُعيد تنظيم المراحل 1–100 داخل عشر مناطق غابة مختلفة بصريًا، مع توزيع شبه عشوائي مضبوط للعقد، ومن دون خيط/حبل مركزي. لكل منطقة لون ومزاج وطبقات نباتية مختلفة، مع عقد مقفلة/مفتوحة/مكتملة، يراعات، ضباب، جذور وأرضية، responsive و`prefers-reduced-motion`.
-- أضيفت أصوات تفاعلية لفتح المرحلة، النقر، الإجابة الصحيحة، الإجابة الخاطئة، انتهاء الوقت، وإكمال المنطقة عبر Web Audio مع احترام تعطيل الصوت. التقدم مستمد من `getSoloJourney` server-authoritative، ولم يتغير عقد الخادم.
+- **Railway:** لا يوجد بعد دليل حي جديد يثبت `/ready` و`/build-info.json` على commit `d40ae1d2`؛ الحالة `NOT PROVEN`.
+- **E2E الخارجي:** `BLOCKED_EXTERNAL`؛ لا توجد سجلات ميدانية قابلة لإعادة التحقق لرحلات Solo/Daily/الغرف/1v1/الشبكة/الحظر/الحذف/LiveKit.
+- **AAB / Google Play Billing / Restore / RTDN / AdMob SSV / LiveKit:** `NOT PROVEN` ميدانيًا.
 
 ## قرار الإطلاق
 
-**NO-GO للإطلاق العام أو إعلان Store Ready.** قاعدة البيانات والمحتوى ووظائف اللعب الأساسية مثبتة Production، لكن ما زال يلزم قبل الإطلاق العام AAB موقّع، Google Play Billing وRestore وRTDN، AdMob SSV، LiveKit، واختبارات تشغيل متعددة الأجهزة قابلة للتدقيق، ثم قياس cohort مثل D1/D7 وإكمال Daily وRematch وتحويل Plus. لا يجوز اعتبار نجاح migrations أو نشر Functions وحده إثباتًا لدورة المتجر أو الدفع أو التشغيل الميداني الكامل.
+**NO-GO للإطلاق العام أو إعلان Store Ready.** أغلقت البوابات المحلية وطبقت migration Red Team P1 وتحققنا من كائنات Supabase، لكن نشر/مطابقة كل الوظائف وRailway وE2E الخارجي وChecklist المتجر لم تُثبت بالكامل.
 
+## تقرير الدفعة
 
+<<<<<<< HEAD
 ## تحديث 2026-12-09 — الاستجابة واتساق الجولات
 
 اجتازت هذه المرحلة بواباتها المحلية على فرع `fix/responsive-auth-garden-20261208` المبني على `main` عند `911d86df`. شملت التغييرات تقييد الشعار والوسائط على الشاشات الضيقة، تحسين حقول الدخول وأهداف اللمس، تحديث بيانات الغرفة في polling الاحتياطي، تثبيت تقدير المؤقت بمرساة وقت خادم وساعة رتيبة، والتحقق الخادمي من مرحلة الغابة قبل إنشاء المباراة.
@@ -157,3 +136,10 @@
 نتائج التحقق المحلي: Production Gates `72/72`، وVitest `32/32` ضمن 12 ملفًا، وTypeScript PASS، وESLint PASS، وbuild PASS. ظهر تحذير LiveKit المعتاد لأن chunk بعد التصغير أكبر من 500KB. أضيف regression test مستقل لتغطية عقود Webhooks وOutbox وCircuit Breakers.
 
 الـcircuit breaker الحالي process/isolate-local داخل Edge Function، وليس distributed. يحتاج الحمل العالي إلى تقييم تخزين الحالة في Supabase أو Redis. كما أن outbox يحتاج consumer فعليًا مع claim/complete/fail وجدولة تشغيل قبل الاعتماد عليه للتحليلات أو الإشعارات في الإنتاج.
+=======
+- **دفعة قدها — 2026-12-13**
+- **Commit:** `d40ae1d2` — `security: harden webhooks and add provider resilience`
+- **النطاق:** CORS allowlist، حماية webhooks، ledger idempotency، outbox/circuit breaker، bracket batching، واختبارات Red Team P1.
+- **المخاطر المتبقية:** نشر tournament وgoogle-play-rtdn والتحقق الحرفي من المصدر الحي، Railway readiness، E2E ميداني، Billing/AdMob/LiveKit/AAB.
+- **Soft Launch؟** لا — مشروط بإغلاق الأدلة الخارجية وChecklist المشروع.
+>>>>>>> 7f48bf7c (docs: record red team p1 evidence)
