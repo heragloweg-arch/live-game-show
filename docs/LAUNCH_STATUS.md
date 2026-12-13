@@ -36,7 +36,6 @@
 
 ## تقرير الدفعة
 
-<<<<<<< HEAD
 ## تحديث 2026-12-09 — الاستجابة واتساق الجولات
 
 اجتازت هذه المرحلة بواباتها المحلية على فرع `fix/responsive-auth-garden-20261208` المبني على `main` عند `911d86df`. شملت التغييرات تقييد الشعار والوسائط على الشاشات الضيقة، تحسين حقول الدخول وأهداف اللمس، تحديث بيانات الغرفة في polling الاحتياطي، تثبيت تقدير المؤقت بمرساة وقت خادم وساعة رتيبة، والتحقق الخادمي من مرحلة الغابة قبل إنشاء المباراة.
@@ -136,10 +135,8 @@
 نتائج التحقق المحلي: Production Gates `72/72`، وVitest `32/32` ضمن 12 ملفًا، وTypeScript PASS، وESLint PASS، وbuild PASS. ظهر تحذير LiveKit المعتاد لأن chunk بعد التصغير أكبر من 500KB. أضيف regression test مستقل لتغطية عقود Webhooks وOutbox وCircuit Breakers.
 
 الـcircuit breaker الحالي process/isolate-local داخل Edge Function، وليس distributed. يحتاج الحمل العالي إلى تقييم تخزين الحالة في Supabase أو Redis. كما أن outbox يحتاج consumer فعليًا مع claim/complete/fail وجدولة تشغيل قبل الاعتماد عليه للتحليلات أو الإشعارات في الإنتاج.
-=======
 - **دفعة قدها — 2026-12-13**
 - **Commit:** `d1fd0af3` — `security: harden webhooks and add provider resilience`
 - **النطاق:** CORS allowlist، حماية webhooks، ledger idempotency، outbox/circuit breaker، bracket batching، واختبارات Red Team P1.
 - **المخاطر المتبقية:** نشر tournament وgoogle-play-rtdn والتحقق الحرفي من المصدر الحي، Railway readiness، E2E ميداني، Billing/AdMob/LiveKit/AAB.
 - **Soft Launch؟** لا — مشروط بإغلاق الأدلة الخارجية وChecklist المشروع.
->>>>>>> 7f48bf7c (docs: record red team p1 evidence)
