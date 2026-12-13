@@ -44,6 +44,12 @@ serveWithCors(async (req) => {
       console.error('[analytics] app_open recording failed', error);
       return json({ error: 'Unable to record app session' }, 503);
     }
+    const { error: outboxError } = await admin.rpc('enqueue_outbox_event_atomic', {
+      p_event_type: 'analytics.app_open',
+      p_event_key: `${user.id}:${sessionId}`,
+      p_payload: { userId: user.id, sessionId, occurredAt: new Date().toISOString() },
+    });
+    if (outboxError) console.error('[analytics] outbox enqueue failed', outboxError.message);
     return json(data ?? { ok: false }, 200);
   } catch (error) {
     console.error('[analytics] request failed', error);

@@ -78,7 +78,8 @@ test('Tournament bracket generation has a serialized claim', () => {
   assert.match(tournament, /supabase\.rpc\('release_tournament_bracket_generation'/);
   assert.match(tournament, /BRACKET_MATCH_COUNT_MISMATCH/);
   assert.match(tournament, /supabase\.rpc\('update_tournament_entry_seeds_batch'/);
-  assert.match(tournament, /\.from\('tournament_matches'\)\s*\n\s*\.insert\(rows\)/);
+  assert.match(tournament, /chunkTournamentRows\(bracketRows\)/);
+  assert.match(tournament, /\.from\('tournament_matches'\)\.insert\(batch\)/);
   assert.doesNotMatch(tournament, /tryAdvanceWinner/);
 });
 

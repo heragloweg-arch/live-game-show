@@ -9,6 +9,7 @@ import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
+import { buildRoundRobinRows, buildSingleEliminationRows, chunkTournamentRows, nextPowerOf2 } from '../_shared/tournamentBracket.ts';
 
 
 function isTournamentAdmin(userId: string): boolean {
@@ -22,12 +23,6 @@ function json(data: unknown, status = 200) {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
-}
-
-function nextPowerOf2(n: number): number {
-  let p = 1;
-  while (p < n) p *= 2;
-  return p;
 }
 
 /** Fisher-Yates */
@@ -376,10 +371,7 @@ serveWithCors(async (req) => {
   }
 });
 
-/**
- * Single-elimination bracket.
- * Pads to power-of-2 with byes (null player_b / auto-win).
- */
+/** Single-elimination bracket with indexed matches and first-round byes. */
 async function generateBracket(supabase: any, tournamentId: string, force = false) {
   const { data: tmeta } = await supabase.from('tournaments').select('format, competition_mode').eq('id', tournamentId).single();
   if (tmeta?.competition_mode === 'team_league') {
@@ -388,146 +380,59 @@ async function generateBracket(supabase: any, tournamentId: string, force = fals
     const { data: fixtures } = await supabase.from('tournament_matches').select('*').eq('tournament_id', tournamentId).order('match_index');
     return { ...data, matches: fixtures ?? [] };
   }
-  if (tmeta?.format === 'round_robin') {
-    return await generateRoundRobin(supabase, tournamentId, force);
-  }
+  if (tmeta?.format === 'round_robin') return await generateRoundRobin(supabase, tournamentId, force);
 
   const { data: t } = await supabase.from('tournaments').select('*').eq('id', tournamentId).single();
   if (!t) return null;
   if (t.status === 'active' && !force) {
-    // already started — return existing
-    const { data: existing } = await supabase
-      .from('tournament_matches')
-      .select('*')
-      .eq('tournament_id', tournamentId)
-      .order('round_number');
+    const { data: existing } = await supabase.from('tournament_matches').select('*').eq('tournament_id', tournamentId)
+      .order('round_number').order('match_index', { ascending: true });
     if (existing?.length) return { matches: existing, already: true };
   }
   if (t.status !== 'registration' && !force) return null;
 
-  const { data: entries } = await supabase
-    .from('tournament_entries')
-    .select('id, user_id, seed')
-    .eq('tournament_id', tournamentId);
+  const { data: entries } = await supabase.from('tournament_entries').select('user_id, seed').eq('tournament_id', tournamentId);
   if (!entries || entries.length < 2) return null;
-
-  // Clear old matches if regenerating
+  const players = shuffle(entries.map((entry: any) => entry.user_id as string));
+  const size = nextPowerOf2(players.length);
   const { error: deleteError } = await supabase.from('tournament_matches').delete().eq('tournament_id', tournamentId);
   if (deleteError) throw new Error(deleteError.message);
-
-  const players = shuffle(entries.map((e: any) => e.user_id as string));
-  const size = nextPowerOf2(players.length);
-  while (players.length < size) players.push(null); // bye
-
-  // Preserve entry state while assigning all seeds through the server-side batch RPC.
-  const seedRows = players
-    .filter((player): player is string => Boolean(player))
-    .map((player, index) => ({
-      user_id: player,
-      seed: index + 1,
-    }));
   const { error: seedError } = await supabase.rpc('update_tournament_entry_seeds_batch', {
     p_tournament_id: tournamentId,
-    p_seeds: seedRows,
+    p_seeds: entries.map((entry: any, index: number) => ({ user_id: entry.user_id, seed: index + 1 })),
   });
   if (seedError) throw new Error(seedError.message);
-
-  // Build every match row in memory, then insert the bracket in one request.
-  const rows: any[] = [];
-  const roundOneCount = size / 2;
-  for (let i = 0; i < roundOneCount; i += 1) {
-    const a = players[i * 2];
-    const b = players[i * 2 + 1];
-    const isBye = !a || !b;
-    rows.push({
-      tournament_id: tournamentId,
-      round_number: 1,
-      match_index: i + 1,
-      player_a: a,
-      player_b: b,
-      winner_id: isBye ? a || b : null,
-      status: isBye ? 'completed' : 'pending',
-    });
+  const bracketRows = buildSingleEliminationRows(tournamentId, players);
+  for (const batch of chunkTournamentRows(bracketRows)) {
+    const { error } = await supabase.from('tournament_matches').insert(batch);
+    if (error) throw new Error(error.message);
   }
-
-  let roundMatches = roundOneCount;
-  let round = 2;
-  while (roundMatches >= 1) {
-    const nextCount = Math.floor(roundMatches / 2);
-    if (nextCount < 1) break;
-    const previousRound = rows.slice(rows.length - roundMatches);
-    for (let i = 0; i < nextCount; i += 1) {
-      const previousA = previousRound[i * 2];
-      const previousB = previousRound[i * 2 + 1];
-      rows.push({
-        tournament_id: tournamentId,
-        round_number: round,
-        match_index: i + 1,
-        player_a: previousA?.winner_id ?? null,
-        player_b: previousB?.winner_id ?? null,
-        status: 'pending',
-      });
-    }
-    roundMatches = nextCount;
-    round++;
-  }
-
-  const { data: created, error: insertError } = await supabase
-    .from('tournament_matches')
-    .insert(rows)
-    .select();
-  if (insertError) throw new Error(insertError.message);
-
-  await supabase
-    .from('tournaments')
-    .update({ status: 'active', updated_at: new Date().toISOString() })
-    .eq('id', tournamentId);
-
-  const { data: all } = await supabase
-    .from('tournament_matches')
-    .select('*')
-    .eq('tournament_id', tournamentId)
-    .order('round_number');
-
-  return { matches: all ?? created ?? [], size, players: players.length };
+  const { error: statusError } = await supabase.from('tournaments').update({ status: 'active', updated_at: new Date().toISOString() }).eq('id', tournamentId);
+  if (statusError) throw new Error(statusError.message);
+  const { data: all, error: matchesError } = await supabase.from('tournament_matches').select('*').eq('tournament_id', tournamentId)
+    .order('round_number').order('match_index', { ascending: true });
+  if (matchesError) throw new Error(matchesError.message);
+  return { matches: all ?? [], size, players: size };
 }
-
 
 async function generateRoundRobin(supabase: any, tournamentId: string, force = false) {
   const { data: t } = await supabase.from('tournaments').select('*').eq('id', tournamentId).single();
   if (!t) return null;
   if (t.status === 'active' && !force) return null;
-
-  const { data: entries } = await supabase
-    .from('tournament_entries')
-    .select('user_id')
-    .eq('tournament_id', tournamentId);
-  const players = (entries || []).map((e: any) => e.user_id);
+  const { data: entries } = await supabase.from('tournament_entries').select('user_id').eq('tournament_id', tournamentId);
+  const players = (entries || []).map((entry: any) => entry.user_id as string);
   if (players.length < 2) return null;
-
   const { error: deleteError } = await supabase.from('tournament_matches').delete().eq('tournament_id', tournamentId);
   if (deleteError) throw new Error(deleteError.message);
-
-  const rows: any[] = [];
-  let n = 0;
-  for (let i = 0; i < players.length; i++) {
-    for (let j = i + 1; j < players.length; j++) {
-      n++;
-      rows.push({
-        tournament_id: tournamentId,
-        round_number: 1,
-        match_index: n,
-        player_a: players[i],
-        player_b: players[j],
-        status: 'pending',
-      });
-    }
+  const rows = buildRoundRobinRows(tournamentId, players);
+  for (const batch of chunkTournamentRows(rows)) {
+    const { error } = await supabase.from('tournament_matches').insert(batch);
+    if (error) throw new Error(error.message);
   }
-  const { data: created, error: insertError } = await supabase
-    .from('tournament_matches')
-    .insert(rows)
-    .select();
-  if (insertError) throw new Error(insertError.message);
-  await supabase.from('tournaments').update({ status: 'active', updated_at: new Date().toISOString() }).eq('id', tournamentId);
-  return created ?? [];
+  const { error: statusError } = await supabase.from('tournaments').update({ status: 'active', updated_at: new Date().toISOString() }).eq('id', tournamentId);
+  if (statusError) throw new Error(statusError.message);
+  const { data: matches, error: matchesError } = await supabase.from('tournament_matches').select('*').eq('tournament_id', tournamentId)
+    .order('match_index', { ascending: true });
+  if (matchesError) throw new Error(matchesError.message);
+  return matches ?? [];
 }

@@ -15,15 +15,17 @@ test('tournament list uses one embedded count query instead of count-per-row', (
 test('single-elimination bracket seeds and matches are written in batches', () => {
   const bracketBlock = tournament.slice(tournament.indexOf('async function generateBracket'), tournament.indexOf('async function generateRoundRobin'));
   assert.match(bracketBlock, /supabase\.rpc\('update_tournament_entry_seeds_batch'/);
-  assert.match(bracketBlock, /\.from\('tournament_matches'\)\s*\n\s*\.insert\(rows\)/);
+  assert.match(bracketBlock, /chunkTournamentRows\(bracketRows\)/);
+  assert.match(bracketBlock, /\.from\('tournament_matches'\)\.insert\(batch\)/);
   assert.doesNotMatch(bracketBlock, /for \(const m of r1\)/);
   assert.doesNotMatch(bracketBlock, /\.insert\(\{[\s\S]*round_number: 1/);
 });
 
 test('round-robin generation inserts its complete schedule in one batch', () => {
   const roundRobinBlock = tournament.slice(tournament.indexOf('async function generateRoundRobin'));
-  assert.match(roundRobinBlock, /const rows: any\[\] = \[\];/);
-  assert.match(roundRobinBlock, /\.from\('tournament_matches'\)\s*\n\s*\.insert\(rows\)/);
+  assert.match(roundRobinBlock, /buildRoundRobinRows\(tournamentId, players\)/);
+  assert.match(roundRobinBlock, /chunkTournamentRows\(rows\)/);
+  assert.match(roundRobinBlock, /\.from\('tournament_matches'\)\.insert\(batch\)/);
   assert.doesNotMatch(roundRobinBlock, /\.insert\(\{[\s\S]*match_index: n/);
 });
 

@@ -8,6 +8,8 @@ const configuredOrigins = (Deno.env.get('CORS_ALLOWED_ORIGIN') ?? Deno.env.get('
 const allowedOrigins = new Set([
   ...configuredOrigins,
   'https://qaddaha.app',
+  'https://www.qaddaha.app',
+  'https://live-game-show-production-317b.up.railway.app',
   'https://localhost',
   'http://localhost',
   'capacitor://localhost',
@@ -17,16 +19,9 @@ const allowedOrigins = new Set([
 
 const fallbackOrigin = configuredOrigins[0] ?? 'https://qaddaha.app';
 
-// Railway domains can be regenerated without changing the Supabase function
-// deployment. Accept only the platform's HTTPS hostname shape, never an
-// arbitrary origin or a wildcard.
-function isTrustedRailwayOrigin(origin: string): boolean {
-  return /^https:\/\/[a-z0-9][a-z0-9-]*\.up\.railway\.app$/i.test(origin);
-}
-
 export function getCorsHeaders(req?: Request): Record<string, string> {
   const requestOrigin = req?.headers.get('Origin') ?? '';
-  const origin = requestOrigin && (allowedOrigins.has(requestOrigin) || isTrustedRailwayOrigin(requestOrigin))
+  const origin = requestOrigin && allowedOrigins.has(requestOrigin)
     ? requestOrigin
     : fallbackOrigin;
   return {
