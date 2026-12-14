@@ -2,6 +2,15 @@
 
 > آخر تحديث: 2026-12-14. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
 
+## تحديث 2026-12-14 — تحقق خارجي إضافي
+
+- **Railway:** الطلبات إلى `/ready` و`/build-info.json` و`/health` على `live-game-show-production-317b.up.railway.app` أعادت HTTP `404 Application not found` مع `x-railway-fallback: true`. الرابط لا يشير حاليًا إلى خدمة صالحة، لذلك لا يمكن إثبات commit `19865300` أو بصمة build من خلاله.
+- **GitHub Actions:** تشغيل `Qaddaha CI` للـcommit `19865300` فشل في job `Supabase Edge Function typecheck` داخل خطوة `deno check`، بينما نجح job الويب. لا أعتبر CI أخضر.
+- **Edge Functions:** `tournament` ما زالت ACTIVE version `32` و`google-play-rtdn` ACTIVE version `23`، والمصدران الحيان ليسا مثبتين كمطابقة byte-for-byte للمصدر المحلي. لم تُسجل مطابقة حرفية جديدة في هذه الجولة.
+- **Supabase Issues:** لا توجد Critical ظاهرة في الفحص الحالي، لكن تحذيرات anonymous access وleaked password protection وRLS init-plan و`get_public_profiles` وduplicate indexes ما زالت قائمة.
+- **E2E الخارجي:** `10/10 BLOCKED_EXTERNAL`؛ لم يُثبت تشغيل Solo وDaily وQuick Match والغرف وLiveKit وGoogle Play Billing وAdMob ميدانيًا.
+- **الدليل التفصيلي:** `docs/external-verification-2026-12-14.md`.
+
 ## تحديث 2026-12-14 — انتقالات الغرف الذرية
 
 - **المستودع:** commit `8d51d804` على `main`، ودُفع إلى `origin/main` دون force-push.
