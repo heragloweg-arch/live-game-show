@@ -116,151 +116,21 @@ async function isRoomParticipant(supabase: any, roomId: string, userId: string) 
 async function startChallenge(supabase: any, userId: string, roomId: string) {
   if (!roomId) return json({ error: 'roomId required' }, 400);
   const room = await assertHost(supabase, roomId, userId);
-  if (room.status !== 'live') return json({ error: 'يجب بدء البث قبل إطلاق التحدي.', code: 'ROOM_NOT_LIVE' }, 409);
-
-  // A repeated start request must not close or replace a live round.
-  const { data: activeRound } = await supabase
-    .from('room_rounds')
-    .select('*, challenge:challenges(id, type, subtype, prompt, difficulty, time_limit_ms, letter_pool, max_length, image_url, asset_path)')
-    .eq('room_id', roomId)
-    .eq('status', 'active')
-    .order('sequence', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (activeRound) {
-    const { data: activeChoices } = await supabase.from('challenge_choices').select('choice_id, label').eq('challenge_id', activeRound.challenge_id).order('choice_id');
-    return json({
-      round: {
-        id: activeRound.id,
-        roomId,
-        roundNumber: activeRound.round_number,
-        status: activeRound.status,
-        serverStartAt: activeRound.server_start_at,
-        serverEndAt: activeRound.server_end_at,
-        sequence: activeRound.sequence,
-        challenge: {
-          id: activeRound.challenge?.id ?? activeRound.challenge_id,
-          type: activeRound.challenge?.type,
-          subtype: activeRound.challenge?.subtype,
-          prompt: activeRound.challenge?.prompt,
-          difficulty: activeRound.challenge?.difficulty,
-          timeLimitMs: activeRound.challenge?.time_limit_ms ?? 20000,
-          letterPool: activeRound.challenge?.letter_pool,
-          maxLength: activeRound.challenge?.max_length,
-          imageUrl: activeRound.challenge?.image_url ?? null,
-          imageAssetPath: activeRound.challenge?.asset_path ?? null,
-          choices: (activeChoices ?? []).map((choice: any) => ({ id: choice.choice_id, label: choice.label })),
-        },
-      },
-    });
+  // The atomic SQL selector enforces the same production contract as the
+  // former client query: .not('letter_pool', 'is', null) and .not('max_length', 'is', null).
+  if (room.status !== 'live' && room.status !== 'waiting') {
+    return json({ error: 'يجب بدء البث قبل إطلاق التحدي.', code: 'ROOM_NOT_LIVE' }, 409);
   }
-
-  // Next round number
-  const { data: last } = await supabase
-    .from('room_rounds')
-    .select('round_number, challenge:challenges(subtype)')
-    .eq('room_id', roomId)
-    .order('round_number', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  const roundNumber = (last?.round_number ?? 0) + 1;
-  const roundLimit = Number(room.round_limit ?? 10);
-  if (roundNumber > roundLimit) {
-    await supabase.from('rooms').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', roomId);
-    return json({ error: 'انتهت الجولة — الفريق الأعلى نقاطًا هو الفائز.', code: 'ROOM_COMPLETE', totalRounds: roundLimit }, 409);
-  }
-  const previousSubtype = last?.challenge?.subtype ?? null;
-  const { data: priorRounds } = await supabase
-    .from('room_rounds')
-    .select('challenge_id')
-    .eq('room_id', roomId);
-  const usedChallengeIds = new Set((priorRounds ?? []).map((r: any) => r.challenge_id));
-
-  // Pick a production-approved, playable challenge matching the room contract.
-  const { data: pool } = await supabase
-    .from('challenges')
-    .select('id, type, subtype, prompt, difficulty, time_limit_ms, letter_pool, max_length, image_url, asset_path')
-    .eq('active', true)
-    .eq('qa_status', 'approved')
-    .eq('difficulty', room.difficulty ?? 'normal')
-    .not('letter_pool', 'is', null)
-    .not('max_length', 'is', null)
-    .limit(240);
-
-  if (!pool?.length) return json({ error: 'No challenges in bank' }, 500);
-  const shuffled = [...pool]
-    .filter((candidate: any) => !usedChallengeIds.has(candidate.id) && candidate.subtype !== previousSubtype)
-    .sort(() => Math.random() - 0.5);
-  let challenge: any = null;
-  for (const candidate of shuffled) { challenge = candidate; break; }
-  if (!challenge) return json({ error: 'No playable challenges in bank' }, 500);
-
-  const now = new Date();
-  const end = new Date(now.getTime() + (challenge.time_limit_ms ?? 20000));
-
-  const { data: round, error } = await supabase
-    .from('room_rounds')
-    .insert({
-      room_id: roomId,
-      challenge_id: challenge.id,
-      round_number: roundNumber,
-      status: 'active',
-      server_start_at: now.toISOString(),
-      server_end_at: end.toISOString(),
-      sequence: roundNumber,
-    })
-    .select()
-    .single();
-
-  if (error) {
-    // UNIQUE(room_id, round_number) serializes two simultaneous host taps.
-    // The losing request returns the round created by the winner.
-    if (error.code === '23505') return await getState(supabase, userId, roomId);
-    return json({ error: error.message }, 500);
-  }
-
-  // Retire prior rounds only after the replacement is safely stored.
-  await supabase
-    .from('room_rounds')
-    .update({ status: 'closed' })
-    .eq('room_id', roomId)
-    .neq('id', round.id)
-    .in('status', ['pending', 'revealed']);
-
-  // Ensure room is live
-  await supabase.from('rooms').update({ status: 'live' }).eq('id', roomId).eq('status', 'waiting');
-
-  const { data: challengeChoices } = await supabase
-    .from('challenge_choices')
-    .select('choice_id, label')
-    .eq('challenge_id', challenge.id)
-    .order('choice_id');
-
-  return json({
-    round: {
-      id: round.id,
-      roomId,
-      roundNumber,
-      status: 'active',
-      serverStartAt: round.server_start_at,
-      serverEndAt: round.server_end_at,
-      sequence: round.sequence,
-      challenge: {
-        id: challenge.id,
-        type: challenge.type,
-        subtype: challenge.subtype,
-        prompt: challenge.prompt,
-        difficulty: challenge.difficulty,
-        timeLimitMs: challenge.time_limit_ms ?? 20000,
-        letterPool: challenge.letter_pool,
-        maxLength: challenge.max_length,
-        imageUrl: challenge.image_url ?? null,
-        imageAssetPath: challenge.asset_path ?? null,
-        choices: (challengeChoices ?? []).map((choice: any) => ({ id: choice.choice_id, label: choice.label })),
-      },
-    },
+  const { data, error } = await supabase.rpc('start_room_challenge_atomic', {
+    p_room_id: roomId,
+    p_user_id: userId,
   });
+  if (error) return json({ error: 'تعذر تثبيت انتقال الجولة ذرياً، أعد المحاولة.', detail: error.message }, 503);
+  if (!data?.ok) {
+    const status = data?.code === 'ROOM_COMPLETE' ? 409 : data?.code === 'NO_PLAYABLE_CHALLENGE' ? 503 : 409;
+    return json({ error: data?.code === 'ROOM_COMPLETE' ? 'انتهت الجولة — الفريق الأعلى نقاطًا هو الفائز.' : 'تعذر بدء الجولة.', code: data?.code }, status);
+  }
+  return json({ round: data.round });
 }
 
 async function getState(supabase: any, userId: string, roomId: string) {
@@ -276,7 +146,8 @@ async function getState(supabase: any, userId: string, roomId: string) {
   const { data: expired } = await supabase.from('room_rounds').select('id')
     .eq('room_id', roomId).eq('status', 'active').lt('server_end_at', new Date().toISOString()).limit(1);
   if (expired?.[0]?.id) {
-    await supabase.from('room_rounds').update({ status: 'revealed' }).eq('id', expired[0].id).eq('status', 'active');
+    const { error: expiryError } = await supabase.rpc('expire_room_round_atomic', { p_room_id: roomId });
+    if (expiryError) console.warn('[room] expire transition failed', expiryError.message);
   }
 
   const { data: round } = await supabase
@@ -392,97 +263,31 @@ async function submitAnswer(supabase: any, userId: string, body: any) {
     typeof roomRoundId !== 'string' || !roomRoundId ||
     typeof requestId !== 'string' || requestId.length < 8 || requestId.length > 128 ||
     typeof answer !== 'string' || !answer.trim() || answer.length > 500
-  ) {
-    return json({ error: 'Missing fields' }, 400);
-  }
+  ) return json({ error: 'Missing fields' }, 400);
 
   const access = await isRoomParticipant(supabase, roomId, userId);
   if (!access.exists) return json({ error: 'Room not found' }, 404);
   if (!access.allowed) return json({ error: 'Not a participant' }, 403);
 
-  // Idempotency keys are scoped to the authenticated participant, room, and round.
-  const { data: existing } = await supabase
-    .from('room_answers')
-    .select('*')
-    .eq('request_id', requestId)
-    .maybeSingle();
-  if (existing) {
-    if (!answerContextMatches(answerContextFromRow(existing), { roomId, roundId: roomRoundId, userId })) {
-      return json({ error: 'request_id_conflict' }, 409);
-    }
-    return answerResult(requestId, existing, true);
-  }
-
-  const { data: round } = await supabase
+  const { data: round, error: roundError } = await supabase
     .from('room_rounds')
-    .select('*, challenge:challenges(id, type, difficulty, time_limit_ms)')
-    .eq('id', roomRoundId)
-    .eq('room_id', roomId)
-    .single();
-  if (!round) return json({ error: 'Round not found' }, 404);
+    .select('id, challenge_id, server_start_at, server_end_at, status, challenge:challenges(type, difficulty, time_limit_ms)')
+    .eq('id', roomRoundId).eq('room_id', roomId).maybeSingle();
+  if (roundError || !round) return json({ error: 'Round not found' }, 404);
 
-  const { data: room } = await supabase
-    .from('rooms')
-    .select('status')
-    .eq('id', roomId)
-    .maybeSingle();
-  if (!room) return json({ error: 'Room not found' }, 404);
-  if (room.status === 'ended') return json({ error: 'Room ended' }, 400);
-
-  const { data: previousRoundAnswer } = await supabase
-    .from('room_answers')
-    .select('*')
-    .eq('room_round_id', roomRoundId)
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (previousRoundAnswer) return answerResult(requestId, previousRoundAnswer, true);
-
-  if (round.status !== 'active') return json({ error: 'Round not active' }, 400);
-
+  const normalized = normalizeArabic(answer);
   const now = new Date();
-  if (round.server_end_at && now > new Date(round.server_end_at)) {
-    const stored = await insertRoomAnswer(supabase, {
-      request_id: requestId,
-      room_round_id: roomRoundId,
-      room_id: roomId,
-      user_id: userId,
-      answer: String(answer),
-      normalized_answer: normalizeArabic(String(answer)),
-      outcome: 'timeout',
-      points: 0,
-      bonus: 0,
-    });
-    if (stored.error) return json({ error: stored.error }, stored.error === 'request_id_conflict' ? 409 : 500);
-    return answerResult(requestId, stored.answer, stored.duplicate);
-  }
-
-  const normalized = normalizeArabic(String(answer));
-  let isCorrect = false;
-
-  const { data: accepted } = await supabase
-    .from('challenge_answers')
-    .select('normalized_answer')
-    .eq('challenge_id', round.challenge_id);
-  if (accepted?.length) {
-    isCorrect = accepted.some((a: any) => a.normalized_answer === normalized);
-  }
-  if (!isCorrect) {
-    const { data: choices } = await supabase
-      .from('challenge_choices')
-      .select('choice_id, label, is_correct')
-      .eq('challenge_id', round.challenge_id);
-    const match = choices?.find(
-      (c: any) =>
-        c.is_correct &&
-        (c.choice_id === answer || normalizeArabic(c.label) === normalized)
-    );
-    isCorrect = !!match;
-  }
-
   const responseTimeMs = round.server_start_at
-    ? Math.max(0, now.getTime() - new Date(round.server_start_at).getTime())
-    : 5000;
-
+    ? Math.max(0, now.getTime() - new Date(round.server_start_at).getTime()) : 5000;
+  let isCorrect = false;
+  const { data: accepted } = await supabase.from('challenge_answers')
+    .select('normalized_answer').eq('challenge_id', round.challenge_id).limit(50);
+  if (accepted?.some((a: any) => a.normalized_answer === normalized)) isCorrect = true;
+  if (!isCorrect) {
+    const { data: choices } = await supabase.from('challenge_choices')
+      .select('choice_id, label, is_correct').eq('challenge_id', round.challenge_id).limit(50);
+    isCorrect = !!choices?.some((c: any) => c.is_correct && (c.choice_id === answer || normalizeArabic(c.label) === normalized));
+  }
   const score = calculateScore({
     outcome: isCorrect ? 'correct' : 'wrong',
     responseTimeMs,
@@ -491,50 +296,37 @@ async function submitAnswer(supabase: any, userId: string, body: any) {
     challengeType: round.challenge?.type ?? 'knowledge',
     config: DEFAULT_SCORING,
   });
-
-  const stored = await insertRoomAnswer(supabase, {
-    request_id: requestId,
-    room_round_id: roomRoundId,
-    room_id: roomId,
-    user_id: userId,
-    answer: String(answer),
-    normalized_answer: normalized,
-    outcome: isCorrect ? 'correct' : 'wrong',
-    points: score.points,
-    bonus: score.bonus,
-    response_time_ms: responseTimeMs,
+  const { data, error } = await supabase.rpc('submit_room_answer_atomic', {
+    p_request_id: requestId,
+    p_room_id: roomId,
+    p_round_id: roomRoundId,
+    p_user_id: userId,
+    p_answer: answer,
+    p_normalized: normalized,
+    p_points: score.points,
+    p_bonus: score.bonus,
+    p_response_time_ms: responseTimeMs,
   });
-  if (stored.error) return json({ error: stored.error }, stored.error === 'request_id_conflict' ? 409 : 500);
-  return answerResult(requestId, stored.answer, stored.duplicate);
+  if (error) return json({ error: 'تعذر تثبيت الإجابة ذرياً، أعد المحاولة.', detail: error.message }, 503);
+  if (!data?.accepted) return json({ error: data?.code || 'answer_rejected', code: data?.code }, data?.code === 'REQUEST_ID_CONFLICT' ? 409 : 400);
+  return answerResult(data.requestId ?? requestId, data, Boolean(data.duplicate));
 }
 
 async function reveal(supabase: any, userId: string, roomId: string, roomRoundId: string) {
-  await assertHost(supabase, roomId, userId);
-  const { data, error } = await supabase
-    .from('room_rounds')
-    .update({ status: 'revealed' })
-    .eq('id', roomRoundId)
-    .eq('room_id', roomId)
-    .eq('status', 'active')
-    .select('id')
-    .maybeSingle();
-  if (error) return json({ error: error.message }, 500);
-  if (!data) return json({ error: 'الجولة غير نشطة أو غير موجودة.' }, 409);
+  const { data, error } = await supabase.rpc('reveal_room_round_atomic', {
+    p_room_id: roomId, p_round_id: roomRoundId, p_user_id: userId,
+  });
+  if (error) return json({ error: error.message }, 503);
+  if (!data?.ok) return json({ error: 'الجولة غير نشطة أو غير موجودة.', code: data?.code }, 409);
   return json({ ok: true, status: 'revealed' });
 }
 
 async function closeRound(supabase: any, userId: string, roomId: string, roomRoundId: string) {
-  await assertHost(supabase, roomId, userId);
-  const { data, error } = await supabase
-    .from('room_rounds')
-    .update({ status: 'closed' })
-    .eq('id', roomRoundId)
-    .eq('room_id', roomId)
-    .in('status', ['active', 'revealed'])
-    .select('id')
-    .maybeSingle();
-  if (error) return json({ error: error.message }, 500);
-  if (!data) return json({ error: 'الجولة غير موجودة أو مغلقة مسبقاً.' }, 409);
+  const { data, error } = await supabase.rpc('close_room_round_atomic', {
+    p_room_id: roomId, p_round_id: roomRoundId, p_user_id: userId,
+  });
+  if (error) return json({ error: error.message }, 503);
+  if (!data?.ok) return json({ error: 'الجولة غير موجودة أو مغلقة مسبقاً.', code: data?.code }, 409);
   return json({ ok: true, status: 'closed' });
 }
 
