@@ -11,6 +11,15 @@
 - **E2E الخارجي:** `10/10 BLOCKED_EXTERNAL`؛ لم يُثبت تشغيل Solo وDaily وQuick Match والغرف وLiveKit وGoogle Play Billing وAdMob ميدانيًا.
 - **الدليل التفصيلي:** `docs/external-verification-2026-12-14.md`.
 
+## تحديث 2026-12-14 — إصلاح فشل Supabase Edge typecheck
+
+- **سبب الفشل:** كانت `supabase/functions/tournament/index.ts` تمرر نتيجة `entries.map(...)` المستنتجة كـ`unknown[]` إلى `buildSingleEliminationRows` الذي يتطلب `readonly string[]`. ظهر الخطأ في السطر 405 كـ`TS2345`.
+- **الإصلاح:** تعريف `playerIds: string[]` وتمريره إلى `shuffle<string>` قبل بناء الشبكة.
+- **التحقق المحلي:** `deno check` على جميع نقاط الدخول العشرين نجح، واختبار `answerValidator` نجح `3/3`.
+- **GitHub Actions:** تشغيل Qaddaha CI للـcommit `0a41af2c` اكتمل `successfully`، بما في ذلك job `Supabase Edge Function typecheck`.
+- **Supabase:** نُشرت `tournament` من مصدر `main` بعد الإصلاح، وأصبحت ACTIVE version `33` و`verify_jwt=true`.
+- **ما لم يُغلق:** لم تُثبت بعد مطابقة `tournament` byte-for-byte، ولم تُنشر `google-play-rtdn` الجديدة في هذه الدفعة، كما أن Railway وE2E الخارجي وBilling/AdMob/LiveKit ما زالت غير مثبتة.
+
 ## تحديث 2026-12-14 — انتقالات الغرف الذرية
 
 - **المستودع:** commit `8d51d804` على `main`، ودُفع إلى `origin/main` دون force-push.
