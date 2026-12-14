@@ -393,7 +393,8 @@ async function generateBracket(supabase: any, tournamentId: string, force = fals
 
   const { data: entries } = await supabase.from('tournament_entries').select('user_id, seed').eq('tournament_id', tournamentId);
   if (!entries || entries.length < 2) return null;
-  const players = shuffle(entries.map((entry: any) => entry.user_id as string));
+  const playerIds: string[] = entries.map((entry: any) => entry.user_id as string);
+  const players = shuffle<string>(playerIds);
   const size = nextPowerOf2(players.length);
   const { error: deleteError } = await supabase.from('tournament_matches').delete().eq('tournament_id', tournamentId);
   if (deleteError) throw new Error(deleteError.message);
