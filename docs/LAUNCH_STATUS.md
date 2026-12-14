@@ -1,6 +1,15 @@
 # حالة إطلاق قدها — LIVE
 
-> آخر تحديث: 2026-12-13. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
+> آخر تحديث: 2026-12-14. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
+
+## تحديث 2026-12-14 — انتقالات الغرف الذرية
+
+- **المستودع:** commit `8d51d804` على `main`، ودُفع إلى `origin/main` دون force-push.
+- **الفحص المحلي:** TypeScript وESLint والاختبارات وProduction Gates `73/73` واختبارات الغرف/الفريق وRed Team P1 `14/14` و`git diff --check` وbuild نجحت. `verify:e2e-log` أبقى السيناريوهات `10/10 BLOCKED_EXTERNAL`؛ لا يوجد PASS ميداني مزيف.
+- **Supabase:** migration `20261214030330 / atomic_room_transitions` موجودة في السجل الحي. RPCs الغرف الخمس `SECURITY DEFINER`، والتنفيذ مرفوض عن `anon` و`authenticated` ومتاح لـ`service_role` حسب استعلام حي محدود.
+- **room Edge Function:** الحالة `ACTIVE` version `31` و`verify_jwt=false`، والنسخة المنشورة تستدعي `start_room_challenge_atomic` و`expire_room_round_atomic` و`submit_room_answer_atomic` و`reveal_room_round_atomic` و`close_room_round_atomic`. فشل الطلب الأول بسبب مسار entrypoint غير صحيح ولم يبدأ نشر؛ الطلب الثاني نجح.
+- **مطابقة المصدر:** تم إثبات وجود العقد الذري في النسخة الحية، لكن لم تُثبت مطابقة حرفية byte-for-byte للمصدر المحلي؛ لذلك تبقى مواءمة Edge Functions غير مغلقة، ولا أعتبر ذلك بديلًا عن مقارنة الملفات الكاملة.
+- **Railway وE2E:** ما زالا `NOT PROVEN`/`BLOCKED_EXTERNAL`؛ لم يُثبت `/ready` أو `build-info.json` على commit `8d51d804`، ولم تُنفذ رحلات Solo/Daily/Quick Match/الغرف ميدانيًا.
 
 ## المصدر والـartifact
 
