@@ -9,7 +9,7 @@ const allowedOrigins = new Set([
   ...configuredOrigins,
   'https://qaddaha.app',
   'https://www.qaddaha.app',
-  'https://live-game-show-production-317b.up.railway.app',
+  'https://live-game-show-production-31045377.up.railway.app',
   'https://localhost',
   'http://localhost',
   'capacitor://localhost',

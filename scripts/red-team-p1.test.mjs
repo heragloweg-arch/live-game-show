@@ -6,7 +6,7 @@ const read = (path) => readFileSync(path, 'utf8');
 
 test('CORS uses explicit production origins and rejects generic Railway matching', () => {
   const cors = read('supabase/functions/_shared/cors.ts');
-  assert.match(cors, /live-game-show-production-317b\.up\.railway\.app/);
+  assert.match(cors, /live-game-show-production-31045377\.up\.railway\.app/);
   assert.doesNotMatch(cors, /isTrustedRailwayOrigin/);
   assert.doesNotMatch(cors, /up\\\.railway\\\.app\$\/i/);
 });

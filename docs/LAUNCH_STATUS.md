@@ -1,10 +1,10 @@
 # حالة إطلاق قدها — LIVE
 
-> آخر تحديث: 2026-12-14. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
+> آخر تحديث: 2026-12-15. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
 
 ## تحديث 2026-12-14 — تحقق خارجي إضافي
 
-- **Railway:** الطلبات إلى `/ready` و`/build-info.json` و`/health` على `live-game-show-production-317b.up.railway.app` أعادت HTTP `404 Application not found` مع `x-railway-fallback: true`. الرابط لا يشير حاليًا إلى خدمة صالحة، لذلك لا يمكن إثبات commit `19865300` أو بصمة build من خلاله.
+- **Railway (فحص تاريخي):** الطلبات إلى النطاق القديم `live-game-show-production-317b.up.railway.app` أعادت HTTP `404 Application not found` مع `x-railway-fallback: true`. تم تصحيح النطاق في تحديث 2026-12-15 أدناه.
 - **GitHub Actions:** تشغيل `Qaddaha CI` للـcommit `19865300` فشل في job `Supabase Edge Function typecheck` داخل خطوة `deno check`، بينما نجح job الويب. لا أعتبر CI أخضر.
 - **Edge Functions:** `tournament` ما زالت ACTIVE version `32` و`google-play-rtdn` ACTIVE version `23`، والمصدران الحيان ليسا مثبتين كمطابقة byte-for-byte للمصدر المحلي. لم تُسجل مطابقة حرفية جديدة في هذه الجولة.
 - **Supabase Issues:** لا توجد Critical ظاهرة في الفحص الحالي، لكن تحذيرات anonymous access وleaked password protection وRLS init-plan و`get_public_profiles` وduplicate indexes ما زالت قائمة.
@@ -18,12 +18,12 @@
 - **التحقق المحلي:** `deno check` على جميع نقاط الدخول العشرين نجح، واختبار `answerValidator` نجح `3/3`.
 - **GitHub Actions:** تشغيل Qaddaha CI للـcommit `0a41af2c` اكتمل `successfully`، بما في ذلك job `Supabase Edge Function typecheck`.
 - **Supabase:** نُشرت `tournament` من مصدر `main` بعد الإصلاح، وأصبحت ACTIVE version `33` و`verify_jwt=true`.
-- **ما لم يُغلق:** لم تُثبت بعد مطابقة `tournament` byte-for-byte، ولم تُنشر `google-play-rtdn` الجديدة في هذه الدفعة، كما أن Railway وE2E الخارجي وBilling/AdMob/LiveKit ما زالت غير مثبتة.
+- **ما لم يُغلق:** لم تُثبت بعد مطابقة `tournament` و`google-play-rtdn` byte-for-byte، كما أن E2E الخارجي وBilling/AdMob/LiveKit ما زالت غير مثبتة.
 
 ## تحديث 2026-12-15 — متابعة الإغلاق الخارجي
 
 - **google-play-rtdn:** النسخة الحية أصبحت ACTIVE version `24` مع `verify_jwt=false`. تم استخراج الملفات الحية والتحقق من وجود helpers الخاصة بـOIDC وbody limit وrate limit وcircuit breaker وledger. لكن محتوى النسخة الحية minified/مختلف نصيًا عن ملفات `main`، لذلك لا تُعد مطابقة byte-for-byte. Hash المصدر المحلي لـ`index.ts` هو `fdffce0de5d0a088cf7292b4a2a12733636e85067f428ce1dcbf82d8607a52b8`، ولا يساوي hash المنصة الحي.
-- **Railway:** `/ready` و`/build-info.json` و`/health` أعادت مجددًا HTTP `404 Application not found` مع `x-railway-fallback: true`. لوحة Railway الحالية تعرض شاشة Login، ولا توجد جلسة مصادق عليها في متصفح التنفيذ؛ لذلك لا يمكن تحديد المشروع/الخدمة أو إعادة ربط النطاق من دون دخول المالك.
+- **Railway:** كان الفحص السابق يستخدم نطاقًا قديمًا `live-game-show-production-317b.up.railway.app`. النطاق الصحيح الظاهر في لوحة المشروع هو `https://live-game-show-production-31045377.up.railway.app`. في 2026-12-15 أعادت المسارات `/ready` و`/build-info.json` و`/health` HTTP `200`، وكانت الخدمة `qaddaha-web` والبصمة الحية `51a2dfc728685f68a51e4d76b96a7d914015a1d5` بمصدر `git-commit`. سبب `Application not found` هو النطاق القديم، وليس فشل build الحالي.
 - **Supabase Advisors:** الفحوص مكتملة ولا توجد Critical، لكن التحذيرات ما زالت قائمة: 44 anonymous-access policy، حماية كلمات المرور المسربة معطلة، 33 RLS init-plan، دالة `get_public_profiles` قابلة للتنفيذ من authenticated، فهرسان مكرران، 29 جدول RLS بلا policies، 61 foreign key بلا index، و39 unused index. لا يجوز حذف policies أو indexes جماعيًا قبل مطابقة نموذج الوصول واستخدامات الاستعلام.
 
 ## تحديث 2026-12-14 — انتقالات الغرف الذرية
@@ -49,17 +49,17 @@
 - **RPCs الحية:** توجد RPCs الخاصة بإدراج/حجز/إكمال/فشل outbox، وledger للـwebhooks، و`provider_circuit_allow/success/failure`؛ الفحص الحي أظهر `SECURITY DEFINER` للدوال المطلوبة. لم يُعتبر ذلك بديلًا عن اختبار ضغط أو E2E.
 - **Outbox:** تسجيل `analytics.app_open` في outbox يحدث بعد نجاح `record_app_open_atomic`، وفشل outbox تحذير لا يستبدل تسجيل الجلسة الخادمي.
 - **Webhooks:** AdMob SSV وGoogle Play RTDN يتضمنان تحقق التوقيع/OIDC قبل الأثر المالي، وledger idempotency، وحدود body/timeout حيث ينطبق، وrate limit بالـIP المجزأ، وcircuit breaker. RTDN لا ينشئ entitlement من دون receipt محجوز.
-- **CORS:** allowlist صريحة تشمل `qaddaha.app` و`www.qaddaha.app` وRailway الرسمي `live-game-show-production-317b.up.railway.app` وOrigins Capacitor/localhost المعتمدة؛ أزيل قبول Railway العام بنمط wildcard.
+- **CORS:** allowlist صريحة تشمل `qaddaha.app` و`www.qaddaha.app` وRailway الرسمي `live-game-show-production-31045377.up.railway.app` وOrigins Capacitor/localhost المعتمدة؛ أزيل قبول Railway العام بنمط wildcard.
 
 ## Edge Functions
 
 - **نشر مثبت:** `analytics` أصبحت `ACTIVE` version `14`، و`admob-ssv` أصبحت `ACTIVE` version `22` بعد النشر من مصدر الدفعة مع الملفات المشتركة المطلوبة.
-- **لم يُثبت بعد:** `tournament` ما زالت النسخة الحية السابقة `32` حتى يتم نشرها والتحقق من مصدرها الحي مقابل helper الدفعي؛ و`google-play-rtdn` لم تُسجل لها نسخة جديدة في هذه الدفعة. لذلك لا أعتبر مواءمة جميع Edge Functions مغلقة.
+- **لم يُثبت بعد:** لم تُثبت مطابقة `tournament` و`google-play-rtdn` حرفيًا byte-for-byte مع المصدر المحلي؛ وجود النسخ ACTIVE لا يكفي لإغلاق المواءمة.
 - نشر Edge Functions لا يثبت وحده صحة مزودي Google/AdMob أو دورة الدفع الكاملة.
 
 ## Railway وE2E والمتجر
 
-- **Railway:** لا يوجد بعد دليل حي جديد يثبت `/ready` و`/build-info.json` على commit `d1fd0af3`؛ الحالة `NOT PROVEN`.
+- **Railway:** النطاق الحالي `https://live-game-show-production-31045377.up.railway.app` أعاد `/ready` و`/build-info.json` و`/health` HTTP `200`، والبصمة الحية `51a2dfc728685f68a51e4d76b96a7d914015a1d5` بمصدر `git-commit`؛ لا تزال هذه النتيجة لا تثبت E2E.
 - **E2E الخارجي:** `BLOCKED_EXTERNAL`؛ لا توجد سجلات ميدانية قابلة لإعادة التحقق لرحلات Solo/Daily/الغرف/1v1/الشبكة/الحظر/الحذف/LiveKit.
 - **AAB / Google Play Billing / Restore / RTDN / AdMob SSV / LiveKit:** `NOT PROVEN` ميدانيًا.
 
