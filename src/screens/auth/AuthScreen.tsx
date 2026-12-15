@@ -67,7 +67,7 @@ export function AuthScreen() {
         </div>
         <div className="auth-heading">
           <span className="auth-kicker"><Sparkles size={14} /> حسابك يحفظ رحلتك</span>
-          <h1>ادخل إلى قدها</h1>
+          <h1>هل أنت قدها؟</h1>
           <p>اكتب بريدك وكلمة المرور؛ سنفتح حسابك إن كان موجودًا أو ننشئه لك أول مرة.</p>
         </div>
         <form onSubmit={submit} className="auth-form">
