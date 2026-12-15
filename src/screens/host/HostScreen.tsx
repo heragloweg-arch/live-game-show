@@ -220,7 +220,7 @@ export function HostScreen() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden px-5 pb-12 pt-6">
+    <div className="q-shell relative min-h-screen overflow-hidden px-5 pb-12 pt-6">
       {/* Ambient glow */}
       <div className="pointer-events-none absolute -left-20 top-20 h-64 w-64 rounded-full bg-zatona-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -right-20 bottom-40 h-48 w-48 rounded-full bg-gold-500/10 blur-3xl" />
@@ -228,7 +228,7 @@ export function HostScreen() {
       <header className="host-header relative z-10 mb-6 flex items-center gap-3">
         <button
           type="button"
-          className="btn-ghost -mr-2 p-2"
+          className="q-btn btn-ghost -mr-2 p-2"
           onClick={() => {
             if (room && phase !== 'ended') {
               if (!window.confirm('العودة ستُنهي الغرفة وتفصل المشاركين. هل تريد المتابعة؟')) return;
@@ -286,7 +286,7 @@ export function HostScreen() {
             exit={{ opacity: 0, y: -12 }}
             className="relative z-10"
           >
-            <div className="card mb-6 overflow-hidden p-6">
+            <div className="q-card card mb-6 overflow-hidden p-6">
               <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-gold-500/30 to-zatona-500/20">
                 <Sparkles className="h-7 w-7 text-gold-400" />
               </div>
@@ -298,7 +298,7 @@ export function HostScreen() {
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="input-field mb-5"
+                className="q-field input-field mb-5"
                 placeholder="مثال: تحدي المعلومات العامة"
                 dir="rtl"
               />
@@ -322,7 +322,7 @@ export function HostScreen() {
               <button
                 onClick={handleCreate}
                 disabled={busy}
-                className="btn-primary w-full gap-2 py-4 text-lg"
+                className="q-btn btn-primary w-full gap-2 py-4 text-lg"
               >
                 {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Radio className="h-5 w-5" />}
                 إنشاء الغرفة
@@ -341,7 +341,7 @@ export function HostScreen() {
             className="relative z-10 space-y-4"
           >
             {/* Room code */}
-            <div className="card relative overflow-hidden p-5">
+            <div className="q-card card relative overflow-hidden p-5">
               <div className="absolute inset-0 bg-gradient-to-l from-zatona-500/5 to-transparent" />
               <div className="relative">
                 <div className="mb-3 flex items-center justify-between">
@@ -415,7 +415,7 @@ export function HostScreen() {
             </div>
 
             {/* Participants */}
-            <div className="card p-4">
+            <div className="q-card card p-4">
               <div className="mb-3 flex items-center gap-2">
                 <Users className="h-4 w-4 text-zatona-400" />
                 <span className="text-sm font-medium">
@@ -463,9 +463,9 @@ export function HostScreen() {
             </div>
 
             {(phase === 'live' || phase === 'lobby') && room && (
-              <section className="card space-y-3 p-4">
+              <section className="q-card card space-y-3 p-4">
                 <div className="flex items-center gap-2"><Link2 className="h-4 w-4 text-violet-300" /><div><h2 className="text-sm font-bold">رابط OBS / العرض المباشر</h2><p className="text-[10px] text-white/40">رابط قراءة فقط، صالح لمدة 7 أيام، ويمكن إبطاله في أي وقت.</p></div></div>
-                {!overlayUrl ? <button type="button" onClick={() => void handleCreateOverlay()} disabled={overlayBusy} className="btn-secondary w-full gap-2 py-3 text-sm">{overlayBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}إنشاء رابط OBS</button> : <div className="space-y-2"><div className="break-all rounded-lg border border-white/10 bg-black/20 p-3 text-xs text-violet-200" dir="ltr">{overlayUrl}</div><div className="flex gap-2"><button type="button" onClick={() => void handleCopyOverlay()} className="btn-primary flex-1 py-2.5 text-xs">نسخ الرابط</button><a href={overlayUrl} target="_blank" rel="noreferrer" className="btn-secondary flex-1 py-2.5 text-center text-xs">معاينة</a><button type="button" onClick={() => void handleRevokeOverlay()} disabled={overlayBusy} className="btn-secondary px-3 py-2.5 text-xs text-red-300">إبطال</button></div>{overlayExpiresAt && <p className="text-[10px] text-white/35">ينتهي: {new Date(overlayExpiresAt).toLocaleString('ar')}</p>}</div>}
+                {!overlayUrl ? <button type="button" onClick={() => void handleCreateOverlay()} disabled={overlayBusy} className="q-btn btn-secondary w-full gap-2 py-3 text-sm">{overlayBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}إنشاء رابط OBS</button> : <div className="space-y-2"><div className="break-all rounded-lg border border-white/10 bg-black/20 p-3 text-xs text-violet-200" dir="ltr">{overlayUrl}</div><div className="flex gap-2"><button type="button" onClick={() => void handleCopyOverlay()} className="q-btn btn-primary flex-1 py-2.5 text-xs">نسخ الرابط</button><a href={overlayUrl} target="_blank" rel="noreferrer" className="q-btn btn-secondary flex-1 py-2.5 text-center text-xs">معاينة</a><button type="button" onClick={() => void handleRevokeOverlay()} disabled={overlayBusy} className="q-btn btn-secondary px-3 py-2.5 text-xs text-red-300">إبطال</button></div>{overlayExpiresAt && <p className="text-[10px] text-white/35">ينتهي: {new Date(overlayExpiresAt).toLocaleString('ar')}</p>}</div>}
                 {overlayError && <p role="status" className="mt-2 text-xs text-red-300">{overlayError}</p>}
               </section>
             )}
@@ -491,7 +491,7 @@ export function HostScreen() {
               <button
                 onClick={handleGoLive}
                 disabled={busy}
-                className="btn-primary w-full gap-3 py-4 text-lg"
+                className="q-btn btn-primary w-full gap-3 py-4 text-lg"
               >
                 {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5" />}
                 ابدأ البث المباشر
@@ -502,7 +502,7 @@ export function HostScreen() {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => navigate(`/room/${room.id}`)}
-                  className="btn-secondary gap-2 py-3.5"
+                  className="q-btn btn-secondary gap-2 py-3.5"
                 >
                   <Radio className="h-4 w-4" />
                   عرض الغرفة
@@ -536,7 +536,7 @@ export function HostScreen() {
                 setMembers([]);
                 setPhase('setup');
               }}
-              className="btn-primary w-full"
+              className="q-btn btn-primary w-full"
             >
               بث جديد
             </button>

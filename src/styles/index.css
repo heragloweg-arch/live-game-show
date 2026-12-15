@@ -295,3 +295,65 @@ img, video, canvas { max-inline-size: 100%; block-size: auto; }
 @media (max-width: 600px) { .play-mode-grid-featured { grid-template-columns: 1fr 1fr; gap: 10px; }.play-mode-card, .play-mode-primary { min-height: 172px; padding: 14px; border-radius: 20px; }.play-mode-card .play-mode-icon, .play-mode-primary .play-mode-icon { top: 14px; right: 14px; width: 48px; height: 48px; }.play-mode-launch { bottom: 14px; left: 14px; width: 34px; height: 34px; }.play-mode-copy strong { font-size: .9rem; }.play-mode-copy small { font-size: .66rem; }.play-mode-copy em { min-height: 27px; margin-top: 4px; padding-inline: 8px; font-size: .59rem; } }
 @media (max-width: 390px) { .play-mode-grid-featured { gap: 8px; }.play-mode-card, .play-mode-primary { min-height: 164px; padding: 12px; }.play-mode-card .play-mode-icon, .play-mode-primary .play-mode-icon { top: 12px; right: 12px; width: 43px; height: 43px; }.play-mode-launch { bottom: 12px; left: 12px; width: 31px; height: 31px; }.play-mode-copy strong { font-size: .82rem; }.play-mode-copy small { font-size: .6rem; } }
 @media (prefers-reduced-motion: reduce) { .btn-primary::after, .btn-secondary::after, .hero-cta::after, .play-mode-card::after { display: none; }.btn-primary, .btn-secondary, .btn-ghost, .icon-button, .coin-pill, .hero-cta, .play-mode-card, .play-mode-launch { transition: none; } }
+
+
+/* Qaddaha visual system v1 — additive only; routes, services and server contracts stay unchanged. */
+.q-shell {
+  isolation: isolate;
+  background: #080d17;
+}
+.q-shell::before,
+.q-shell::after {
+  position: fixed;
+  z-index: -2;
+  pointer-events: none;
+  content: '';
+}
+.q-shell::before {
+  inset: 0;
+  background:
+    radial-gradient(circle at 8% 5%, rgba(124, 58, 237, .13), transparent 27%),
+    radial-gradient(circle at 94% 18%, rgba(34, 211, 238, .09), transparent 24%),
+    linear-gradient(180deg, #0a1020 0%, #080d17 62%, #070b13 100%);
+}
+.q-shell::after {
+  top: 10%;
+  right: -10rem;
+  width: 22rem;
+  height: 22rem;
+  border-radius: 50%;
+  background: rgba(167, 139, 250, .08);
+  filter: blur(64px);
+  opacity: .65;
+}
+.q-card {
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg, rgba(24, 35, 59, .82), rgba(15, 23, 42, .72));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .22), inset 0 1px rgba(255, 255, 255, .08);
+  backdrop-filter: blur(16px);
+}
+.q-card:focus-within { border-color: rgba(103, 232, 249, .42); }
+.q-btn {
+  min-height: 44px;
+  border-radius: .9rem;
+  transition: transform 160ms cubic-bezier(.22, 1, .36, 1), background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+}
+.q-btn:active:not(:disabled) { transform: scale(.98); }
+.q-btn:focus-visible, .q-field:focus-visible { outline: 3px solid rgba(103, 232, 249, .7); outline-offset: 3px; }
+.q-field {
+  min-height: 48px;
+  border-color: rgba(255, 255, 255, .16);
+  border-radius: .9rem;
+  background: rgba(255, 255, 255, .055);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.q-field:focus, .q-field:focus-within { border-color: rgba(103, 232, 249, .62); box-shadow: 0 0 0 3px rgba(34, 211, 238, .12); }
+.q-state-success { border-color: rgba(52, 211, 153, .42); background: rgba(16, 185, 129, .1); color: #bbf7d0; }
+.q-state-error { border-color: rgba(251, 113, 133, .42); background: rgba(244, 63, 94, .1); color: #fecdd3; }
+.q-enter { animation: q-enter 260ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes q-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .q-shell::after, .q-enter { animation: none; }
+  .q-btn, .q-field { transition: none; }
+}

@@ -17,13 +17,13 @@ export function PlayScreen() {
   const navigate = useNavigate();
 
   return (
-    <main className="play-page" dir="rtl">
-      <header className="play-header">
-        <Link to="/home" className="btn-ghost play-back" aria-label="العودة للرئيسية"><ArrowRight size={20} /></Link>
+    <main className="q-shell play-page" dir="rtl">
+      <header className="q-card play-header">
+        <Link to="/home" className="q-btn btn-ghost play-back" aria-label="العودة للرئيسية"><ArrowRight size={20} /></Link>
         <div><span className="eyebrow">ساحة قدها</span><h1>اختر تحديك</h1></div>
         <span className="play-status"><span /> جاهز</span>
       </header>
-      <section className="play-hero">
+      <section className="q-card play-hero">
         <div className="play-hero-content"><span className="auth-kicker"><Sparkles size={14} /> كل إجابة تقرّبك من القمة</span><h2>العب بوضوح،<br /><strong>وأثبت أنك قدّها.</strong></h2></div>
         <div className="play-hero-orbit" aria-hidden="true" />
       </section>
@@ -40,5 +40,5 @@ export function PlayScreen() {
 }
 
 function ModeCard({ icon: Icon, title, description, tone, primary, cta, onClick }: { icon: typeof Swords; title: string; description: string; tone: string; cta: string; primary?: boolean; onClick: () => void }) {
-  return <motion.button type="button" data-sound="arena" whileTap={{ scale: 0.975 }} onClick={onClick} className={cn('play-mode-card', `play-mode-${tone}`, primary && 'play-mode-primary')}><span className="play-mode-icon"><Icon size={24} /></span><span className="play-mode-copy"><strong>{title}</strong><small>{description}</small><em>{cta}</em></span><span className="play-mode-launch"><ArrowRight size={18} /></span></motion.button>;
+  return <motion.button type="button" data-sound="arena" whileTap={{ scale: 0.975 }} onClick={onClick} className={cn('q-card play-mode-card', `play-mode-${tone}`, primary && 'play-mode-primary')}><span className="play-mode-icon"><Icon size={24} /></span><span className="play-mode-copy"><strong>{title}</strong><small>{description}</small><em>{cta}</em></span><span className="play-mode-launch"><ArrowRight size={18} /></span></motion.button>;
 }

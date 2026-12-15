@@ -221,3 +221,29 @@ test('flag content is bundled and every production challenge uses the letter con
   assert.match(choiceApproval, /playable_answer_contract_missing/);
   assert.equal([...flagMigration.matchAll(/\/flags\/[a-z]{2}\.svg/g)].length, 12);
 });
+
+test('Qaddaha visual layer is additive and demo screens stay out of production routes', () => {
+  const styles = readFileSync('src/styles/index.css', 'utf8');
+  const shell = readFileSync('src/components/layout/ScreenShell.tsx', 'utf8');
+  const screens = [
+    'src/screens/auth/AuthScreen.tsx',
+    'src/screens/home/HomeScreen.tsx',
+    'src/screens/home/LeaderboardScreen.tsx',
+    'src/screens/play/PlayScreen.tsx',
+    'src/screens/play/DailyChallengeScreen.tsx',
+    'src/screens/match/MatchScreen.tsx',
+    'src/screens/room/RoomScreen.tsx',
+    'src/screens/couple/CoupleScreen.tsx',
+    'src/screens/host/HostScreen.tsx',
+  ].map((path) => readFileSync(path, 'utf8')).join('\n');
+  assert.match(styles, /\.q-shell\s*\{/);
+  assert.match(styles, /\.q-card\s*\{/);
+  assert.match(styles, /\.q-btn\s*\{/);
+  assert.match(styles, /\.q-field\s*\{/);
+  assert.match(styles, /prefers-reduced-motion/);
+  assert.match(shell, /q-shell/);
+  assert.match(screens, /q-card/);
+  assert.match(screens, /q-btn/);
+  assert.match(screens, /q-field/);
+  assert.doesNotMatch(screens, /qaddaha-ui\/src\/screens|HomeScreen\.demo|LeaderboardScreen\.demo/);
+});

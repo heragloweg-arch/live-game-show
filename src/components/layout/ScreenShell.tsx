@@ -10,7 +10,7 @@ interface Props {
 
 export function ScreenShell({ children, className, orbs = true }: Props) {
   return (
-    <div className={cn('relative min-h-screen overflow-hidden screen-pad', className)}>
+    <div className={cn('q-shell relative min-h-screen overflow-hidden screen-pad', className)}>
       {orbs && (
         <>
           <div className="ambient-orb -left-20 top-10 h-56 w-56 bg-violet-600/20" />

@@ -81,7 +81,7 @@ export function CoupleScreen() {
   return (
     <ScreenShell>
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/home" className="btn-ghost -mr-2 p-2">
+        <Link to="/home" className="q-btn btn-ghost -mr-2 p-2">
           <ArrowRight className="h-5 w-5" />
         </Link>
         <div>
@@ -102,7 +102,7 @@ export function CoupleScreen() {
         </div>
       ) : couple?.status === 'active' ? (
         <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="space-y-4">
-          <div className="card-glow p-6 text-center">
+          <div className="q-card card-glow p-6 text-center">
             <div className="relative z-10">
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-pink-500/30 to-violet-500/30">
                 <Heart className="h-8 w-8 text-pink-400" fill="currentColor" />
@@ -136,36 +136,36 @@ export function CoupleScreen() {
                     setBusy(false);
                   }
                 }}
-                className="btn-primary mt-6 w-full gap-2"
+                className="q-btn btn-primary mt-6 w-full gap-2"
               >
                 <Sparkles className="h-4 w-4" />
                 {busy ? 'جاري التحضير…' : 'ابدأ جولات Co-op معاً'}
               </button>
-              <button type="button" onClick={dissolve} disabled={busy} className="btn-ghost mt-3 w-full text-sm text-white/40">
+              <button type="button" onClick={dissolve} disabled={busy} className="q-btn btn-ghost mt-3 w-full text-sm text-white/40">
                 فك الارتباط
               </button>
             </div>
           </div>
         </motion.div>
       ) : couple?.status === 'pending' ? (
-        <div className="card-glow p-6 text-center">
+        <div className="q-card card-glow p-6 text-center">
           <div className="relative z-10">
             <p className="text-sm text-white/50">شارك الرمز مع شريكك</p>
             <p className="mt-4 font-display text-4xl font-black tracking-[0.3em] text-gradient-gold">
               {couple.invite_code}
             </p>
-            <button type="button" onClick={copy} className="btn-secondary mt-5 w-full gap-2">
+            <button type="button" onClick={copy} className="q-btn btn-secondary mt-5 w-full gap-2">
               <Copy className="h-4 w-4" />
               {copied ? 'تم النسخ' : 'نسخ الرمز'}
             </button>
-            <button type="button" onClick={dissolve} className="btn-ghost mt-3 w-full text-sm">
+            <button type="button" onClick={dissolve} className="q-btn btn-ghost mt-3 w-full text-sm">
               إلغاء الدعوة
             </button>
           </div>
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="card-glow p-5">
+          <div className="q-card card-glow p-5">
             <div className="relative z-10 flex items-start gap-3">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-pink-500/20">
                 <Heart className="h-6 w-6 text-pink-400" />
@@ -173,20 +173,20 @@ export function CoupleScreen() {
               <div className="flex-1">
                 <h2 className="font-display font-bold">إنشاء دعوة</h2>
                 <p className="mt-1 text-xs text-white/45">احصل على رمز من 6 أحرف وأرسله لشريكك</p>
-                <button type="button" onClick={create} disabled={busy} className="btn-primary mt-4 w-full">
+                <button type="button" onClick={create} disabled={busy} className="q-btn btn-primary mt-4 w-full">
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'إنشاء رمز'}
                 </button>
               </div>
             </div>
           </div>
 
-          <div className="card p-5">
+          <div className="q-card card p-5">
             <div className="mb-3 flex items-center gap-2">
               <Link2 className="h-5 w-5 text-violet-400" />
               <h2 className="font-display font-bold">الانضمام برمز</h2>
             </div>
             <input
-              className="input-field text-center font-display text-lg tracking-widest"
+              className="q-field input-field text-center font-display text-lg tracking-widest"
               placeholder="XXXXXX"
               value={code}
               maxLength={8}
@@ -196,7 +196,7 @@ export function CoupleScreen() {
               type="button"
               onClick={join}
               disabled={busy || code.length < 4}
-              className="btn-secondary mt-3 w-full"
+              className="q-btn btn-secondary mt-3 w-full"
             >
               انضمام
             </button>

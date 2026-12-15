@@ -71,7 +71,7 @@ export function HomeScreen() {
   const level = user?.level ?? 7;
 
   return (
-    <ScreenShell orbs={false} className="home-screen mx-auto max-w-2xl px-4 pb-28 pt-5 sm:px-6">
+    <ScreenShell orbs={false} className="q-shell home-screen mx-auto max-w-2xl px-4 pb-28 pt-5 sm:px-6">
       <div className="home-grid pointer-events-none" />
       <header className="relative z-10 mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -117,7 +117,7 @@ export function HomeScreen() {
       )}
 
       <motion.div variants={container} initial="hidden" animate="show" className="relative z-10 space-y-5">
-        <motion.section variants={item} className="hero-card">
+        <motion.section variants={item} className="q-card hero-card">
           <div className="hero-noise" />
           <div className="hero-brand-orb"><img src="/images/logo-qaddaha.png" alt="" aria-hidden="true" /></div>
           <div className="relative z-10 max-w-[76%]">
@@ -142,7 +142,7 @@ export function HomeScreen() {
           <div className="hero-bolt"><Zap className="h-10 w-10" /></div>
         </motion.section>
 
-        <motion.section variants={item} className="level-card">
+        <motion.section variants={item} className="q-card level-card">
           <div className="flex items-center justify-between">
             <div>
               <p className="eyebrow">غابة التحدي</p>
@@ -164,7 +164,7 @@ export function HomeScreen() {
             </div>
             <Link to="/daily" className="section-link">عرض الكل <ArrowLeft className="h-3.5 w-3.5" /></Link>
           </div>
-          <Link to="/daily" className="daily-card group">
+          <Link to="/daily" className="q-card daily-card group">
             <div className="daily-icon"><Flame className="h-7 w-7" /></div>
             <div className="min-w-0 flex-1">
               <div className="mb-1 flex items-center gap-2"><span className="live-chip">متاح الآن</span></div>
@@ -175,14 +175,14 @@ export function HomeScreen() {
         </motion.section>
 
         <motion.div variants={item}>
-        <Link to="/play" aria-label="خليك قدها — افتح مركز اللعب" className="card group flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:border-violet-300/30">
+        <Link to="/play" aria-label="خليك قدها — افتح مركز اللعب" className="q-card card group flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:border-violet-300/30">
           <div className="level-badge"><Play className="h-5 w-5" /></div>
           <div className="min-w-0 flex-1">
             <p className="eyebrow">كل ساحات اللعب في مكان واحد</p>
             <h2 className="section-title mt-1">خليك قدها</h2>
             <p className="mt-1 text-xs leading-5 text-white/45">افتح ساحة المنافسة واختر طريقك بثقة.</p>
           </div>
-          <span className="btn-primary shrink-0 px-3 py-2 text-xs transition group-hover:brightness-110">خليك قدها <ArrowLeft className="h-3.5 w-3.5" /></span>
+          <span className="q-btn btn-primary shrink-0 px-3 py-2 text-xs transition group-hover:brightness-110">خليك قدها <ArrowLeft className="h-3.5 w-3.5" /></span>
         </Link>
         </motion.div>
         <motion.section variants={item} className="quick-row">
@@ -190,7 +190,7 @@ export function HomeScreen() {
           <Link to="/subscription" className="quick-item"><Crown /><span>الترقية والباقات</span><ArrowLeft /></Link>
           <Link to="/shop" className="quick-item"><ShoppingBag /><span>المتجر</span><ArrowLeft /></Link>
         </motion.section>
-        <motion.section variants={item} className="card p-4">
+        <motion.section variants={item} className="q-card card p-4">
           <div className="mb-3 flex items-center justify-between"><div><p className="eyebrow">تقدمك هذا الأسبوع</p><h2 className="section-title mt-1">سبعة أيام، سبع فرص</h2></div><Link to="/daily" className="section-link">ابدأ <ArrowLeft className="h-3.5 w-3.5" /></Link></div>
           <div className="grid grid-cols-7 gap-1.5">{weeklyJourney.length ? weeklyJourney.map((day, index) => <div key={day.date} className={cn('rounded-xl border p-2 text-center', day.complete ? 'border-emerald-300/25 bg-emerald-400/10 text-emerald-200' : day.date === new Date().toISOString().slice(0, 10) ? 'border-amber-300/30 bg-amber-400/10 text-amber-100' : 'border-white/8 bg-white/[0.03] text-white/35')}><span className="block text-[10px]">{['س','ح','ن','ث','ر','خ','ج'][index] ?? '•'}</span><span className="mt-1 block text-xs font-black">{day.complete ? '✓' : day.completedSlots ? `${day.completedSlots}/3` : '•'}</span></div>) : ['س','ح','ن','ث','ر','خ','ج'].map((day) => <div key={day} className="rounded-xl border border-white/8 bg-white/[0.03] p-2 text-center text-white/35"><span className="block text-[10px]">{day}</span><span className="mt-1 block text-xs font-black">•</span></div>)}</div>
           <p className="mt-3 text-xs text-white/45">أكمل حزمة اليوم لتحافظ على السلسلة وتفتح مكافأة الغد.</p>
