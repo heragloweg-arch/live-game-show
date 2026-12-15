@@ -20,6 +20,12 @@
 - **Supabase:** نُشرت `tournament` من مصدر `main` بعد الإصلاح، وأصبحت ACTIVE version `33` و`verify_jwt=true`.
 - **ما لم يُغلق:** لم تُثبت بعد مطابقة `tournament` byte-for-byte، ولم تُنشر `google-play-rtdn` الجديدة في هذه الدفعة، كما أن Railway وE2E الخارجي وBilling/AdMob/LiveKit ما زالت غير مثبتة.
 
+## تحديث 2026-12-15 — متابعة الإغلاق الخارجي
+
+- **google-play-rtdn:** النسخة الحية أصبحت ACTIVE version `24` مع `verify_jwt=false`. تم استخراج الملفات الحية والتحقق من وجود helpers الخاصة بـOIDC وbody limit وrate limit وcircuit breaker وledger. لكن محتوى النسخة الحية minified/مختلف نصيًا عن ملفات `main`، لذلك لا تُعد مطابقة byte-for-byte. Hash المصدر المحلي لـ`index.ts` هو `fdffce0de5d0a088cf7292b4a2a12733636e85067f428ce1dcbf82d8607a52b8`، ولا يساوي hash المنصة الحي.
+- **Railway:** `/ready` و`/build-info.json` و`/health` أعادت مجددًا HTTP `404 Application not found` مع `x-railway-fallback: true`. لوحة Railway الحالية تعرض شاشة Login، ولا توجد جلسة مصادق عليها في متصفح التنفيذ؛ لذلك لا يمكن تحديد المشروع/الخدمة أو إعادة ربط النطاق من دون دخول المالك.
+- **Supabase Advisors:** الفحوص مكتملة ولا توجد Critical، لكن التحذيرات ما زالت قائمة: 44 anonymous-access policy، حماية كلمات المرور المسربة معطلة، 33 RLS init-plan، دالة `get_public_profiles` قابلة للتنفيذ من authenticated، فهرسان مكرران، 29 جدول RLS بلا policies، 61 foreign key بلا index، و39 unused index. لا يجوز حذف policies أو indexes جماعيًا قبل مطابقة نموذج الوصول واستخدامات الاستعلام.
+
 ## تحديث 2026-12-14 — انتقالات الغرف الذرية
 
 - **المستودع:** commit `8d51d804` على `main`، ودُفع إلى `origin/main` دون force-push.
