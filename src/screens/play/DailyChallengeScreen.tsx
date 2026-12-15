@@ -12,6 +12,8 @@ import { UnifiedAnswerInput } from '../../components/game/UnifiedAnswerInput';
 import { hasPlayableAnswerContract } from '../../utils/challengeContract';
 import { playSound } from '../../utils/sound';
 
+const RESULT_HOLD_MS = 1100;
+
 export function DailyChallengeScreen() {
   const refreshProfile = useAuthStore((s) => s.refreshProfile);
   const [pack, setPack] = useState<DailyPackState | null>(null);
@@ -39,7 +41,7 @@ export function DailyChallengeScreen() {
   const slot = pack?.slots[activeSlot];
   const completed = new Set(pack?.completed.map((x) => x.slot_id));
 
-  const moveToSlot = (index: number) => {
+  const resetSlot = (index: number) => {
     setActiveSlot(index);
     setStartedAt(Date.now());
     setResult(null);
@@ -47,6 +49,11 @@ export function DailyChallengeScreen() {
     setSelected(null);
     setPackComplete(false);
     setPerfectPack(false);
+  };
+
+  const moveToSlot = (index: number) => {
+    if (submitting || result) return;
+    resetSlot(index);
   };
 
   const submit = async (submittedValue: string) => {
@@ -87,8 +94,8 @@ export function DailyChallengeScreen() {
   };
 
   useEffect(() => {
-    if (!result || result.correct || !pack || packComplete || activeSlot >= pack.slots.length - 1) return;
-    const timer = window.setTimeout(() => moveToSlot(activeSlot + 1), 1050);
+    if (!result || !pack || packComplete || activeSlot >= pack.slots.length - 1) return;
+    const timer = window.setTimeout(() => resetSlot(activeSlot + 1), RESULT_HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [activeSlot, pack, packComplete, result]);
 
@@ -105,7 +112,7 @@ export function DailyChallengeScreen() {
       </header>
       {error && <div className="relative z-10 mb-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
       <div className="daily-slot-rail relative z-10 mb-5 grid grid-cols-3 gap-2">
-        {pack.slots.map((item, index) => <button key={item.id} type="button" onClick={() => moveToSlot(index)} className={cn('card flex flex-col items-center gap-1 p-3 text-xs', index === activeSlot && 'border-orange-400/60 bg-orange-500/10')}><span className="text-white/45">المحطة {item.slot_number}</span>{completed.has(item.id) ? <CheckCircle2 className="h-5 w-5 text-green-400" /> : <Sparkles className="h-5 w-5 text-orange-400" />}</button>)}
+        {pack.slots.map((item, index) => <button key={item.id} type="button" disabled={submitting || Boolean(result)} onClick={() => moveToSlot(index)} className={cn('card flex flex-col items-center gap-1 p-3 text-xs disabled:cursor-not-allowed disabled:opacity-60', index === activeSlot && 'border-orange-400/60 bg-orange-500/10')}><span className="text-white/45">المحطة {item.slot_number}</span>{completed.has(item.id) ? <CheckCircle2 className="h-5 w-5 text-green-400" /> : <Sparkles className="h-5 w-5 text-orange-400" />}</button>)}
       </div>
       {slot && <div className="daily-question-card relative z-10 card overflow-hidden p-6">
         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-orange-500 via-zatona-500 to-gold-400" />
@@ -118,8 +125,7 @@ export function DailyChallengeScreen() {
           {result && <p className={cn('mt-2 text-sm font-bold', result.correct ? 'text-emerald-300' : 'text-red-300')}>{result.correct ? `إجابة صحيحة · +${result.coinGain || 50} عملة` : 'إجابة خاطئة'}</p>}
           {result?.correct && <p className="mt-1 text-sm text-white/55">+{result.xpGain} XP</p>}
           {packComplete && <RewardedCoinsCTA perfect={perfectPack} />}
-          {!packComplete && activeSlot < pack.slots.length - 1 && result?.correct && <button type="button" onClick={() => moveToSlot(activeSlot + 1)} className="btn-primary mt-5 w-full">متابعة إلى المحطة التالية</button>}
-          {!packComplete && activeSlot < pack.slots.length - 1 && result && !result.correct && <p className="mt-5 text-xs text-white/45">سيتم الانتقال إلى المحطة التالية تلقائيًا…</p>}
+          {!packComplete && activeSlot < pack.slots.length - 1 && result && <p className="mt-5 text-center text-xs text-white/45" role="status">سيتم الانتقال إلى المحطة التالية تلقائيًا…</p>}
         </div> : hasPlayableAnswerContract(slot.challenge) ? <>
           <div className="mb-4 flex items-center justify-center gap-2 text-xs text-white/45"><Trophy className="h-4 w-4 text-gold-400" />+{slot.bonus_coins} عملة · +{slot.bonus_xp} XP</div>
           <UnifiedAnswerInput challenge={slot.challenge} value={answer} selectedChoice={selected} disabled={submitting} onChange={setAnswer} onChoiceChange={setSelected} onSubmit={(value) => void submit(value)} />

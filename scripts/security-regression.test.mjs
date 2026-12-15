@@ -39,6 +39,15 @@ test('Daily challenge pools only select approved content', () => {
   assert.match(daily, /challenges!inner\(id,type,subtype,prompt,difficulty,time_limit_ms,letter_pool,active,qa_status\)/);
 });
 
+test('Daily auto-advances after every server result without a manual next button', () => {
+  const dailyScreen = readFileSync('src/screens/play/DailyChallengeScreen.tsx', 'utf8');
+  assert.match(dailyScreen, /const RESULT_HOLD_MS = 1100/);
+  assert.match(dailyScreen, /if \(!result \|\| !pack \|\| packComplete/);
+  assert.match(dailyScreen, /resetSlot\(activeSlot \+ 1\), RESULT_HOLD_MS/);
+  assert.match(dailyScreen, /disabled=\{submitting \|\| Boolean\(result\)\}/);
+  assert.doesNotMatch(dailyScreen, /متابعة إلى المحطة التالية/);
+});
+
 test('Production runtime rejects simulated ads regardless of ad enablement', () => {
   const runtime = readFileSync('scripts/verify-runtime-config.mjs', 'utf8');
   assert.match(runtime, /'VITE_ADS_SIMULATE'/);
