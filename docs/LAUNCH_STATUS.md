@@ -199,3 +199,13 @@
 - **النطاق:** CORS allowlist، حماية webhooks، ledger idempotency، outbox/circuit breaker، bracket batching، واختبارات Red Team P1.
 - **المخاطر المتبقية:** نشر tournament وgoogle-play-rtdn والتحقق الحرفي من المصدر الحي، Railway readiness، E2E ميداني، Billing/AdMob/LiveKit/AAB.
 - **Soft Launch؟** لا — مشروط بإغلاق الأدلة الخارجية وChecklist المشروع.
+
+## تحديث 2026-12-16 — توحيد الهوية البصرية على كامل التطبيق
+
+- **Commit:** `bfddca218534733bd0a5fb29a92c178564a3625a` على `main`؛ دفعة محلية مثبتة دون إنشاء فرع أو تغيير routing.
+- **النطاق:** تم تطبيق `q-shell` على جذور الشاشات المباشرة، وتوحيد البطاقات إلى `q-card`، والأزرار إلى `q-btn` مع variants `q-btn-primary/secondary/ghost/gold`، والحقول إلى `q-field` عبر الشاشات الثانوية والمكونات الداخلية: الملف الشخصي، المتجر، الاشتراكات، البطولات، الفرق، الدعوات، Matchmaking، الإدارة/المبدعين، لوحات الغرف، وملخص نهاية المباراة، إضافة إلى الشاشات الرئيسية.
+- **الحماية:** لم تتغير الخدمات أو RPCs أو routes أو منطق الإجابة أو مصدر الحقيقة الخادمي. تم إصلاح حالات الأزرار الديناميكية دون خصائص JSX مكررة، وأضيفت تغطية `q-field` لحقل الإجابة النصية.
+- **بوابة التصميم:** أضيف regression gate يفحص كل ملفات `src/screens` و`src/components`، يمنع الكلاسات القديمة، ويتحقق من الغلاف المشترك والأزرار التفاعلية.
+- **البوابات المحلية:** TypeScript ناجح، ESLint ناجح، Vitest `32/32`، Production Gates `76/76`، build ناجح بلا تحذيرات `Duplicate className`، و`git diff --check` ناجح. تم تحديث `PACKAGE_MANIFEST.json` من build commit الحالي.
+- **E2E الخارجي:** `10/10 BLOCKED_EXTERNAL` بصدق؛ لم تثبت هذه الدفعة Railway أو Supabase الحي أو Solo/Daily/Quick Match/الغرف/LiveKit/Billing/AdMob ميدانيًا.
+- **الحالة:** NO-GO مستمر. هذه دفعة هوية واجهة محلية ولا تعني Store Ready أو Global Launch Ready.
