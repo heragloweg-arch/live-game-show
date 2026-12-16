@@ -19,7 +19,7 @@ export function PlayScreen() {
   return (
     <main className="q-shell play-page" dir="rtl">
       <header className="q-card play-header">
-        <Link to="/home" className="q-btn btn-ghost play-back" aria-label="العودة للرئيسية"><ArrowRight size={20} /></Link>
+        <Link to="/home" className="q-btn q-btn-ghost play-back" aria-label="العودة للرئيسية"><ArrowRight size={20} /></Link>
         <div><span className="eyebrow">ساحة قدها</span><h1>اختر تحديك</h1></div>
         <span className="play-status"><span /> جاهز</span>
       </header>

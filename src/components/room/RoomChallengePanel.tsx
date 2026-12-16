@@ -169,13 +169,13 @@ export function RoomChallengePanel({ roomId, isHost }: Props) {
           <button
             onClick={onStart}
             disabled={busy || round?.status === 'active'}
-            className="btn-primary flex-1 gap-2 py-3 text-sm"
+            className="q-btn q-btn-primary flex-1 gap-2 py-3 text-sm"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
             {round?.status === 'active' ? 'جولة جارية...' : 'ابدأ تحدي جديد'}
           </button>
           {round?.status === 'active' && (
-            <button onClick={onReveal} disabled={busy} className="btn-secondary px-4 py-3 text-sm">
+            <button onClick={onReveal} disabled={busy} className="q-btn q-btn-secondary px-4 py-3 text-sm">
               كشف النتائج
             </button>
           )}
@@ -189,7 +189,7 @@ export function RoomChallengePanel({ roomId, isHost }: Props) {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="card p-5"
+            className="q-card p-5"
           >
             <div className="mb-2 flex items-center justify-between text-xs text-zatona-400">
               <span className="flex items-center gap-1 font-semibold">

@@ -200,7 +200,7 @@ export function MatchScreen() {
 
   if ((phase === 'idle' || phase === 'loading') && !match) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="q-shell flex min-h-screen items-center justify-center">
         <p className="text-white/50">جاري تجهيز المباراة...</p>
       </div>
     );
@@ -208,9 +208,9 @@ export function MatchScreen() {
 
   if (phase === 'error') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6">
+      <div className="q-shell flex min-h-screen flex-col items-center justify-center gap-4 px-6">
         <p className="text-red-400">{active.error ?? 'حدث خطأ'}</p>
-        <Link to="/play/difficulty" className="q-btn btn-primary">العودة إلى غابة التحدي</Link>
+        <Link to="/play/difficulty" className="q-btn q-btn-primary">العودة إلى غابة التحدي</Link>
       </div>
     );
   }
@@ -219,7 +219,7 @@ export function MatchScreen() {
   return (
     <div className="q-shell flex min-h-screen flex-col bg-surface-900">
       <header className="flex items-center justify-between border-b border-white/5 px-4 py-3">
-        <Link to={match?.mode === 'solo' ? '/play/difficulty' : '/play'} className="q-btn btn-ghost p-2" onClick={() => active.reset()}>
+        <Link to={match?.mode === 'solo' ? '/play/difficulty' : '/play'} className="q-btn q-btn-ghost p-2" onClick={() => active.reset()}>
           <ArrowRight className="h-5 w-5" />
         </Link>
         <div className="flex items-center gap-2 text-sm text-white/50">
@@ -246,7 +246,7 @@ export function MatchScreen() {
           <span>انقطع الاتصال — نحاول المزامنة مع السيرفر</span>
           <button
             type="button"
-            className="rounded-lg bg-white/10 px-2 py-1 font-semibold"
+            className="q-btn rounded-lg bg-white/10 px-2 py-1 font-semibold"
             onClick={() => void server.reconnect()}
           >
             {server.reconnecting ? '...' : 'إعادة الاتصال'}
@@ -314,7 +314,7 @@ export function MatchScreen() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
-              className="q-card card w-full max-w-md p-6"
+              className="q-card w-full max-w-md p-6"
             >
               <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-zatona-400">
                 {match.round.challenge?.type === 'speed' && 'قدها؟ ⚡ سرعة'}
@@ -372,7 +372,7 @@ export function MatchScreen() {
                     onSubmit={handleSubmit}
                   />
                   {match.round.challenge?.choices && match.round.challenge.choices.length >= 4 && removedChoices.length === 0 && (
-                    <button type="button" onClick={() => void handleFiftyFifty()} disabled={lifelineBusy} className="q-btn btn-ghost mt-3 w-full text-xs text-gold-300">
+                    <button type="button" onClick={() => void handleFiftyFifty()} disabled={lifelineBusy} className="q-btn q-btn-ghost mt-3 w-full text-xs text-gold-300">
                       {lifelineBusy ? 'جاري استخدام المساعدة...' : '50:50 · حذف إجابتين'}
                     </button>
                   )}
@@ -421,7 +421,7 @@ export function MatchScreen() {
                     </p>
                   )}
                   {(match.currentRound ?? 1) >= (match.totalRounds ?? 5) && finalRoundReady && (
-                    <button onClick={handleNext} className="q-btn btn-primary w-full">
+                    <button onClick={handleNext} className="q-btn q-btn-primary w-full">
                       متابعة
                     </button>
                   )}

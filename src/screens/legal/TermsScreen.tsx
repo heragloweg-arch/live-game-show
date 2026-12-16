@@ -7,7 +7,7 @@ export function TermsScreen() {
   return (
     <ScreenShell>
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/home" className="btn-ghost -mr-2 p-2">
+        <Link to="/home" className="q-btn q-btn-ghost -mr-2 p-2">
           <ArrowRight className="h-5 w-5" />
         </Link>
         <h1 className="font-display text-xl font-bold">شروط الاستخدام</h1>

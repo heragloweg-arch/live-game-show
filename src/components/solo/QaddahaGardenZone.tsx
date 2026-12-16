@@ -94,7 +94,7 @@ export function QaddahaGardenZone({ leaves, completedCount, loading, onStart }: 
                       transition={{ duration: .28, delay: localIndex * .025, ease: [0.23, 1, 0.32, 1] }}
                     >
                       <span className="forest-node__leaf-shadow" aria-hidden="true" />
-                      <button type="button" disabled={!leaf.unlocked || !!loading} onClick={() => { playSound('click'); onStart(leaf.branch, leaf.leaf); }} className="forest-node__button" aria-label={`المرحلة ${leaf.globalNumber}${leaf.completed ? '، مكتملة' : leaf.unlocked ? '، افتح التحدي' : '، مقفلة'}`}>
+                      <button type="button" disabled={!leaf.unlocked || !!loading} onClick={() => { playSound('click'); onStart(leaf.branch, leaf.leaf); }} className="q-btn forest-node__button" aria-label={`المرحلة ${leaf.globalNumber}${leaf.completed ? '، مكتملة' : leaf.unlocked ? '، افتح التحدي' : '، مقفلة'}`}>
                         <span className="forest-node__icon">{loading === key ? <span className="forest-node__loader" /> : leaf.completed ? <Check size={17} strokeWidth={3} /> : leaf.unlocked ? <Sprout size={18} /> : <LockKeyhole size={16} />}</span>
                         <strong>{String(leaf.globalNumber).padStart(2, '0')}</strong>
                       </button>
@@ -112,7 +112,7 @@ export function QaddahaGardenZone({ leaves, completedCount, loading, onStart }: 
       <motion.footer className="forest-next" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .25, ease: [0.23, 1, 0.32, 1] }}>
         <span className="forest-next__icon">{completedCount === 100 ? <Trophy size={16} /> : <Sparkles size={16} />}</span>
         <div><small>{completedCount === 100 ? 'اكتملت الغابة' : 'رحلتك مستمرة'}</small><strong>{completedCount === 100 ? 'أنت بطل قدها' : `المرحلة ${current?.globalNumber ?? 1} تنتظرك`}</strong></div>
-        {current?.unlocked && !current.completed && <button type="button" disabled={!!loading} onClick={() => { playSound('click'); onStart(current.branch, current.leaf); }}>ابدأ <ChevronLeft size={16} /></button>}
+        {current?.unlocked && !current.completed && <button className="q-btn q-btn-secondary" type="button" disabled={!!loading} onClick={() => { playSound('click'); onStart(current.branch, current.leaf); }}>ابدأ <ChevronLeft size={16} /></button>}
       </motion.footer>
     </section>
   );

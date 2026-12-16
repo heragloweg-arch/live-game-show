@@ -43,7 +43,7 @@ export function CreatorScreen() {
       </div>
 
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/home" className="btn-ghost -mr-2 p-2"><ArrowRight className="h-5 w-5" /></Link>
+        <Link to="/home" className="q-btn q-btn-ghost -mr-2 p-2"><ArrowRight className="h-5 w-5" /></Link>
         <div>
           <h1 className="font-display text-2xl font-black text-gradient">وضع المبدع</h1>
           <p className="text-xs text-white/45">صمم أسئلة قدها — تُراجع ثم تدخل البنك</p>
@@ -57,7 +57,7 @@ export function CreatorScreen() {
       {loading ? (
         <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-fuchsia-400" /></div>
       ) : !isCreator ? (
-        <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="card-glow p-6 text-center">
+        <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="q-card p-6 text-center">
           <Sparkles className="mx-auto h-12 w-12 text-fuchsia-300" />
           <h2 className="mt-4 font-display text-xl font-bold">كن مبدع قدها</h2>
           <p className="mt-2 text-sm text-white/55">
@@ -65,7 +65,7 @@ export function CreatorScreen() {
           </p>
           <button
             type="button"
-            className="btn-primary mt-6 w-full"
+            className="q-btn q-btn-primary mt-6 w-full"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
@@ -85,26 +85,26 @@ export function CreatorScreen() {
         </motion.div>
       ) : (
         <div className="space-y-4">
-          <div className="card space-y-3 p-5">
+          <div className="q-card space-y-3 p-5">
             <div className="flex items-center gap-2 text-sm font-bold text-fuchsia-200">
               <PenLine className="h-4 w-4" />
               سؤال جديد
             </div>
             <textarea
-              className="input-field min-h-[88px] resize-none"
+              className="q-field min-h-[88px] resize-none"
               placeholder="اكتب السؤال بوضوح…"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
             />
             <input
-              className="input-field"
+              className="q-field"
               placeholder="الإجابة الصحيحة (يمكن لاحقاً أكثر من صيغة)"
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
             />
             <button
               type="button"
-              className="btn-primary w-full"
+              className="q-btn q-btn-primary w-full"
               disabled={busy || prompt.length < 8 || !answer.trim()}
               onClick={async () => {
                 setBusy(true);
@@ -132,7 +132,7 @@ export function CreatorScreen() {
             </button>
           </div>
 
-          <div className="card p-4">
+          <div className="q-card p-4">
             <p className="mb-3 text-sm font-semibold">إرسالاتك</p>
             <div className="max-h-64 space-y-2 overflow-y-auto">
               {items.length === 0 && <p className="text-xs text-white/40">لا إرسالات بعد</p>}

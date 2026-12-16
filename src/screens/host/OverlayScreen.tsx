@@ -28,11 +28,11 @@ export function OverlayScreen() {
     const timer = window.setInterval(() => void refresh(), 3000);
     return () => { active = false; window.clearInterval(timer); };
   }, [token]);
-  if (error && !snapshot) return <main className="min-h-screen bg-transparent p-4 text-white" dir="rtl"><div className="inline-flex rounded-xl border border-red-300/30 bg-black/75 px-4 py-3 text-sm text-red-100">{error}</div></main>;
-  if (!snapshot) return <main className="min-h-screen bg-transparent p-4 text-white" dir="rtl"><div className="inline-flex rounded-xl bg-black/75 px-4 py-3 text-sm">جارٍ تحميل عرض قدها…</div></main>;
+  if (error && !snapshot) return <main className="q-shell min-h-screen bg-transparent p-4 text-white" dir="rtl"><div className="inline-flex rounded-xl border border-red-300/30 bg-black/75 px-4 py-3 text-sm text-red-100">{error}</div></main>;
+  if (!snapshot) return <main className="q-shell min-h-screen bg-transparent p-4 text-white" dir="rtl"><div className="inline-flex rounded-xl bg-black/75 px-4 py-3 text-sm">جارٍ تحميل عرض قدها…</div></main>;
   const timer = remainingTime(snapshot.round?.serverEndAt ?? null), status = snapshot.room.status.toLowerCase();
   const ended = ['ended','closed','finished'].includes(status), live = status === 'live';
-  return <main className="min-h-screen bg-transparent p-3 text-white" dir="rtl" aria-live="polite">
+  return <main className="q-shell min-h-screen bg-transparent p-3 text-white" dir="rtl" aria-live="polite">
     <section className="w-full max-w-3xl overflow-hidden rounded-2xl border border-white/15 bg-slate-950/85 shadow-2xl backdrop-blur-sm">
       <header className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3"><div className="min-w-0"><p className="text-[10px] font-bold tracking-[0.2em] text-violet-300">QADDAHA · LIVE CHALLENGE</p><h1 className="truncate text-xl font-black">{snapshot.room.title}</h1></div><span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${ended ? 'bg-white/10 text-white/60' : live ? 'bg-red-500/20 text-red-200' : 'bg-amber-400/15 text-amber-100'}`}>{ended ? 'انتهى التحدي' : live ? 'مباشر' : 'بانتظار البدء'}</span></header>
       {snapshot.round && <div className="flex items-center justify-between gap-3 bg-violet-500/10 px-5 py-4"><div className="min-w-0"><p className="text-xs text-violet-200/75">الجولة {snapshot.round.number}</p><p className="mt-1 text-lg font-extrabold leading-snug">{snapshot.round.prompt || 'استعدوا للجولة التالية'}</p></div>{timer && <div className="rounded-xl border border-white/15 bg-black/40 px-4 py-2 font-mono text-2xl font-black tabular-nums">{timer}</div>}</div>}

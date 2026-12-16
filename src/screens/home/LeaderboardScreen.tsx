@@ -31,11 +31,11 @@ export function LeaderboardScreen() {
   return (
     <div className="q-shell min-h-screen px-5 pb-10 pt-6">
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/home" className="q-btn btn-ghost -mr-2 p-2">
+        <Link to="/home" className="q-btn q-btn-ghost -mr-2 p-2">
           <ArrowRight className="h-5 w-5" />
         </Link>
         <h1 className="flex-1 font-display text-2xl font-bold">المتصدرين</h1>
-        <button onClick={load} className="q-btn btn-ghost p-2" aria-label="تحديث">
+        <button onClick={load} className="q-btn q-btn-ghost p-2" aria-label="تحديث">
           <RefreshCw className={cn('h-5 w-5', loading && 'animate-spin')} />
         </button>
       </header>
@@ -55,7 +55,7 @@ export function LeaderboardScreen() {
       )}
 
       {!loading && !error && entries.length === 0 && (
-        <div className="q-card card px-6 py-12 text-center text-sm text-white/45">
+        <div className="q-card px-6 py-12 text-center text-sm text-white/45">
           لا يوجد لاعبون بعد. كن أول من يفوز في قدها!
         </div>
       )}
@@ -64,7 +64,7 @@ export function LeaderboardScreen() {
         {entries.map((e, idx) => {
           const rank = idx + 1;
           return (
-            <div key={e.id} className="q-card card flex items-center gap-4 px-4 py-3">
+            <div key={e.id} className="q-card flex items-center gap-4 px-4 py-3">
               <div
                 className={cn(
                   'flex h-9 w-9 items-center justify-center rounded-full font-bold',

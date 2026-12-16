@@ -99,22 +99,22 @@ export function DailyChallengeScreen() {
     return () => window.clearTimeout(timer);
   }, [activeSlot, pack, packComplete, result]);
 
-  if (loading) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-9 w-9 animate-spin text-orange-400" /></div>;
+  if (loading) return <div className="q-shell flex min-h-screen items-center justify-center"><Loader2 className="h-9 w-9 animate-spin text-orange-400" /></div>;
   if (!pack) return <div className="p-6 text-center text-red-300">{error ?? 'تعذر تحميل رحلة اليوم'}</div>;
 
   return (
     <div className="q-shell daily-shell relative min-h-screen overflow-hidden px-5 pb-12 pt-6">
       <div className="pointer-events-none absolute -left-16 top-24 h-56 w-56 rounded-full bg-orange-500/10 blur-3xl" />
       <header className="q-card daily-hero relative z-10 mb-5 flex items-center gap-3">
-        <Link to="/home" className="q-btn btn-ghost -mr-2 p-2"><ArrowRight className="h-5 w-5" /></Link>
+        <Link to="/home" className="q-btn q-btn-ghost -mr-2 p-2"><ArrowRight className="h-5 w-5" /></Link>
         <div className="flex-1"><h1 className="font-display text-2xl font-bold">تحدي اليوم</h1></div>
         <div className="streak-chip flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/15 px-3 py-1.5 text-sm font-bold text-orange-400"><Flame className="h-4 w-4" />{pack.streak.current_streak}</div>
       </header>
       {error && <div className="relative z-10 mb-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
       <div className="daily-slot-rail relative z-10 mb-5 grid grid-cols-3 gap-2">
-        {pack.slots.map((item, index) => <button key={item.id} type="button" disabled={submitting || Boolean(result)} onClick={() => moveToSlot(index)} className={cn('q-card card flex flex-col items-center gap-1 p-3 text-xs disabled:cursor-not-allowed disabled:opacity-60', index === activeSlot && 'border-orange-400/60 bg-orange-500/10')}><span className="text-white/45">المحطة {item.slot_number}</span>{completed.has(item.id) ? <CheckCircle2 className="h-5 w-5 text-green-400" /> : <Sparkles className="h-5 w-5 text-orange-400" />}</button>)}
+        {pack.slots.map((item, index) => <button key={item.id} type="button" disabled={submitting || Boolean(result)} onClick={() => moveToSlot(index)} className={cn('q-btn', 'q-card flex flex-col items-center gap-1 p-3 text-xs disabled:cursor-not-allowed disabled:opacity-60', index === activeSlot && 'border-orange-400/60 bg-orange-500/10')}><span className="text-white/45">المحطة {item.slot_number}</span>{completed.has(item.id) ? <CheckCircle2 className="h-5 w-5 text-green-400" /> : <Sparkles className="h-5 w-5 text-orange-400" />}</button>)}
       </div>
-      {slot && <div className="q-card daily-question-card relative z-10 card overflow-hidden p-6">
+      {slot && <div className="q-card daily-question-card relative z-10 q-card overflow-hidden p-6">
         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-orange-500 via-zatona-500 to-gold-400" />
         <p className="mb-2 text-center text-xs text-orange-400">{slot.challenge.type} · {slot.challenge.difficulty}</p>
         <h2 className="mb-2 text-center font-display text-xl font-bold leading-relaxed">{slot.challenge.prompt}</h2>

@@ -71,7 +71,7 @@ export function RewardedCoinsCTA({ perfect = false, rewardContext, onComplete, t
         type="button"
         onClick={() => void claim()}
         disabled={busy}
-        className={cn(
+        className={cn('q-btn',
           'relative mx-auto flex w-full max-w-xs items-center justify-center gap-2 overflow-hidden rounded-2xl px-4 py-3.5',
           'bg-gradient-to-l from-amber-400 via-orange-500 to-pink-500 font-display text-sm font-black text-white',
           'shadow-[0_8px_30px_rgba(251,146,60,0.45)] transition active:scale-[0.98] disabled:opacity-60',

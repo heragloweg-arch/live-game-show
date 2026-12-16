@@ -69,7 +69,7 @@ export function OnboardingScreen() {
   const progress = ((step + 1) / STEPS.length) * 100;
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden px-6 pb-10 pt-12">
+    <div className="q-shell relative flex min-h-screen flex-col overflow-hidden px-6 pb-10 pt-12">
       <div className="pointer-events-none absolute inset-0 bg-hero-gradient" />
       <motion.div
         className={cn('pointer-events-none absolute -top-10 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-gradient-to-b blur-3xl', s.glow)}
@@ -126,7 +126,7 @@ export function OnboardingScreen() {
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="input-field text-center text-lg font-semibold"
+                  className="q-field text-center text-lg font-semibold"
                   placeholder="لاعب قدها"
                   dir="rtl"
                   maxLength={24}
@@ -143,14 +143,14 @@ export function OnboardingScreen() {
           whileTap={{ scale: 0.98 }}
           onClick={next}
           disabled={busy}
-          className="btn-primary w-full py-4 text-base shadow-glow"
+          className="q-btn q-btn-primary w-full py-4 text-base shadow-glow"
         >
           {step < STEPS.length - 1 ? 'متابعة' : busy ? 'جاري التحضير...' : 'ادخل قدها'}
         </motion.button>
         {step > 0 && (
           <button
             onClick={() => setStep((x) => x - 1)}
-            className="w-full py-2 text-sm text-white/40 transition hover:text-white/70"
+            className="q-btn w-full py-2 text-sm text-white/40 transition hover:text-white/70"
           >
             رجوع
           </button>
@@ -158,7 +158,7 @@ export function OnboardingScreen() {
         {step < STEPS.length - 1 && (
           <button
             onClick={() => void finish()}
-            className="w-full py-1 text-xs text-white/25 hover:text-white/40"
+            className="q-btn w-full py-1 text-xs text-white/25 hover:text-white/40"
           >
             تخطي
           </button>

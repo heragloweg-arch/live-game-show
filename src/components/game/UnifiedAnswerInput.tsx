@@ -73,7 +73,7 @@ export function UnifiedAnswerInput({
                 onChange(id);
                 submitOnce(id);
               }}
-              className={`min-h-12 rounded-xl border px-4 py-3 text-right font-semibold transition ${
+              className={`q-btn q-btn-secondary min-h-12 rounded-xl border px-4 py-3 text-right font-semibold transition ${
                 removed ? 'cursor-not-allowed border-white/5 bg-white/5 text-white/20 line-through' :
                 feedback && challenge.correctChoiceId === id ? 'border-emerald-300 bg-emerald-400/25 text-emerald-50 ring-2 ring-emerald-300/50' :
                 feedback === 'wrong' || feedback === 'timeout' ? 'border-rose-300/20 bg-rose-400/5 text-white/45' :
@@ -122,10 +122,10 @@ export function UnifiedAnswerInput({
         disabled={disabled}
         autoComplete="off"
         placeholder={placeholder}
-        className="min-h-12 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-center text-lg text-white outline-none transition placeholder:text-white/35 focus:border-zatona-400 focus:ring-2 focus:ring-zatona-400/25"
+        className="q-field min-h-12 w-full rounded-xl border border-white/10 bg-white/5 px-4 text-center text-lg text-white outline-none transition placeholder:text-white/35 focus:border-zatona-400 focus:ring-2 focus:ring-zatona-400/25"
         aria-label="اكتب إجابتك"
       />
-      <button type="submit" disabled={disabled || !value.trim()} className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40">
+      <button type="submit" disabled={disabled || !value.trim()} className="q-btn q-btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40">
         تأكيد الإجابة
       </button>
     </form>

@@ -73,14 +73,14 @@ export function AuthScreen() {
         <form onSubmit={submit} className="auth-form">
           <label><span>اسم العرض <small>(اختياري للحساب الجديد)</small></span><div className="q-field auth-input"><UserRound size={18} /><input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="اسمك في المنافسة" maxLength={32} autoComplete="nickname" /></div></label>
           <label><span>البريد الإلكتروني</span><div className="q-field auth-input"><Mail size={18} /><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" dir="ltr" required /></div></label>
-          <label><span>كلمة المرور</span><div className="q-field auth-input"><LockKeyhole size={18} /><input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6 أحرف على الأقل" autoComplete="current-password" dir="ltr" required /><button type="button" className="auth-reveal" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div></label>
+          <label><span>كلمة المرور</span><div className="q-field auth-input"><LockKeyhole size={18} /><input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6 أحرف على الأقل" autoComplete="current-password" dir="ltr" required /><button type="button" className="q-btn auth-reveal" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div></label>
           {error && <p className="auth-alert auth-alert-error" role="alert">{error}</p>}
           {message && <p className="auth-alert auth-alert-success" role="status">{message}</p>}
-          <button className="q-btn btn-primary auth-submit" disabled={busy}>{busy ? 'جاري التحضير...' : 'دخول أو إنشاء حساب'}</button>
+          <button className="q-btn q-btn-primary auth-submit" disabled={busy}>{busy ? 'جاري التحضير...' : 'دخول أو إنشاء حساب'}</button>
         </form>
         <div className="auth-divider"><span>أو</span></div>
-        <button type="button" className="q-btn btn-secondary auth-google" onClick={() => void google()} disabled={busy}><Chrome size={18} /> المتابعة بحساب Google</button>
-        <button type="button" className="auth-back" onClick={() => navigate('/')}><ArrowRight size={16} /> العودة</button>
+        <button type="button" className="q-btn q-btn-secondary auth-google" onClick={() => void google()} disabled={busy}><Chrome size={18} /> المتابعة بحساب Google</button>
+        <button type="button" className="q-btn auth-back" onClick={() => navigate('/')}><ArrowRight size={16} /> العودة</button>
       </motion.section>
     </main>
   );

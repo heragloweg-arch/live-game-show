@@ -93,14 +93,14 @@ export function MetricsScreen() {
   return (
     <ScreenShell>
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/home" className="btn-ghost -mr-2 p-2">
+        <Link to="/home" className="q-btn q-btn-ghost -mr-2 p-2">
           <ArrowRight className="h-5 w-5" />
         </Link>
         <div className="flex-1">
           <h1 className="font-display text-xl font-black text-gradient">غرفة بيانات المستثمر</h1>
           <p className="text-[11px] text-white/40">{BRAND.name} · Soft Launch Data Room</p>
         </div>
-        <button type="button" onClick={() => void load()} className="btn-ghost p-2">
+        <button type="button" onClick={() => void load()} className="q-btn q-btn-ghost p-2">
           <RefreshCw className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
         </button>
       </header>
@@ -110,10 +110,10 @@ export function MetricsScreen() {
       )}
 
       <div className="mb-4 flex gap-2">
-        <button type="button" disabled={busy} onClick={() => void pushDay()} className="btn-secondary flex-1 py-2.5 text-xs">
+        <button type="button" disabled={busy} onClick={() => void pushDay()} className="q-btn q-btn-secondary flex-1 py-2.5 text-xs">
           إعادة بناء إحصاء اليوم خادمياً
         </button>
-        <button type="button" disabled={busy} onClick={() => void saveSnapshot()} className="btn-primary flex-1 gap-1 py-2.5 text-xs">
+        <button type="button" disabled={busy} onClick={() => void saveSnapshot()} className="q-btn q-btn-primary flex-1 gap-1 py-2.5 text-xs">
           <Briefcase className="h-3.5 w-3.5" />
           لقطة مستثمر
         </button>
@@ -139,14 +139,14 @@ export function MetricsScreen() {
                   : '—',
               ],
             ].map(([label, val]) => (
-              <div key={String(label)} className="card px-3 py-3">
+              <div key={String(label)} className="q-card px-3 py-3">
                 <p className="text-[10px] text-white/40">{label}</p>
                 <p className="font-display text-xl font-bold text-white">{val ?? '—'}</p>
               </div>
             ))}
           </div>
 
-          <div className="card mb-4 p-4">
+          <div className="q-card mb-4 p-4">
             <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-violet-300">
               <BarChart3 className="h-4 w-4" />
               بوابات الجودة
@@ -165,7 +165,7 @@ export function MetricsScreen() {
             </ul>
           </div>
 
-          <div className="card mb-4 p-4">
+          <div className="q-card mb-4 p-4">
             <p className="mb-2 text-sm font-semibold">آخر 14 يوماً (مستودع)</p>
             <div className="max-h-40 space-y-1 overflow-y-auto text-[11px]">
               {(overview?.last14Days ?? []).length === 0 && (
@@ -184,7 +184,7 @@ export function MetricsScreen() {
         </>
       )}
 
-      <div className="card mb-4 p-4">
+      <div className="q-card mb-4 p-4">
         <p className="mb-2 text-sm font-semibold">الاحتفاظ الخادمي (analytics_daily)</p>
         <div className="grid grid-cols-2 gap-2 text-xs text-white/55">
           <div className="rounded-lg bg-white/5 px-2 py-1.5">اليوم: <b className="text-white">{serverRetention?.day ?? '—'}</b></div>
@@ -196,7 +196,7 @@ export function MetricsScreen() {
         </div>
       </div>
 
-      <div className="card mb-4 p-4">
+      <div className="q-card mb-4 p-4">
         <p className="mb-2 text-sm font-semibold">قمع الجلسة (عميل)</p>
         <div className="grid grid-cols-2 gap-2">
           {Object.entries(summary.counts).map(([k, v]) => (
@@ -208,7 +208,7 @@ export function MetricsScreen() {
         </div>
       </div>
 
-      <div className="card mb-4 p-4">
+      <div className="q-card mb-4 p-4">
         <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
           <Download className="h-4 w-4" />
           لقطات المستثمر المحفوظة
@@ -224,7 +224,7 @@ export function MetricsScreen() {
         </div>
       </div>
 
-      <div className="card p-4">
+      <div className="q-card p-4">
         <p className="mb-2 text-sm font-semibold">آخر الأحداث المحلية</p>
         <div className="max-h-48 space-y-1 overflow-y-auto text-[11px] text-white/50">
           {recent.length === 0 && <p>لا أحداث — العب جولة.</p>}

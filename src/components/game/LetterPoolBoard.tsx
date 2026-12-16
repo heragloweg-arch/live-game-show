@@ -137,7 +137,7 @@ export function LetterPoolBoard({ letters, maxLength, onChange, onComplete, disa
             type="button"
             disabled={disabled || picked.length >= limit}
             onClick={() => pick(x.id)}
-            className={cn(
+            className={cn('q-btn',
               'flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/10 font-display text-lg font-bold',
               'active:scale-95 hover:bg-white/20 disabled:opacity-40',
             )}
@@ -147,13 +147,13 @@ export function LetterPoolBoard({ letters, maxLength, onChange, onComplete, disa
         ))}
       </div>
       <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-100" onClick={hint} disabled={disabled || picked.length >= limit}>
+        <button type="button" className="q-btn inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-100" onClick={hint} disabled={disabled || picked.length >= limit}>
           <Lightbulb className="h-3.5 w-3.5" /> تلميح: حرف من الإجابة
         </button>
-        <button type="button" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/80" onClick={undo} disabled={disabled || !picked.length}>
+        <button type="button" className="q-btn inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/80" onClick={undo} disabled={disabled || !picked.length}>
           <Delete className="h-3.5 w-3.5" /> حذف حرف
         </button>
-        <button type="button" className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60" onClick={clear} disabled={disabled || !picked.length}>
+        <button type="button" className="q-btn inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60" onClick={clear} disabled={disabled || !picked.length}>
           <Eraser className="h-3.5 w-3.5" /> مسح الكل
         </button>
       </div>

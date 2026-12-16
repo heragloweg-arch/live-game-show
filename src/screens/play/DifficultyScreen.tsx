@@ -43,7 +43,7 @@ export function DifficultyScreen() {
   };
 
   return (
-    <main className="solo-tree-screen forest-screen" dir="rtl">
+    <main className="q-shell solo-tree-screen forest-screen" dir="rtl">
       <Link to="/play" className="forest-back-button" aria-label="العودة إلى ساحة قدها">
         <ArrowRight size={19} aria-hidden="true" />
       </Link>

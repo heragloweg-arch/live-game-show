@@ -72,7 +72,7 @@ export function TeamScreen() {
       </div>
 
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/home" className="btn-ghost -mr-2 p-2"><ArrowRight className="h-5 w-5" /></Link>
+        <Link to="/home" className="q-btn q-btn-ghost -mr-2 p-2"><ArrowRight className="h-5 w-5" /></Link>
         <div className="flex-1">
           <h1 className="font-display text-2xl font-black text-gradient">معارك الفرق</h1>
           <p className="text-xs text-white/45">من 1 ضد 1 حتى 5 ضد 5 · مجموع نقاط الفريق</p>
@@ -86,7 +86,7 @@ export function TeamScreen() {
         <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-violet-400" /></div>
       ) : team ? (
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-          <div className="card-glow relative overflow-hidden p-5">
+          <div className="q-card relative overflow-hidden p-5">
             <div className="relative z-10">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -102,7 +102,7 @@ export function TeamScreen() {
                 <b className="flex-1 tracking-[0.3em] text-amber-300">{team.invite_code}</b>
                 <button
                   type="button"
-                  className="btn-ghost p-1.5"
+                  className="q-btn q-btn-ghost p-1.5"
                   onClick={() => void navigator.clipboard.writeText(team.invite_code)}
                 >
                   <Copy className="h-4 w-4" />
@@ -111,7 +111,7 @@ export function TeamScreen() {
             </div>
           </div>
 
-          <div className="card p-4">
+          <div className="q-card p-4">
             <p className="mb-2 text-sm font-semibold text-white/80">الأعضاء</p>
             <ul className="space-y-2">
               {members.map((m) => (
@@ -124,7 +124,7 @@ export function TeamScreen() {
           </div>
 
           {role === 'owner' && (
-            <div className="card space-y-3 p-4">
+            <div className="q-card space-y-3 p-4">
               <p className="text-sm font-semibold">حجم المواجهة (1–5)</p>
               <div className="flex flex-wrap gap-2">
                 {SIZES.map((s) => (
@@ -143,7 +143,7 @@ export function TeamScreen() {
                         setBusy(false);
                       }
                     }}
-                    className={`rounded-xl px-3 py-1.5 text-sm font-bold ${
+                    className={`q-btn q-btn-secondary rounded-xl px-3 py-1.5 text-sm font-bold ${
                       size === s ? 'bg-violet-500 text-white' : 'bg-white/10 text-white/60'
                     }`}
                   >
@@ -154,7 +154,7 @@ export function TeamScreen() {
               <button
                 type="button"
                 disabled={busy || queueStatus === 'queued'}
-                className="btn-primary w-full gap-2"
+                className="q-btn q-btn-primary w-full gap-2"
                 onClick={async () => {
                   setBusy(true);
                   setErr(null);
@@ -176,7 +176,7 @@ export function TeamScreen() {
               {queueStatus === 'queued' && (
                 <button
                   type="button"
-                  className="btn-ghost w-full text-sm"
+                  className="q-btn q-btn-ghost w-full text-sm"
                   onClick={async () => {
                     await teamCancelQueue();
                     setQueueStatus('idle');
@@ -191,7 +191,7 @@ export function TeamScreen() {
 
           <button
             type="button"
-            className="btn-ghost w-full text-sm text-red-300/80"
+            className="q-btn q-btn-ghost w-full text-sm text-red-300/80"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
@@ -213,18 +213,18 @@ export function TeamScreen() {
       ) : (
         <div className="space-y-4">
 
-          <div className="card space-y-3 border border-amber-500/20 p-5">
+          <div className="q-card space-y-3 border border-amber-500/20 p-5">
             <p className="font-display text-lg font-bold text-amber-200">تجميع سريع (أفراد)</p>
             <p className="text-xs text-white/45">انضم لطابور حتى يكتمل عدد اللاعبين لنفس الحجم ثم يُشكَّل فريق تلقائياً</p>
             <div className="flex flex-wrap gap-2">
               {SIZES.map((s) => (
                 <button key={`p-${s}`} type="button" onClick={() => setSize(s)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold ${size === s ? 'bg-amber-500 text-black' : 'bg-white/10 text-white/50'}`}>
+                  className={`q-btn q-btn-secondary rounded-xl px-3 py-1.5 text-xs font-bold ${size === s ? 'bg-amber-500 text-black' : 'bg-white/10 text-white/50'}`}>
                   {s}v{s}
                 </button>
               ))}
             </div>
-            <button type="button" className="btn-secondary w-full" disabled={busy}
+            <button type="button" className="q-btn q-btn-secondary w-full" disabled={busy}
               onClick={async () => {
                 setBusy(true); setErr(null); setMsg(null);
                 try {
@@ -236,16 +236,16 @@ export function TeamScreen() {
               }}>انضم للتجميع</button>
           </div>
 
-          <div className="card space-y-3 p-5">
+          <div className="q-card space-y-3 p-5">
             <p className="font-display text-lg font-bold">أنشئ فريقك</p>
-            <input className="input-field" value={name} onChange={(e) => setName(e.target.value)} placeholder="اسم الفريق" />
+            <input className="q-field" value={name} onChange={(e) => setName(e.target.value)} placeholder="اسم الفريق" />
             <div className="flex flex-wrap gap-2">
               {SIZES.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setSize(s)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold ${
+                  className={`q-btn q-btn-secondary rounded-xl px-3 py-1.5 text-xs font-bold ${
                     size === s ? 'bg-sky-500 text-white' : 'bg-white/10 text-white/50'
                   }`}
                 >
@@ -255,7 +255,7 @@ export function TeamScreen() {
             </div>
             <button
               type="button"
-              className="btn-primary w-full"
+              className="q-btn q-btn-primary w-full"
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
@@ -273,17 +273,17 @@ export function TeamScreen() {
               إنشاء
             </button>
           </div>
-          <div className="card space-y-3 p-5">
+          <div className="q-card space-y-3 p-5">
             <p className="font-bold">انضم برمز</p>
             <input
-              className="input-field text-center tracking-[0.35em]"
+              className="q-field text-center tracking-[0.35em]"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="XXXXXX"
             />
             <button
               type="button"
-              className="btn-secondary w-full"
+              className="q-btn q-btn-secondary w-full"
               disabled={busy || code.length < 4}
               onClick={async () => {
                 setBusy(true);

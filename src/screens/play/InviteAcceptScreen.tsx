@@ -35,7 +35,7 @@ export function InviteAcceptScreen() {
   return (
     <ScreenShell>
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/home" className="btn-ghost p-2"><ArrowRight className="h-5 w-5" /></Link>
+        <Link to="/home" className="q-btn q-btn-ghost p-2"><ArrowRight className="h-5 w-5" /></Link>
         <h1 className="font-display text-xl font-bold">دعوة 1 ضد 1</h1>
       </header>
       {busy && (
@@ -45,9 +45,9 @@ export function InviteAcceptScreen() {
         </div>
       )}
       {err && (
-        <div className="card p-4 text-center">
+        <div className="q-card p-4 text-center">
           <p className="text-red-300">{err}</p>
-          <Link to="/play" className="btn-primary mt-4 inline-flex">اللعب من الرئيسية</Link>
+          <Link to="/play" className="q-btn q-btn-primary mt-4 inline-flex">اللعب من الرئيسية</Link>
         </div>
       )}
     </ScreenShell>

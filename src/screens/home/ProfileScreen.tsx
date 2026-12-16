@@ -166,15 +166,15 @@ export function ProfileScreen() {
   };
 
   return (
-    <div className="min-h-screen px-5 pb-10 pt-6">
+    <div className="q-shell min-h-screen px-5 pb-10 pt-6">
       <header className="mb-8 flex items-center gap-3">
-        <Link to="/home" className="btn-ghost -mr-2 p-2">
+        <Link to="/home" className="q-btn q-btn-ghost -mr-2 p-2">
           <ArrowRight className="h-5 w-5" />
         </Link>
         <h1 className="font-display text-2xl font-bold">لوحة حسابي</h1>
       </header>
 
-      <div className="card mb-5 flex flex-col items-center gap-4 p-6">
+      <div className="q-card mb-5 flex flex-col items-center gap-4 p-6">
         <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-zatona-500 bg-zatona-500/10 text-3xl font-bold text-zatona-400">
           {(user?.displayName ?? 'ز')[0]}
         </div>
@@ -184,15 +184,15 @@ export function ProfileScreen() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="input-field text-center"
+              className="q-field text-center"
               dir="rtl"
               maxLength={32}
             />
             <div className="flex gap-2">
-              <button onClick={save} disabled={saving} className="btn-primary flex-1 py-2.5 text-sm">
+              <button onClick={save} disabled={saving} className="q-btn q-btn-primary flex-1 py-2.5 text-sm">
                 {saving ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : 'حفظ'}
               </button>
-              <button onClick={() => setEditing(false)} className="btn-secondary flex-1 py-2.5 text-sm">
+              <button onClick={() => setEditing(false)} className="q-btn q-btn-secondary flex-1 py-2.5 text-sm">
                 إلغاء
               </button>
             </div>
@@ -203,7 +203,7 @@ export function ProfileScreen() {
               <h2 className="font-display text-xl font-bold">
                 {user?.displayName ?? 'لاعب قدها'}
               </h2>
-              <button onClick={() => setEditing(true)} className="btn-ghost p-1">
+              <button onClick={() => setEditing(true)} className="q-btn q-btn-ghost p-1">
                 <Pencil className="h-4 w-4 text-white/40" />
               </button>
             </div>
@@ -251,7 +251,7 @@ export function ProfileScreen() {
         </div>
       </div>
 
-      <section className="card mb-5 space-y-4 p-4">
+      <section className="q-card mb-5 space-y-4 p-4">
         <div className="flex items-center justify-between gap-3">
           <div><p className="eyebrow">بيانات الحساب</p><h2 className="mt-1 text-sm font-bold">الدخول والإمكانيات</h2></div>
           <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2.5 py-1 text-[10px] text-emerald-200">حساب محمي</span>
@@ -263,13 +263,13 @@ export function ProfileScreen() {
           <div className="rounded-xl bg-white/5 p-3"><span className="block text-white/35">تجربة المضيف</span><strong className="mt-1 block text-white/80">{hostStatus?.trialAvailable ? 'متاحة · 30 دقيقة' : 'استُخدمت'}</strong></div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {isFeatureEnabled('hostShow') && <Link to="/host" className="btn-secondary flex-1 gap-2 text-xs"><Crown className="h-4 w-4" />لوحة المضيف</Link>}
-          <Link to="/subscription" className="btn-secondary flex-1 gap-2 text-xs"><Crown className="h-4 w-4" />الترقية</Link>
-          <Link to="/shop" className="btn-secondary flex-1 gap-2 text-xs"><WalletCards className="h-4 w-4" />شراء كوين</Link>
+          {isFeatureEnabled('hostShow') && <Link to="/host" className="q-btn q-btn-secondary flex-1 gap-2 text-xs"><Crown className="h-4 w-4" />لوحة المضيف</Link>}
+          <Link to="/subscription" className="q-btn q-btn-secondary flex-1 gap-2 text-xs"><Crown className="h-4 w-4" />الترقية</Link>
+          <Link to="/shop" className="q-btn q-btn-secondary flex-1 gap-2 text-xs"><WalletCards className="h-4 w-4" />شراء كوين</Link>
         </div>
       </section>
 
-      <section className="card mb-5 p-4">
+      <section className="q-card mb-5 p-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-fuchsia-400/15 text-fuchsia-200"><Link2 className="h-5 w-5" /></div>
           <div className="min-w-0 flex-1"><p className="eyebrow">Social connection</p><h2 className="font-bold">ربط TikTok</h2><p className="mt-1 text-xs text-white/45">ربط رسمي عبر Login Kit. نستخدم بيانات الحساب اللازمة فقط، ولا نتحكم في TikTok LIVE من دون صلاحية رسمية.</p></div>
@@ -277,13 +277,13 @@ export function ProfileScreen() {
         </div>
         {tiktok.connection && <p className="mt-3 rounded-xl bg-white/5 px-3 py-2 text-xs text-white/65">{tiktok.connection.display_name ?? 'حساب TikTok'} · جاهز للغرف المرتبطة</p>}
         {accountMessage && <p role="status" className="mt-3 text-xs text-amber-100/80">{accountMessage}</p>}
-        <button type="button" onClick={() => void (tiktok.connected ? unlinkTikTok() : connectTikTok())} disabled={tiktokBusy} className={cn('mt-3 w-full gap-2 text-xs', tiktok.connected ? 'btn-secondary' : 'btn-primary')}>
+        <button type="button" onClick={() => void (tiktok.connected ? unlinkTikTok() : connectTikTok())} disabled={tiktokBusy} className={cn('mt-3 w-full gap-2 text-xs', tiktok.connected ? 'q-btn q-btn-secondary' : 'q-btn q-btn-primary')}>
           {tiktokBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : tiktok.connected ? <Unlink className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
           {tiktokBusy ? 'جارٍ التنفيذ...' : tiktok.connected ? 'فصل TikTok' : 'ربط TikTok'}
         </button>
       </section>
 
-      <div className="card mb-5 p-4">
+      <div className="q-card mb-5 p-4">
         <div className="mb-3 flex items-center gap-2 text-sm font-medium">
           <History className="h-4 w-4 text-zatona-400" />
           آخر المباريات
@@ -319,22 +319,22 @@ export function ProfileScreen() {
         )}
       </div>
 
-      <section className="card mb-5 p-4">
+      <section className="q-card mb-5 p-4">
         <div className="mb-3 flex items-center gap-2 text-sm font-medium"><WalletCards className="h-4 w-4 text-amber-300" />سجل الكوين</div>
         {ledger.length === 0 ? <p className="py-3 text-center text-xs text-white/35">لا توجد عمليات بعد</p> : <div className="space-y-2">{ledger.map((entry) => <div key={entry.id} className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2 text-xs"><span className={cn('font-bold', entry.amount >= 0 ? 'text-emerald-200' : 'text-red-200')}>{entry.amount >= 0 ? '+' : ''}{entry.amount}</span><span className="flex-1 truncate text-white/60">{ledgerLabel(entry.type)}</span><span className="text-white/30">{new Date(entry.createdAt).toLocaleDateString('ar')}</span></div>)}</div>}
       </section>
 
-      {opponents.length > 0 && <div className="card mb-5 p-4"><div className="mb-3 flex items-center gap-2 text-sm font-medium"><Swords className="h-4 w-4 text-gold-400" />آخر المنافسين</div><div className="space-y-2">{opponents.map((opponent) => <div key={opponent.userId} className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-violet-400/15 font-bold text-violet-200">{opponent.displayName[0]}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{opponent.displayName}</p><p className="truncate text-[11px] text-white/35">@{opponent.username}</p></div><button type="button" onClick={() => void rematch(opponent)} disabled={rematching === opponent.userId || safetyBusy === opponent.userId} className="btn-secondary px-3 py-2 text-xs">{rematching === opponent.userId ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'إعادة'}</button><button type="button" aria-label={`الإبلاغ عن ${opponent.displayName}`} onClick={() => void reportOpponent(opponent)} disabled={safetyBusy === opponent.userId} className="btn-ghost px-2 py-2 text-xs text-amber-300"><Flag className="h-4 w-4" /><span className="sr-only">إبلاغ</span></button><button type="button" aria-label={`حظر ${opponent.displayName}`} onClick={() => void blockOpponent(opponent)} disabled={safetyBusy === opponent.userId} className="btn-ghost px-2 py-2 text-xs text-red-300"><Ban className="h-4 w-4" /><span className="sr-only">حظر</span></button></div>)}</div>{safetyMessage && <p role="status" className="mt-3 text-xs text-white/65">{safetyMessage}</p>}<p className="mt-2 text-[10px] leading-5 text-white/35">الإبلاغ يرسل الحالة للمراجعة. الحظر يمنع المسارات المدعومة على الخادم، وتُحاول الخدمة إزالة المستخدم المحظور من غرف الصوت المشتركة؛ يعتمد نجاح الإزالة الفورية على إعداد LiveKit وتحقق الخادم.</p></div>}
+      {opponents.length > 0 && <div className="q-card mb-5 p-4"><div className="mb-3 flex items-center gap-2 text-sm font-medium"><Swords className="h-4 w-4 text-gold-400" />آخر المنافسين</div><div className="space-y-2">{opponents.map((opponent) => <div key={opponent.userId} className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-violet-400/15 font-bold text-violet-200">{opponent.displayName[0]}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{opponent.displayName}</p><p className="truncate text-[11px] text-white/35">@{opponent.username}</p></div><button type="button" onClick={() => void rematch(opponent)} disabled={rematching === opponent.userId || safetyBusy === opponent.userId} className="q-btn q-btn-secondary px-3 py-2 text-xs">{rematching === opponent.userId ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'إعادة'}</button><button type="button" aria-label={`الإبلاغ عن ${opponent.displayName}`} onClick={() => void reportOpponent(opponent)} disabled={safetyBusy === opponent.userId} className="q-btn q-btn-ghost px-2 py-2 text-xs text-amber-300"><Flag className="h-4 w-4" /><span className="sr-only">إبلاغ</span></button><button type="button" aria-label={`حظر ${opponent.displayName}`} onClick={() => void blockOpponent(opponent)} disabled={safetyBusy === opponent.userId} className="q-btn q-btn-ghost px-2 py-2 text-xs text-red-300"><Ban className="h-4 w-4" /><span className="sr-only">حظر</span></button></div>)}</div>{safetyMessage && <p role="status" className="mt-3 text-xs text-white/65">{safetyMessage}</p>}<p className="mt-2 text-[10px] leading-5 text-white/35">الإبلاغ يرسل الحالة للمراجعة. الحظر يمنع المسارات المدعومة على الخادم، وتُحاول الخدمة إزالة المستخدم المحظور من غرف الصوت المشتركة؛ يعتمد نجاح الإزالة الفورية على إعداد LiveKit وتحقق الخادم.</p></div>}
 
       <ThemePicker mode={themeMode} onChange={setThemeMode} />
 
-      <section className="card mb-5 border-red-500/20 p-4">
+      <section className="q-card mb-5 border-red-500/20 p-4">
         <div className="flex items-start gap-3">
           <Trash2 className="mt-0.5 h-5 w-5 shrink-0 text-red-300" />
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-bold text-red-100">حذف الحساب</h2>
             <p className="mt-1 text-xs leading-5 text-white/45">نحذف بياناتك الشخصية ونسجل النتائج السابقة كمستخدم محذوف عند الحاجة للحفاظ على نزاهة السجلات.</p>
-            <button type="button" onClick={() => void removeAccount()} disabled={deleteBusy} className="btn-secondary mt-3 w-full gap-2 border-red-500/30 text-xs text-red-200">
+            <button type="button" onClick={() => void removeAccount()} disabled={deleteBusy} className="q-btn q-btn-secondary mt-3 w-full gap-2 border-red-500/30 text-xs text-red-200">
               {deleteBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
               {deleteBusy ? 'جارٍ حذف الحساب...' : 'حذف حسابي نهائيًا'}
             </button>
@@ -345,7 +345,7 @@ export function ProfileScreen() {
       <BottomAdBanner />
       <button
         onClick={() => signOut()}
-        className="btn-secondary w-full gap-2 border-red-500/30 text-red-400"
+        className="q-btn q-btn-secondary w-full gap-2 border-red-500/30 text-red-400"
       >
         <LogOut className="h-5 w-5" />
         تسجيل الخروج
@@ -360,10 +360,10 @@ function ThemePicker({ mode, onChange }: { mode: ThemeMode; onChange: (mode: The
     { value: 'dark', label: 'Qaddaha Night', icon: Moon },
     { value: 'light', label: 'Qaddaha Day', icon: Sun },
   ];
-  return <section className="card mb-5 p-4" aria-labelledby="theme-heading">
+  return <section className="q-card mb-5 p-4" aria-labelledby="theme-heading">
     <div className="mb-3"><h2 id="theme-heading" className="text-sm font-bold">مظهر التطبيق</h2><p className="mt-1 text-xs text-white/45">اختر المظهر الأكثر راحة لك أثناء اللعب</p></div>
     <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="مظهر التطبيق">
-      {options.map(({ value, label, icon: Icon }) => <button key={value} type="button" role="radio" aria-checked={mode === value} onClick={() => onChange(value)} className={cn('flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[10px] font-bold transition', mode === value ? 'border-violet-400/60 bg-violet-500/15 text-violet-200' : 'border-white/10 bg-white/5 text-white/50 hover:bg-white/10')}><Icon className="h-4 w-4" aria-hidden="true" /><span>{label}</span></button>)}
+      {options.map(({ value, label, icon: Icon }) => <button key={value} type="button" role="radio" aria-checked={mode === value} onClick={() => onChange(value)} className={cn('q-btn', 'flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[10px] font-bold transition', mode === value ? 'border-violet-400/60 bg-violet-500/15 text-violet-200' : 'border-white/10 bg-white/5 text-white/50 hover:bg-white/10')}><Icon className="h-4 w-4" aria-hidden="true" /><span>{label}</span></button>)}
     </div>
   </section>;
 }

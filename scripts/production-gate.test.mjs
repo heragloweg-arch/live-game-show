@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const node = process.execPath;
 const run = (script, env) => spawnSync(node, [script], {
@@ -246,4 +246,24 @@ test('Qaddaha visual layer is additive and demo screens stay out of production r
   assert.match(screens, /q-btn/);
   assert.match(screens, /q-field/);
   assert.doesNotMatch(screens, /qaddaha-ui\/src\/screens|HomeScreen\.demo|LeaderboardScreen\.demo/);
+});
+
+test('Qaddaha visual system covers every production screen and interactive component', () => {
+  const walk = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = `${directory}/${entry.name}`;
+    return entry.isDirectory() ? walk(path) : path.endsWith('.tsx') ? [path] : [];
+  });
+  const screens = walk('src/screens');
+  const components = walk('src/components');
+  const all = [...screens, ...components].map((path) => [path, readFileSync(path, 'utf8')]);
+  const legacy = /(?<!q-)(?<!q-)\b(?:btn-primary|btn-secondary|btn-ghost|btn-gold|input-field|card-glow|glass)\b/;
+  for (const [path, source] of all) {
+    assert.doesNotMatch(source, legacy, `${path} still uses a legacy visual token`);
+  }
+  for (const [path, source] of all.filter(([path]) => path.startsWith('src/screens/'))) {
+    assert.match(source, /q-shell|ScreenShell/, `${path} must use the shared shell`);
+  }
+  for (const [path, source] of all) {
+    if (/<button\b/.test(source)) assert.match(source, /\bq-btn\b/, `${path} has a button without q-btn`);
+  }
 });

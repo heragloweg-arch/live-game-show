@@ -60,9 +60,9 @@ export function SubscriptionScreen() {
   };
 
   return (
-    <div className="min-h-screen px-5 pb-12 pt-6">
+    <div className="q-shell min-h-screen px-5 pb-12 pt-6">
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/home" className="btn-ghost -mr-2 p-2">
+        <Link to="/home" className="q-btn q-btn-ghost -mr-2 p-2">
           <ArrowRight className="h-5 w-5" />
         </Link>
         <div>
@@ -72,7 +72,7 @@ export function SubscriptionScreen() {
       </header>
 
       {status && (
-        <div className="card mb-5 flex items-center gap-3 p-4">
+        <div className="q-card mb-5 flex items-center gap-3 p-4">
           <Crown className="h-6 w-6 text-gold-400" />
           <div>
             <p className="font-semibold">خطتك: {status.plan}</p>
@@ -93,8 +93,8 @@ export function SubscriptionScreen() {
       )}
 
       <section className="mb-5 grid gap-3 sm:grid-cols-2" aria-label="مقارنة الخطط">
-        <div className="card p-4"><p className="eyebrow">مجاني</p><h2 className="mt-1 font-display text-lg font-black">ابدأ بلا التزام</h2><p className="mt-2 text-xs leading-5 text-white/45">كل التحديات الأساسية، متجر التجميل، والبطولات المتاحة. قد تظهر إعلانات خارج الجولة.</p></div>
-        <div className="card-glow p-4"><p className="eyebrow text-gold-300">قدها+</p><h2 className="mt-1 font-display text-lg font-black text-gold-100">لعب أهدأ وقيمة يومية</h2><p className="mt-2 text-xs leading-5 text-white/55">إزالة الإعلانات، عملات يومية، وشارة تجميلية — بدون نقاط أو إجابات مدفوعة.</p></div>
+        <div className="q-card p-4"><p className="eyebrow">مجاني</p><h2 className="mt-1 font-display text-lg font-black">ابدأ بلا التزام</h2><p className="mt-2 text-xs leading-5 text-white/45">كل التحديات الأساسية، متجر التجميل، والبطولات المتاحة. قد تظهر إعلانات خارج الجولة.</p></div>
+        <div className="q-card p-4"><p className="eyebrow text-gold-300">قدها+</p><h2 className="mt-1 font-display text-lg font-black text-gold-100">لعب أهدأ وقيمة يومية</h2><p className="mt-2 text-xs leading-5 text-white/55">إزالة الإعلانات، عملات يومية، وشارة تجميلية — بدون نقاط أو إجابات مدفوعة.</p></div>
       </section>
 
       {loading ? (
@@ -110,7 +110,7 @@ export function SubscriptionScreen() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.06 }}
               className={cn(
-                'card p-5',
+                'q-card p-5',
                 item.plan === 'host_pro' && 'border-gold-500/30'
               )}
             >
@@ -147,7 +147,7 @@ export function SubscriptionScreen() {
                 <button
                   onClick={() => buy(item.plan)}
                   disabled={!!busy || status?.plan === item.plan}
-                  className="btn-primary px-5 py-2.5 text-sm"
+                  className="q-btn q-btn-primary px-5 py-2.5 text-sm"
                 >
                   {busy === item.plan ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -179,7 +179,7 @@ export function SubscriptionScreen() {
             setBusy(null);
           }
         }}
-        className="btn-secondary mt-4 w-full text-sm"
+        className="q-btn q-btn-secondary mt-4 w-full text-sm"
       >
         استعادة المشتريات من Google Play
       </button>

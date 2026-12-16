@@ -4,9 +4,9 @@ import { BRAND } from '../../config/brand';
 
 export function PrivacyScreen() {
   return (
-    <main className="min-h-screen bg-surface-900 px-4 py-6 text-white" dir="rtl">
+    <main className="q-shell min-h-screen bg-surface-900 px-4 py-6 text-white" dir="rtl">
       <div className="mx-auto max-w-2xl">
-        <Link to="/auth" className="btn-ghost mb-5 inline-flex gap-2"><ArrowRight className="h-4 w-4" /> العودة</Link>
+        <Link to="/auth" className="q-btn q-btn-ghost mb-5 inline-flex gap-2"><ArrowRight className="h-4 w-4" /> العودة</Link>
         <h1 className="font-display text-2xl font-black">سياسة الخصوصية</h1>
         <p className="mt-2 text-sm text-white/55">آخر تحديث: 22 نوفمبر 2026</p>
         <div className="mt-6 space-y-6 text-sm leading-7 text-white/75">

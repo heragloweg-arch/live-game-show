@@ -86,7 +86,7 @@ export function HostShowDirector({ stage, onStageChange, participantCount, isLiv
   };
 
   return (
-    <div className="card relative overflow-hidden p-4">
+    <div className="q-card relative overflow-hidden p-4">
       <div
         className={cn(
           'pointer-events-none absolute inset-0 bg-gradient-to-b',
@@ -112,7 +112,7 @@ export function HostShowDirector({ stage, onStageChange, participantCount, isLiv
             key={s.id}
             type="button"
             onClick={() => onStageChange(s.id)}
-            className={cn(
+            className={cn('q-btn',
               'shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold transition',
               s.id === stage
                 ? 'bg-zatona-500 text-surface-950'
@@ -158,7 +158,7 @@ export function HostShowDirector({ stage, onStageChange, participantCount, isLiv
             type="button"
             onClick={prev}
             disabled={idx === 0}
-            className="btn-secondary flex flex-1 items-center justify-center gap-1 py-2.5 text-sm disabled:opacity-30"
+            className="q-btn q-btn-secondary flex flex-1 items-center justify-center gap-1 py-2.5 text-sm disabled:opacity-30"
           >
             <ChevronRight className="h-4 w-4" />
             السابق
@@ -167,7 +167,7 @@ export function HostShowDirector({ stage, onStageChange, participantCount, isLiv
             type="button"
             onClick={next}
             disabled={idx === SHOW_STAGES.length - 1}
-            className="btn-primary flex flex-1 items-center justify-center gap-1 py-2.5 text-sm disabled:opacity-30"
+            className="q-btn q-btn-primary flex flex-1 items-center justify-center gap-1 py-2.5 text-sm disabled:opacity-30"
           >
             التالي
             <ChevronLeft className="h-4 w-4" />

@@ -22,7 +22,7 @@ export function TournamentListScreen() {
   return (
     <ScreenShell>
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/home" className="btn-ghost -mr-2 p-2">
+        <Link to="/home" className="q-btn q-btn-ghost -mr-2 p-2">
           <ArrowRight className="h-5 w-5" />
         </Link>
         <div>
@@ -52,7 +52,7 @@ export function TournamentListScreen() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
             onClick={() => navigate(`/tournament/${t.id}`)}
-            className="card w-full p-5 text-right transition active:scale-[0.99]"
+            className="q-card w-full p-5 text-right transition active:scale-[0.99]"
           >
             <div className="mb-2 flex items-center gap-2">
               <Trophy className="h-5 w-5 text-gold-400" />

@@ -125,13 +125,13 @@ export function RoomScreen() {
       <div className="q-shell room-entry relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-5" dir="rtl">
         <div className="pointer-events-none absolute inset-0 bg-radial-glow opacity-60" />
         <header className="room-entry-header absolute inset-x-5 top-5 z-10 flex items-center justify-between">
-          <button type="button" onClick={handleBack} className="q-btn btn-ghost room-back-button" aria-label="العودة للصفحة السابقة"><ArrowRight className="h-5 w-5" /></button>
+          <button type="button" onClick={handleBack} className="q-btn q-btn-ghost room-back-button" aria-label="العودة للصفحة السابقة"><ArrowRight className="h-5 w-5" /></button>
           <div className="room-brand"><img src="/images/logo-qaddaha.png" alt="قدها" /><span>غرف قدها</span></div>
         </header>
         <motion.div
           initial={{ scale: 0.92, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="q-card room-entry-card card relative z-10 w-full max-w-sm p-6 text-center"
+          className="q-card room-entry-card q-card relative z-10 w-full max-w-sm p-6 text-center"
         >
           <div className="room-entry-logo mx-auto mb-4"><img src="/images/logo-qaddaha.png" alt="قدها" /></div>
           <div className="mb-2 flex items-center justify-center gap-2 text-xs font-bold tracking-wide text-zatona-300"><Sparkles className="h-3.5 w-3.5" /> ساحة اللعب الجماعي</div>
@@ -150,7 +150,7 @@ export function RoomScreen() {
             onKeyDown={(e) => e.key === 'Enter' && handleJoinByCode()}
             maxLength={8}
             placeholder="أدخل كود الغرفة"
-            className="q-field input-field mb-4 text-center font-display text-2xl font-black tracking-[0.3em]"
+            className="q-field mb-4 text-center font-display text-2xl font-black tracking-[0.3em]"
             dir="ltr"
           />
 
@@ -161,14 +161,14 @@ export function RoomScreen() {
           <button
             onClick={() => void handleJoinByCode()}
             disabled={!codeInput.trim()}
-            className="q-btn btn-primary w-full gap-2 py-3.5"
+            className="q-btn q-btn-primary w-full gap-2 py-3.5"
           >
             <LogIn className="h-5 w-5" />
             انضم الآن
           </button>
           <div className="room-entry-divider"><span>أو</span></div>
-          <button type="button" onClick={() => navigate('/host')} className="room-create-button btn-secondary w-full gap-2 py-3.5"><Sparkles className="h-4 w-4" /> إنشاء غرفة جديدة</button>
-          <button type="button" onClick={handleBack} className="q-btn btn-ghost mt-3 w-full text-sm text-white/40">العودة للصفحة السابقة</button>
+          <button type="button" onClick={() => navigate('/host')} className="room-create-button q-btn q-btn-secondary w-full gap-2 py-3.5"><Sparkles className="h-4 w-4" /> إنشاء غرفة جديدة</button>
+          <button type="button" onClick={handleBack} className="q-btn q-btn-ghost mt-3 w-full text-sm text-white/40">العودة للصفحة السابقة</button>
         </motion.div>
       </div>
     );
@@ -176,7 +176,7 @@ export function RoomScreen() {
 
   if (phase === 'connecting') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4">
+      <div className="q-shell flex min-h-screen flex-col items-center justify-center gap-4">
         <Loader2 className="h-10 w-10 animate-spin text-zatona-400" />
         <p className="text-white/50">جاري الانضمام والاتصال بالصوت...</p>
       </div>
@@ -193,7 +193,7 @@ export function RoomScreen() {
         <button
           type="button"
           onClick={handleBack}
-          className="q-btn btn-ghost p-2"
+          className="q-btn q-btn-ghost p-2"
           aria-label="العودة للصفحة السابقة"
         >
           <ArrowRight className="h-5 w-5" />
@@ -259,7 +259,7 @@ export function RoomScreen() {
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: i * 0.05 }}
                   className={cn(
-                    'q-card card relative flex flex-col items-center gap-2 p-4 transition-all duration-300',
+                    'q-card relative flex flex-col items-center gap-2 p-4 transition-all duration-300',
                     speaking && 'border-zatona-500/60 shadow-glow scale-[1.02]'
                   )}
                 >
@@ -306,7 +306,7 @@ export function RoomScreen() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="q-card card mt-6 flex items-center gap-3 p-5"
+          className="q-card mt-6 flex items-center gap-3 p-5"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zatona-500/15">
             <Sparkles className="h-5 w-5 text-zatona-400" />

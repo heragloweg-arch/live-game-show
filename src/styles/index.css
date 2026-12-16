@@ -357,3 +357,29 @@ img, video, canvas { max-inline-size: 100%; block-size: auto; }
   .q-shell::after, .q-enter { animation: none; }
   .q-btn, .q-field { transition: none; }
 }
+
+/* Complete q variants: legacy button names are no longer required by JSX. */
+.q-btn-primary, .q-btn-secondary, .q-btn-ghost, .q-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: .65rem 1rem;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+.q-btn-primary { border: 1px solid rgba(161,255,198,.18); color: #071512; background: linear-gradient(135deg,#4ade80,#22c55e); box-shadow: 0 8px 24px rgba(34,197,94,.2); }
+.q-btn-primary:hover:not(:disabled) { background: linear-gradient(135deg,#86efac,#4ade80); }
+.q-btn-secondary { border: 1px solid rgba(255,255,255,.14); color: #f3f4f6; background: rgba(255,255,255,.06); }
+.q-btn-secondary:hover:not(:disabled), .q-btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,.11); }
+.q-btn-ghost { border: 1px solid transparent; color: #d1d5db; background: transparent; }
+.q-btn-gold { border: 1px solid rgba(250,204,21,.22); color: #1c1605; background: linear-gradient(135deg,#fde68a,#f59e0b); }
+.q-btn-primary:disabled, .q-btn-secondary:disabled, .q-btn-ghost:disabled, .q-btn-gold:disabled { cursor: not-allowed; opacity: .55; }
+.q-field { display: block; width: 100%; min-width: 0; padding: .7rem .9rem; color: #f9fafb; background: rgba(255,255,255,.055); font: inherit; }
+.q-field::placeholder { color: rgba(255,255,255,.42); }
+@media (prefers-reduced-motion: reduce) {
+  .q-btn-primary, .q-btn-secondary, .q-btn-ghost, .q-btn-gold { transition: none; }
+}

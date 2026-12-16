@@ -69,7 +69,7 @@ export function CreatorAdminScreen() {
   return (
     <ScreenShell>
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/creator" className="btn-ghost -mr-2 p-2"><ArrowRight className="h-5 w-5" /></Link>
+        <Link to="/creator" className="q-btn q-btn-ghost -mr-2 p-2"><ArrowRight className="h-5 w-5" /></Link>
         <div>
           <h1 className="font-display text-xl font-black">مراجعة المبدعين</h1>
           <p className="text-xs text-white/45">أدمن فقط · اعتماد الأسئلة للبنك</p>
@@ -82,12 +82,12 @@ export function CreatorAdminScreen() {
         <div className="space-y-3">
           {items.length === 0 && <p className="text-center text-sm text-white/40">لا طلبات معلّقة</p>}
           {items.map((it) => (
-            <div key={it.id} className="card space-y-2 p-4">
+            <div key={it.id} className="q-card space-y-2 p-4">
               <p className="text-sm text-white/90">{it.prompt}</p>
               <p className="text-[11px] text-white/40">إجابات: {(it.accepted_answers || []).join(' · ')}</p>
               <button
                 type="button"
-                className="btn-primary w-full gap-2 text-sm"
+                className="q-btn q-btn-primary w-full gap-2 text-sm"
                 disabled={busyId === it.id}
                 onClick={() => void approve(it.id)}
               >

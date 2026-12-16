@@ -39,7 +39,7 @@ export function SplashScreen() {
   }, [sessionLoading, isAuthenticated, navigate]);
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-surface-950">
+    <div className="q-shell relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-surface-950">
       <motion.div
         className="pointer-events-none absolute -left-20 top-10 h-72 w-72 rounded-full bg-violet-600/25 blur-3xl"
         animate={{ opacity: [0.4, 0.7, 0.4], scale: [1, 1.08, 1] }}

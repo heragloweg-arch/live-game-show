@@ -90,7 +90,7 @@ export function TournamentDetailScreen() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="q-shell flex min-h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-gold-400" />
       </div>
     );
@@ -104,7 +104,7 @@ export function TournamentDetailScreen() {
   return (
     <ScreenShell>
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/tournament" className="btn-ghost -mr-2 p-2">
+        <Link to="/tournament" className="q-btn q-btn-ghost -mr-2 p-2">
           <ArrowRight className="h-5 w-5" />
         </Link>
         <h1 className="font-display text-xl font-bold">{t?.title ?? 'دوري'}</h1>
@@ -116,7 +116,7 @@ export function TournamentDetailScreen() {
         </div>
       )}
 
-      <div className="card mb-5 p-5">
+      <div className="q-card mb-5 p-5">
         <div className="mb-3 flex items-center gap-2">
           <Trophy className="h-6 w-6 text-gold-400" />
           <span className="text-sm text-white/50">{t?.status}</span>
@@ -141,17 +141,17 @@ export function TournamentDetailScreen() {
           {teamLeague ? (
             <div className="space-y-2">
               {!myTeam ? <p className="text-center text-xs text-white/50">أنشئ فريقاً أو انضم لفريق من صفحة الفرق أولاً.</p> : (
-                <button onClick={async () => { setBusy(true); setError(null); try { await joinTeamTournament(tournamentId!, myTeam.id); await load(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy || t?.status !== 'registration'} className="btn-primary w-full py-3">تسجيل فريقي ({myTeam.name}) — حتى 5 لاعبين</button>
+                <button onClick={async () => { setBusy(true); setError(null); try { await joinTeamTournament(tournamentId!, myTeam.id); await load(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy || t?.status !== 'registration'} className="q-btn q-btn-primary w-full py-3">تسجيل فريقي ({myTeam.name}) — حتى 5 لاعبين</button>
               )}
-              {teamStandings.length >= 2 && <button onClick={async () => { setBusy(true); setError(null); try { await generateTeamSchedule(tournamentId!); await load(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy} className="btn-secondary w-full py-2.5">إنشاء جدول الدوري</button>}
+              {teamStandings.length >= 2 && <button onClick={async () => { setBusy(true); setError(null); try { await generateTeamSchedule(tournamentId!); await load(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy} className="q-btn q-btn-secondary w-full py-2.5">إنشاء جدول الدوري</button>}
             </div>
           ) : !entry ? (
-            <button onClick={join} disabled={busy} className="btn-primary w-full gap-2 py-3.5">
+            <button onClick={join} disabled={busy} className="q-btn q-btn-primary w-full gap-2 py-3.5">
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <UserPlus className="h-5 w-5" />}
               انضم للدوري
             </button>
           ) : t?.status === 'registration' ? (
-            <button onClick={leave} disabled={busy} className="btn-secondary w-full gap-2 py-3.5">
+            <button onClick={leave} disabled={busy} className="q-btn q-btn-secondary w-full gap-2 py-3.5">
               <LogOut className="h-5 w-5" />
               انسحاب (قبل البدء)
             </button>
@@ -161,7 +161,7 @@ export function TournamentDetailScreen() {
         </div>
       </div>
 
-      
+
       <h2 className="mb-3 mt-6 font-display text-lg font-bold">{teamLeague ? 'جدول مباريات الدوري' : 'شبكة المواجهات'}</h2>
       <div className="mb-6 space-y-2">
         {(data?.matches ?? []).length === 0 && (
@@ -170,16 +170,16 @@ export function TournamentDetailScreen() {
           </p>
         )}
         {(data?.matches ?? []).map((m: any) => (
-          <div key={m.id} className="card flex items-center gap-2 px-3 py-2.5 text-xs">
+          <div key={m.id} className="q-card flex items-center gap-2 px-3 py-2.5 text-xs">
             <span className="rounded bg-white/10 px-1.5 py-0.5 text-white/50">R{m.round_number}</span>
             <span className="flex-1 text-white/80">
               {teamLeague ? `${m.team_a_id?.slice?.(0, 8) ?? 'فريق'} vs ${m.team_b_id?.slice?.(0, 8) ?? 'فريق'}` : `${m.player_a?.slice?.(0, 8) || m.player_a || 'BYE'} vs ${m.player_b?.slice?.(0, 8) || m.player_b || 'BYE'}`}
             </span>
             {teamLeague && m.status !== 'completed' && !m.match_id && (
-              <button type="button" className="btn-primary px-2 py-1 text-[11px]" disabled={busy} onClick={async () => { setBusy(true); setError(null); try { const result = await startTeamTournamentMatch(m.id); window.location.href = `/match/${result.matchId}`; } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }}>ابدأ المباراة</button>
+              <button type="button" className="q-btn q-btn-primary px-2 py-1 text-[11px]" disabled={busy} onClick={async () => { setBusy(true); setError(null); try { const result = await startTeamTournamentMatch(m.id); window.location.href = `/match/${result.matchId}`; } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }}>ابدأ المباراة</button>
             )}
             {entry && currentUser && (m.player_a === currentUser.id || m.player_b === currentUser.id) && m.status !== 'completed' && (
-              <button type="button" className="btn-primary px-2 py-1 text-[11px]" disabled={busy} onClick={async () => {
+              <button type="button" className="q-btn q-btn-primary px-2 py-1 text-[11px]" disabled={busy} onClick={async () => {
                 setBusy(true); setError(null);
                 try { const result = await startBracketMatch(m.id); window.location.href = `/match/${result.matchId}`; }
                 catch (e) { setError(e instanceof Error ? e.message : String(e)); }
@@ -207,18 +207,18 @@ export function TournamentDetailScreen() {
                 setBusy(false);
               }
             }}
-            className="btn-secondary w-full py-2.5 text-sm"
+            className="q-btn q-btn-secondary w-full py-2.5 text-sm"
           >
             توليد الشبكة الآن
           </button>
         )}
       </div>
 
-      
+
       {(t?.status === 'completed' || t?.status === 'active') && (
-        <div className="card mb-5 space-y-2 p-4">
+        <div className="q-card mb-5 space-y-2 p-4">
           <p className="text-sm font-semibold text-amber-300">إدارة ما بعد النهائي</p>
-          <button type="button" disabled={busy} className="btn-secondary w-full py-2.5 text-sm"
+          <button type="button" disabled={busy} className="q-btn q-btn-secondary w-full py-2.5 text-sm"
             onClick={async () => {
               if (!tournamentId) return;
               setBusy(true); setError(null);
@@ -226,7 +226,7 @@ export function TournamentDetailScreen() {
               catch (e) { setError(e instanceof Error ? e.message : String(e)); }
               finally { setBusy(false); }
             }}>تتويج البطل (Finalize)</button>
-          <button type="button" disabled={busy} className="btn-primary w-full py-2.5 text-sm"
+          <button type="button" disabled={busy} className="q-btn q-btn-primary w-full py-2.5 text-sm"
             onClick={async () => {
               if (!tournamentId) return;
               setBusy(true); setError(null);
@@ -234,7 +234,7 @@ export function TournamentDetailScreen() {
               catch (e) { setError(e instanceof Error ? e.message : String(e)); }
               finally { setBusy(false); }
             }}>توزيع الجوائز على المحافظ</button>
-          <button type="button" disabled={busy} className="btn-secondary w-full py-2.5 text-sm"
+          <button type="button" disabled={busy} className="q-btn q-btn-secondary w-full py-2.5 text-sm"
             onClick={async () => {
               if (!tournamentId) return;
               setBusy(true); setError(null);
@@ -254,7 +254,7 @@ export function TournamentDetailScreen() {
       <h2 className="mb-3 font-display text-lg font-bold">الترتيب {teamLeague ? '— نقاط الفرق' : ''}</h2>
       <div className="space-y-2">
         {(teamLeague ? teamStandings : standings).map((e: any, i: number) => (
-          <div key={e.id} className="card flex items-center gap-3 px-4 py-3">
+          <div key={e.id} className="q-card flex items-center gap-3 px-4 py-3">
             <span
               className={cn(
                 'flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold',

@@ -55,7 +55,7 @@ export function InviteCreateScreen() {
   return (
     <ScreenShell>
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/play" className="btn-ghost -mr-2 p-2"><ArrowRight className="h-5 w-5" /></Link>
+        <Link to="/play" className="q-btn q-btn-ghost -mr-2 p-2"><ArrowRight className="h-5 w-5" /></Link>
         <div>
           <h1 className="font-display text-2xl font-black text-gradient">ادعُ صديقاً</h1>
           <p className="text-xs text-white/45">دعوة 1 ضد 1 · رابط صالح لمدة محدودة</p>
@@ -65,7 +65,7 @@ export function InviteCreateScreen() {
       {err && <p className="mb-3 text-sm text-red-300">{err}</p>}
 
       {!token ? (
-        <div className="card space-y-4 p-5">
+        <div className="q-card space-y-4 p-5">
           <p className="text-sm text-white/60">اختر الصعوبة ثم أنشئ رابط الدعوة</p>
           <div className="flex gap-2">
             {(['easy', 'normal', 'hard'] as Difficulty[]).map((d) => (
@@ -73,7 +73,7 @@ export function InviteCreateScreen() {
                 key={d}
                 type="button"
                 onClick={() => setDiff(d)}
-                className={`flex-1 rounded-xl py-2 text-sm font-bold ${
+                className={`q-btn q-btn-secondary flex-1 rounded-xl py-2 text-sm font-bold ${
                   diff === d ? 'bg-violet-500 text-white' : 'bg-white/10 text-white/60'
                 }`}
               >
@@ -81,20 +81,20 @@ export function InviteCreateScreen() {
               </button>
             ))}
           </div>
-          <button type="button" className="btn-primary w-full" disabled={busy} onClick={() => void create()}>
+          <button type="button" className="q-btn q-btn-primary w-full" disabled={busy} onClick={() => void create()}>
             {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : 'إنشاء دعوة'}
           </button>
         </div>
       ) : (
-        <div className="card space-y-4 p-5">
+        <div className="q-card space-y-4 p-5">
           <p className="text-sm text-white/60">أرسل هذا الرابط لصديقك:</p>
           <p className="break-all rounded-xl bg-black/30 p-3 text-xs text-violet-200">{link}</p>
           <div className="flex gap-2">
-            <button type="button" className="btn-secondary flex-1 gap-2" onClick={() => void copy()}>
+            <button type="button" className="q-btn q-btn-secondary flex-1 gap-2" onClick={() => void copy()}>
               <Copy className="h-4 w-4" />
               {copied ? 'تم النسخ' : 'نسخ'}
             </button>
-            <button type="button" className="btn-primary flex-1 gap-2" onClick={() => void share()}>
+            <button type="button" className="q-btn q-btn-primary flex-1 gap-2" onClick={() => void share()}>
               <Share2 className="h-4 w-4" />
               مشاركة
             </button>
