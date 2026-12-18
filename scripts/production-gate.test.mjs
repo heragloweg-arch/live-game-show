@@ -198,11 +198,11 @@ test('auth cannot remain pending forever and mobile auth is width-safe', () => {
   assert.match(styles, /@tailwind utilities;/);
   assert.match(styles, /html, body \{ max-inline-size: 100%; overflow-x: clip; \}/);
   assert.match(styles, /img, video, canvas \{ max-inline-size: 100%; block-size: auto; \}/);
-  assert.match(styles, /\.auth-card \{ position: relative; width: 100%; max-width: 470px/);
+  assert.match(styles, /\.auth-card \{ position: relative; z-index: 1; width: 100%; min-width: 0; max-width: 480px/);
   assert.match(styles, /\.auth-brand \.brand-mark img \{ display: block; width: 100%; height: 100%; max-width: 100%;/);
   assert.match(styles, /\.auth-input input \{ width: 100%; min-width: 0; min-height: 46px;/);
   assert.match(styles, /\.auth-reveal \{ display: grid; width: 44px; height: 44px;/);
-  assert.match(styles, /\.auth-submit, \.auth-google \{ width: 100%; min-height: 48px;/);
+  assert.match(styles, /\.auth-submit, \.auth-google \{ width: 100%; min-height: 50px/);
 });
 
 test('flag content is bundled and every production challenge uses the letter contract', () => {
