@@ -12,7 +12,7 @@ const run = (script, env) => spawnSync(node, [script], {
 const validStrict = {
   LAUNCH_GATE: 'strict',
   VITE_SUPABASE_URL: 'https://qaddaha.supabase.co',
-  VITE_SUPABASE_ANON_KEY: 'sb_publishable_test_key_not_a_real_secret',
+  VITE_SUPABASE_ANON_KEY: 'test-publishable-value-only',
   GOOGLE_PLAY_PACKAGE_NAME: 'com.qaddaha.challenges',
   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: JSON.stringify({ client_email: 'play@example.iam.gserviceaccount.com', private_key: 'test-key', project_id: 'qaddaha-test' }),
   GOOGLE_PUBSUB_AUDIENCE: 'https://example.com/google-play-rtdn',
@@ -74,7 +74,7 @@ test('runtime gate accepts valid Supabase configuration and safe flags', () => {
   const result = run('scripts/verify-runtime-config.mjs', {
     NODE_ENV: 'production',
     VITE_SUPABASE_URL: 'https://qaddaha.supabase.co',
-    VITE_SUPABASE_ANON_KEY: 'sb_publishable_test_key_not_a_real_secret',
+    VITE_SUPABASE_ANON_KEY: 'test-publishable-value-only',
     VITE_ALLOW_DEV_BILLING: 'false',
     VITE_ENABLE_LOCAL_DEMO: 'false',
     VITE_ADS_ENABLED: 'false',
@@ -86,7 +86,7 @@ test('runtime gate accepts Railway public Supabase aliases', () => {
   const result = run('scripts/verify-runtime-config.mjs', {
     NODE_ENV: 'production',
     SUPABASE_URL: 'https://qaddaha.supabase.co',
-    SUPABASE_ANON_KEY: 'sb_publishable_test_key_not_a_real_secret',
+    SUPABASE_ANON_KEY: 'test-publishable-value-only',
     VITE_ALLOW_DEV_BILLING: 'false',
     VITE_ENABLE_LOCAL_DEMO: 'false',
     VITE_ADS_ENABLED: 'false',
@@ -98,7 +98,7 @@ test('runtime gate rejects unsafe billing and simulated ads', () => {
   const result = run('scripts/verify-runtime-config.mjs', {
     NODE_ENV: 'production',
     VITE_SUPABASE_URL: 'https://qaddaha.supabase.co',
-    VITE_SUPABASE_ANON_KEY: 'sb_publishable_test_key_not_a_real_secret',
+    VITE_SUPABASE_ANON_KEY: 'test-publishable-value-only',
     VITE_ALLOW_DEV_BILLING: 'true',
     VITE_ENABLE_LOCAL_DEMO: 'false',
     VITE_ADS_ENABLED: 'true',

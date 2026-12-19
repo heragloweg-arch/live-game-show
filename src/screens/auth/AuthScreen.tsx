@@ -64,7 +64,7 @@ export function AuthScreen() {
       <div className="auth-stars" aria-hidden="true" />
       <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="auth-card q-card q-enter">
         <div className="auth-brand">
-          <div className="brand-mark"><img src="/images/logo-qaddaha.png" alt="قدها" /></div>
+          <div className="brand-mark"><img src="/images/logo-qaddaha.webp" alt="قدها" /></div>
           <div><span className="eyebrow">منصة التحدي العربي</span><strong>قدها</strong></div>
         </div>
         <div className="auth-heading">

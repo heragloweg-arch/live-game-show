@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Trophy, Loader2, RefreshCw } from 'lucide-react';
+import { ArrowRight, Trophy, RefreshCw } from 'lucide-react';
 import { fetchLeaderboard } from '../../services/profile/profileApi';
 import type { UserProfile } from '../../types';
 import { cn } from '../../utils/cn';
 import { BottomAdBanner } from '../../components/ads/BottomAdBanner';
+import { LeaderboardSkeleton } from '../../components/ui/Skeleton';
 
 export function LeaderboardScreen() {
   const [entries, setEntries] = useState<UserProfile[]>([]);
@@ -43,9 +44,7 @@ export function LeaderboardScreen() {
       <p className="mb-4 text-xs text-white/40">الترتيب حسب الفوز ثم الخبرة · بيانات حقيقية</p>
 
       {loading && entries.length === 0 && (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-zatona-400" />
-        </div>
+        <LeaderboardSkeleton />
       )}
 
       {error && (

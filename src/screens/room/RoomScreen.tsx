@@ -126,14 +126,14 @@ export function RoomScreen() {
         <div className="pointer-events-none absolute inset-0 bg-radial-glow opacity-60" />
         <header className="room-entry-header absolute inset-x-5 top-5 z-10 flex items-center justify-between">
           <button type="button" onClick={handleBack} className="q-btn q-btn-ghost room-back-button" aria-label="العودة للصفحة السابقة"><ArrowRight className="h-5 w-5" /></button>
-          <div className="room-brand"><img src="/images/logo-qaddaha.png" alt="قدها" /><span>غرف قدها</span></div>
+          <div className="room-brand"><img src="/images/logo-qaddaha.webp" alt="قدها" /><span>غرف قدها</span></div>
         </header>
         <motion.div
           initial={{ scale: 0.92, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           className="q-card room-entry-card q-card relative z-10 w-full max-w-sm p-6 text-center"
         >
-          <div className="room-entry-logo mx-auto mb-4"><img src="/images/logo-qaddaha.png" alt="قدها" /></div>
+          <div className="room-entry-logo mx-auto mb-4"><img src="/images/logo-qaddaha.webp" alt="قدها" /></div>
           <div className="mb-2 flex items-center justify-center gap-2 text-xs font-bold tracking-wide text-zatona-300"><Sparkles className="h-3.5 w-3.5" /> ساحة اللعب الجماعي</div>
           <h1 className="mb-1 font-display text-2xl font-black">ادخل غرفة قدها</h1>
           <p className="mb-6 text-sm leading-7 text-white/45">العب بصوتك، أجب بسرعة، وتنافس مع أصدقائك في جولات مباشرة.</p>
@@ -198,7 +198,7 @@ export function RoomScreen() {
         >
           <ArrowRight className="h-5 w-5" />
         </button>
-        <div className="room-live-brand"><img src="/images/logo-qaddaha.png" alt="قدها" /></div>
+        <div className="room-live-brand"><img src="/images/logo-qaddaha.webp" alt="قدها" /></div>
         <div className="text-center">
           <p className="text-sm font-medium">{room?.title ?? 'غرفة التحدي'}</p>
           <p className="font-display text-xs tracking-widest text-white/40">

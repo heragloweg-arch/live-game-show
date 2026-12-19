@@ -247,7 +247,7 @@ export function HostScreen() {
         >
           <ArrowRight className="h-5 w-5" />
         </button>
-        <div className="host-brand-mark"><img src="/images/logo-qaddaha.png" alt="قدها" /></div>
+        <div className="host-brand-mark"><img src="/images/logo-qaddaha.webp" alt="قدها" /></div>
         <div className="flex-1">
           <h1 className="font-display text-2xl font-bold">لوحة المضيف</h1>
           <p className="text-xs text-white/45">Host · LiveKit Voice</p>

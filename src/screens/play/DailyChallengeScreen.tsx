@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Flame, Loader2, Sparkles, Trophy } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Flame, Sparkles, Trophy } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { getDailyPack, submitDailyPackSlot, type DailyPackState } from '../../services/daily/dailyApi';
 import { useAuthStore } from '../../store/authStore';
@@ -11,6 +11,7 @@ import { AnswerHint } from '../../components/game/AnswerHint';
 import { UnifiedAnswerInput } from '../../components/game/UnifiedAnswerInput';
 import { hasPlayableAnswerContract } from '../../utils/challengeContract';
 import { playSound } from '../../utils/sound';
+import { DailySkeleton } from '../../components/ui/Skeleton';
 
 const RESULT_HOLD_MS = 1100;
 
@@ -99,7 +100,7 @@ export function DailyChallengeScreen() {
     return () => window.clearTimeout(timer);
   }, [activeSlot, pack, packComplete, result]);
 
-  if (loading) return <div className="q-shell flex min-h-screen items-center justify-center"><Loader2 className="h-9 w-9 animate-spin text-orange-400" /></div>;
+  if (loading) return <DailySkeleton />;
   if (!pack) return <div className="p-6 text-center text-red-300">{error ?? 'تعذر تحميل رحلة اليوم'}</div>;
 
   return (

@@ -6,7 +6,7 @@ export const BRAND = {
   nameEn: 'Qaddaha',
   tagline: 'تحديات · سرعة · منافسة — وقدّها!',
   taglineEn: 'Quiz. Speed. Compete — Qaddaha!',
-  logoUrl: '/images/logo-qaddaha.png',
+  logoUrl: '/images/logo-qaddaha.webp',
   iconUrl: '/icons/icon-192.png',
   icon512: '/icons/icon-512.png',
   supportEmail: 'support@qaddaha.app',

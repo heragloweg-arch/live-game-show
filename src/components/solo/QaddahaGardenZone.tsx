@@ -55,7 +55,7 @@ export function QaddahaGardenZone({ leaves, completedCount, loading, onStart }: 
     <section className="forest-journey" aria-label="غابة التحدي، المراحل من 1 إلى 100">
       <header className="forest-journey__header">
         <div className="forest-brand">
-          <img src="/images/logo-qaddaha.png" alt="قدها" />
+          <img src="/images/logo-qaddaha.webp" alt="قدها" />
           <div><span>رحلة البطل</span><h1>غابة التحدي</h1></div>
         </div>
         <div className="forest-score" aria-label={`أكملت ${completedCount} من 100 مرحلة`}><Sprout size={15} /><strong>{completedCount}</strong><small>/100</small></div>

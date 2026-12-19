@@ -70,7 +70,7 @@ export function SplashScreen() {
             transition={{ duration: 2.8, repeat: Infinity }}
           >
             <img
-              src="/images/logo-qaddaha.png"
+              src="/images/logo-qaddaha.webp"
               alt="قدها"
               className="h-full w-full object-cover"
               draggable={false}

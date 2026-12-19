@@ -76,7 +76,7 @@ export function HomeScreen() {
       <header className="relative z-10 mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="brand-mark">
-            <img src="/images/logo-qaddaha.png" alt="قدها" draggable={false} />
+            <img src="/images/logo-qaddaha.webp" alt="قدها" draggable={false} />
           </div>
           <div>
             <p className="eyebrow">أهلاً بعودتك</p>
@@ -119,7 +119,7 @@ export function HomeScreen() {
       <motion.div variants={container} initial="hidden" animate="show" className="relative z-10 space-y-5">
         <motion.section variants={item} className="q-card hero-card">
           <div className="hero-noise" />
-          <div className="hero-brand-orb"><img src="/images/logo-qaddaha.png" alt="" aria-hidden="true" /></div>
+          <div className="hero-brand-orb"><img src="/images/logo-qaddaha.webp" alt="" aria-hidden="true" /></div>
           <div className="relative z-10 max-w-[76%]">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-amber-100">
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
@@ -132,7 +132,7 @@ export function HomeScreen() {
               أجب أسرع، نافس أذكى، واصعد إلى قمة الترتيب العالمي.
             </p>
             <Link to="/play" className="hero-cta mt-6">
-              <img src="/images/logo-qaddaha.png" alt="قدها" className="h-7 w-7 object-contain" />
+              <img src="/images/logo-qaddaha.webp" alt="قدها" className="h-7 w-7 object-contain" />
               <span>ابدأ التحدي</span>
               <span className="hero-cta-icon"><Play className="h-4 w-4 fill-current" /></span>
             </Link>
