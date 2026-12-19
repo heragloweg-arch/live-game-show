@@ -104,3 +104,59 @@ jobs:
             ${{ runner.temp }}/qaddaha-commit.txt
           if-no-files-found: error
           retention-days: 14
+
+  debug-apk:
+    name: Build Android Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout requested ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+          cache: npm
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK 36
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build web and sync Capacitor
+        run: npm run build && npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Verify and hash APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK='android/app/build/outputs/apk/debug/app-debug.apk'
+          test -f "$APK"
+          sha256sum "$APK" | tee "$RUNNER_TEMP/qaddaha-apk.sha256"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/qaddaha-commit.txt"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: qaddaha-debug-${{ inputs.ref }}-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            ${{ runner.temp }}/qaddaha-apk.sha256
+            ${{ runner.temp }}/qaddaha-commit.txt
+          if-no-files-found: error
+          retention-days: 14
