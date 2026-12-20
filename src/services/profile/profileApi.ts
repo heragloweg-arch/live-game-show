@@ -4,6 +4,7 @@
 
 import { supabase } from '../supabase/client';
 import type { UserProfile } from '../../types';
+import { getFunctionsUrl, getSupabaseAnonKey } from '../../config/runtime';
 
 interface PublicProfileRow {
   id: string;
@@ -19,6 +20,23 @@ interface PublicProfileRow {
   created_at: string;
   is_creator: boolean;
   creator_bio: string | null;
+}
+
+async function fetchPublicProfiles(ids: string[] | null, limit: number): Promise<PublicProfileRow[]> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) return [];
+  const response = await fetch(getFunctionsUrl('public-profiles'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+      apikey: getSupabaseAnonKey(),
+    },
+    body: JSON.stringify({ ids, limit }),
+  });
+  if (!response.ok) return [];
+  const payload = await response.json() as { profiles?: unknown };
+  return Array.isArray(payload.profiles) ? payload.profiles as PublicProfileRow[] : [];
 }
 
 function mapRow(row: Record<string, unknown>): UserProfile {
@@ -115,16 +133,8 @@ export async function updateProfile(
 }
 
 export async function fetchLeaderboard(limit = 20): Promise<UserProfile[]> {
-  const { data, error } = await supabase.rpc('get_public_profiles', {
-    p_ids: null,
-    p_limit: Math.min(Math.max(limit, 1), 100),
-  });
-
-  if (error) {
-    console.error('[profile] leaderboard', error.message);
-    return [];
-  }
-  return (data ?? []).map(mapRow);
+  const profiles = await fetchPublicProfiles(null, Math.min(Math.max(limit, 1), 100));
+  return profiles.map((profile) => mapRow(profile as unknown as Record<string, unknown>));
 }
 
 export interface MatchHistoryRecord {
@@ -207,18 +217,7 @@ export async function fetchRecentOpponents(userId: string, limit = 5): Promise<R
   if (othersError || !others?.length) return [];
 
   const opponentIds = [...new Set(others.map((row) => row.user_id))];
-  const { data: profiles, error: profilesError } = await supabase.rpc('get_public_profiles', {
-    p_ids: opponentIds,
-    p_limit: Math.min(Math.max(opponentIds.length, 1), 100),
-  });
-  if (profilesError) return [];
-
-  // The generated Supabase client may infer an empty object for an RPC whose
-  // return type is not present in the generated schema. Validate the array
-  // boundary and keep the row type explicit instead of allowing implicit any.
-  const publicProfiles: PublicProfileRow[] = Array.isArray(profiles)
-    ? (profiles as unknown as PublicProfileRow[])
-    : [];
+  const publicProfiles = await fetchPublicProfiles(opponentIds, Math.min(Math.max(opponentIds.length, 1), 100));
   const profileById = new Map<string, PublicProfileRow>();
   for (const publicProfile of publicProfiles) {
     if (publicProfile && typeof publicProfile.id === 'string') {

@@ -133,38 +133,14 @@ serveWithCors(async (req) => {
         }
       }
 
-      const { data: ch, error: chErr } = await supabase.from('challenges').insert({
-        type: row.type,
-        subtype: row.subtype,
-        prompt: row.prompt,
-        difficulty: row.difficulty,
-        time_limit_ms: row.time_limit_ms,
-        letter_pool: row.letter_pool,
-        active: true,
-        qa_status: 'approved',
-        weight: 12,
-      }).select().single();
-      if (chErr) return json({ error: 'تعذر نشر التحدي حالياً.', code: 'PUBLISH_FAILED' }, 500);
-
-      for (const ans of acceptedAnswers) {
-        await supabase.from('challenge_answers').insert({
-          challenge_id: ch.id,
-          accepted_answer: ans,
-          normalized_answer: normalizeArabic(ans),
-        });
-      }
-      await supabase.from('creator_challenges').update({
-        status: 'approved',
-        published_challenge_id: ch.id,
-        reviewed_at: new Date().toISOString(),
-      }).eq('id', id);
-      const { data: rewardBalance, error: rewardError } = await supabase.rpc('grant_creator_approval_reward', {
-        p_user_id: row.creator_id,
+      const { data: publishResult, error: publishError } = await supabase.rpc('publish_creator_challenge_atomic', {
         p_submission_id: id,
-        p_amount: 100,
       });
-      if (rewardError) return json({ error: 'تم النشر لكن تعذر تسجيل مكافأة المبدع حالياً.', code: 'REWARD_WRITE_FAILED', challengeId: ch.id }, 500);
-      return json({ ok: true, challengeId: ch.id, creatorReward: rewardBalance?.awarded ?? 0, creatorBalance: rewardBalance?.coins ?? null });
+      if (publishError) {
+        console.error('[creator] atomic publish failed', publishError.message);
+        return json({ error: 'تعذر نشر التحدي حالياً.', code: 'PUBLISH_FAILED' }, 500);
+      }
+      return json(publishResult);
     }
 
     return json({ error: 'Unknown action' }, 400);
