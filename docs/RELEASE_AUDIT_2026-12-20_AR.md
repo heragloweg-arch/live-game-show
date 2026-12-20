@@ -8,13 +8,13 @@
 
 يمتلك المشروع أساسًا جيدًا: تقسيم مسارات lazy، سياسات RLS محسّنة جزئيًا، RPCs ذرية لمسارات اللعب والمكافآت، مفاتيح idempotency في الإجابات، واختبارات إنتاجية ناجحة. لا توجد مفاتيح service role أو مفاتيح خاصة متتبعة في المستودع، ولم يظهر استخدام `eval` أو `dangerouslySetInnerHTML` في فحص المصدر.
 
-لا تزال هناك ثغرتان عاليتا الأولوية قبل النشر: القراءة المباشرة الواسعة لجدول `profiles`، وحجز رمز Google Play قبل التحقق من Google. توجد أيضًا فجوات متوسطة في إخفاء أخطاء الخادم، حدود أحجام الطلبات، ذرية نشر تحديات المبدعين، pagination، وتداخل polling.
+أُغلقت الثغرتان عاليتا الأولوية اللتان ظهرتا في التدقيق الأول: القراءة المباشرة الواسعة لجدول `profiles`، وحجز رمز Google Play قبل التحقق من Google. كما أُصلح تحذير `security_definer_view` في Supabase بتحويل `public_profiles` إلى `security_invoker`. لا يزال الإطلاق العام محجوبًا بفجوات متوسطة في إخفاء أخطاء الخادم، حدود أحجام الطلبات، ذرية نشر تحديات المبدعين، pagination، وتداخل polling، إضافة إلى إعداد حماية كلمات المرور المسربة.
 
 ## نتائج أمنية
 
-### SEC-01 — High — كشف أعمدة داخلية من `profiles`
+### SEC-01 — High — كشف أعمدة داخلية من `profiles` — مغلق
 
-`profiles_select` تستخدم `USING (true)` مع منح SELECT للمستخدمين المصادقين. هذا يسمح بقراءة أعمدة مثل `coins` و`xp` و`wins` و`losses` و`total_matches` و`is_owner` من أي ملف شخصي.
+كانت `profiles_select` تستخدم `USING (true)` مع منح SELECT للمستخدمين المصادقين، ما كان يسمح بقراءة أعمدة داخلية من أي ملف شخصي. تم سحب القراءة الشاملة، وقصر القراءة المباشرة على ملف المستخدم نفسه مع projection صريح، مع إبقاء مسار الهوية العامة عبر RPC محدود.
 
 **المواضع:**
 
@@ -22,18 +22,22 @@
 - `supabase/migrations/20261018015744_separate_public_profile_view.sql:3-4`
 - `supabase/migrations/20261219000001_security_rls_hardening.sql:11-35`
 
-**الإجراء المطلوب:** سحب SELECT المباشر من `anon` و`authenticated`، ثم توفير projection عام محدود عبر view/RPC. يجب إضافة اختبار امتيازات يتأكد من فشل القراءة المباشرة وعدم كشف الحقول الداخلية.
+**الإجراء المنفذ:** migration `20261220000001_profiles_privacy_hardening.sql`، تعديل `profileApi.ts` إلى projection صريح، وتطبيق migration على Production. أضيفت أيضًا migration `20261220000002_public_profiles_security_invoker.sql` لمنع الـview من تجاوز RLS.
 
-### SEC-02 — High — حجز رمز Google Play قبل التحقق
+### SEC-02 — High — حجز رمز Google Play قبل التحقق — مغلق
 
-`verify_google` يحجز رمز الشراء ويربطه بالمستخدم قبل التحقق من Google Play. يستطيع مستخدم مصادق إرسال رمز يخص مستخدمًا آخر، فيُحجز الرمز ثم يفشل التحقق، مما يعطل محاولة المالك الحقيقي لاحقًا.
+كان `verify_google` يحجز رمز الشراء ويربطه بالمستخدم قبل التحقق من Google Play. تم نقل التحقق إلى ما قبل الـclaim الذري المشروط بنجاح التحقق، وتم تطبيق الإصلاح في `subscription/index.ts` لمساري `verify_google` و`restore`.
 
 **المواضع:**
 
 - `supabase/functions/subscription/index.ts:147-170`
 - `supabase/migrations/20261017151854_google_play_receipt_reservation.sql:28-57`
 
-**الإجراء المطلوب:** التحقق من Google أولًا، ثم تنفيذ claim ذري مشروط بنجاح التحقق. يجب أن تكون حالات `pending/rejected` مؤقتة ولا تمنع المالك الحقيقي بعد الفشل.
+**الإجراء المنفذ:** التحقق من Google أولًا ثم تنفيذ claim ذري مشروط، مع عدم حجز الرمز عند فشل التحقق.
+
+### SEC-06 — Warning — إعدادات Auth وتحذير RPC المقصود
+
+بعد الإصلاحات، لم يعد Supabase يعرض تحذير `security_definer_view`. بقي تحذير حماية كلمات المرور المسربة معطّلًا، وهو إعداد Auth يجب تفعيله من إعدادات المشروع، كما بقي تحذير `get_public_profiles` لأنه RPC مصمم عمدًا كـ`SECURITY DEFINER` لقراءة projection عام محدود أثناء فرض RLS على `profiles`، مع `search_path` مقيد وحد أقصى للنتائج.
 
 ### SEC-03 — Medium — إعادة أخطاء داخلية للمستخدم
 
@@ -110,7 +114,7 @@
 
 ## ترتيب التنفيذ قبل الإطلاق
 
-1. إصلاح SEC-01 وSEC-02.
+1. تفعيل حماية كلمات المرور المسربة من إعدادات Supabase Auth.
 2. إضافة body limits وإخفاء أخطاء الخادم.
 3. جعل نشر Creator ذريًا.
 4. منع polling المتداخل ودمج refresh المتكرر.
