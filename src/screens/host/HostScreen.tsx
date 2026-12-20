@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -46,13 +46,17 @@ export function HostScreen() {
 
   const voice = useLiveKitRoom();
   const disconnectVoice = voice.disconnect;
+  const membersPollInFlight = useRef(false);
+  const heartbeatInFlight = useRef(false);
 
   const refreshMembers = useCallback(async () => {
-    if (!room) return;
+    if (!room || membersPollInFlight.current) return;
+    membersPollInFlight.current = true;
     try {
       const list = await listParticipants(room.id);
       setMembers(list);
     } catch { /* ignore */ }
+    finally { membersPollInFlight.current = false; }
   }, [room]);
 
   useEffect(() => {
@@ -96,6 +100,8 @@ export function HostScreen() {
   useEffect(() => {
     if (!activeRoomId || (phase !== 'lobby' && phase !== 'live')) return;
     const check = async () => {
+      if (heartbeatInFlight.current) return;
+      heartbeatInFlight.current = true;
       try {
         const result = await heartbeatHostRoom(activeRoomId);
         if (result.billing.next_charge_at) setRoom((previous) => previous ? { ...previous, nextChargeAt: result.billing.next_charge_at, coins: result.billing.coins } : previous);
@@ -103,7 +109,7 @@ export function HostScreen() {
         setErr(error instanceof Error ? error.message : 'انتهت صلاحية الاستضافة.');
         await disconnectVoice();
         setPhase('ended');
-      }
+      } finally { heartbeatInFlight.current = false; }
     };
     void check();
     const timer = window.setInterval(() => void check(), 30000);

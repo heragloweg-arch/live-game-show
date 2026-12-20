@@ -13,6 +13,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 // ─── LiveKit JWT (HS256) without heavy SDK ─────────────────
@@ -164,7 +165,7 @@ serveWithCors(async (req) => {
       };
     }
 
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const action = body.action as string;
     const rate = await enforceRequestRateLimit(supabase, req, user.id, `voice:${action || 'unknown'}`, action === 'token' ? 20 : 30, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
@@ -448,6 +449,6 @@ serveWithCors(async (req) => {
     return json({ error: 'Unknown action' }, 400);
   } catch (err) {
     console.error('[voice]', err);
-    return json({ error: String(err) }, 500);
+    return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });

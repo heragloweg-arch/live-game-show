@@ -4,6 +4,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 function json(data: unknown, status = 200) {
@@ -44,7 +45,7 @@ serveWithCors(async (req) => {
     );
     if (authErr || !user) return json({ error: 'Invalid token' }, 401);
 
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const action = body.action as string;
     const rate = await enforceRequestRateLimit(supabase, req, user.id, `couple:${action || 'unknown'}`, 20, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
@@ -78,7 +79,7 @@ serveWithCors(async (req) => {
         user_a: user.id,
         status: 'pending',
       }).select().single();
-      if (error) return json({ error: error.message }, 500);
+      if (error) return json({ error: 'تعذر إتمام العملية حالياً.', code: 'DATABASE_ERROR' }, 500);
       return json({ couple: data });
     }
 
@@ -97,7 +98,7 @@ serveWithCors(async (req) => {
         status: 'active',
         updated_at: new Date().toISOString(),
       }).eq('id', row.id).eq('status', 'pending').select().single();
-      if (error) return json({ error: error.message }, 500);
+      if (error) return json({ error: 'تعذر إتمام العملية حالياً.', code: 'DATABASE_ERROR' }, 500);
       return json({ couple: data, ok: true });
     }
 
@@ -115,6 +116,6 @@ serveWithCors(async (req) => {
 
     return json({ error: 'Unknown action' }, 400);
   } catch (e) {
-    return json({ error: String(e) }, 500);
+    return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });

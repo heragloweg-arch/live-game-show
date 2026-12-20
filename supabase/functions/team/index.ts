@@ -4,6 +4,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 function json(data: unknown, status = 200) {
@@ -42,7 +43,7 @@ serveWithCors(async (req) => {
     const { data: { user }, error: authErr } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
     if (authErr || !user) return json({ error: 'Invalid token' }, 401);
 
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const action = body.action as string;
     const rate = await enforceRequestRateLimit(supabase, req, user.id, `team:${action || 'unknown'}`, 30, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
@@ -67,7 +68,7 @@ serveWithCors(async (req) => {
         owner_id: user.id,
         max_members: maxMembers,
       }).select().single();
-      if (error) return json({ error: error.message }, 500);
+      if (error) return json({ error: 'تعذر إتمام العملية حالياً.', code: 'DATABASE_ERROR' }, 500);
       await supabase.from('team_members').insert({ team_id: team.id, user_id: user.id, role: 'owner' });
       return json({ team });
     }
@@ -167,6 +168,6 @@ serveWithCors(async (req) => {
 
     return json({ error: 'Unknown action' }, 400);
   } catch (e) {
-    return json({ error: String(e) }, 500);
+    return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });

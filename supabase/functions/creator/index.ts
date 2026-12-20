@@ -4,6 +4,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 import { normalizeArabic } from '../_shared/arabic.ts';
 
@@ -28,7 +29,7 @@ serveWithCors(async (req) => {
     const { data: { user }, error: authErr } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
     if (authErr || !user) return json({ error: 'Invalid token' }, 401);
 
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const action = body.action as string;
     const rate = await enforceRequestRateLimit(supabase, req, user.id, `creator:${action || 'unknown'}`, 20, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
@@ -87,7 +88,7 @@ serveWithCors(async (req) => {
         accepted_answers: answers.map((a: string) => normalizeArabic(a)),
         status: 'pending',
       }).select().single();
-      if (error) return json({ error: error.message }, 500);
+      if (error) return json({ error: 'تعذر إتمام العملية حالياً.', code: 'DATABASE_ERROR' }, 500);
       return json({ item: data });
     }
 
@@ -143,7 +144,7 @@ serveWithCors(async (req) => {
         qa_status: 'approved',
         weight: 12,
       }).select().single();
-      if (chErr) return json({ error: chErr.message }, 500);
+      if (chErr) return json({ error: 'تعذر نشر التحدي حالياً.', code: 'PUBLISH_FAILED' }, 500);
 
       for (const ans of acceptedAnswers) {
         await supabase.from('challenge_answers').insert({
@@ -162,12 +163,12 @@ serveWithCors(async (req) => {
         p_submission_id: id,
         p_amount: 100,
       });
-      if (rewardError) return json({ error: `تم النشر لكن تعذر تسجيل مكافأة المبدع: ${rewardError.message}`, challengeId: ch.id }, 500);
+      if (rewardError) return json({ error: 'تم النشر لكن تعذر تسجيل مكافأة المبدع حالياً.', code: 'REWARD_WRITE_FAILED', challengeId: ch.id }, 500);
       return json({ ok: true, challengeId: ch.id, creatorReward: rewardBalance?.awarded ?? 0, creatorBalance: rewardBalance?.coins ?? null });
     }
 
     return json({ error: 'Unknown action' }, 400);
   } catch (e) {
-    return json({ error: String(e) }, 500);
+    return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });

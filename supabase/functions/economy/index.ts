@@ -6,6 +6,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 const WIN_COINS = 50;
@@ -31,7 +32,7 @@ serveWithCors(async (req) => {
     );
     if (authErr || !user) return json({ error: 'Invalid token' }, 401);
 
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const action = body.action as string;
     const rate = await enforceRequestRateLimit(supabase, req, user.id, `economy:${action || 'unknown'}`, 30, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
@@ -93,7 +94,7 @@ serveWithCors(async (req) => {
         p_user_id: user.id,
         p_cosmetic_id: cosmeticId,
       });
-      if (error) return json({ error: error.message }, 400);
+      if (error) return json({ error: 'تعذر تنفيذ الطلب.', code: 'REQUEST_REJECTED' }, 400);
       return json(data);
     }
 
@@ -104,7 +105,7 @@ serveWithCors(async (req) => {
         p_user_id: user.id,
         p_cosmetic_id: cosmeticId,
       });
-      if (error) return json({ error: error.message }, 400);
+      if (error) return json({ error: 'تعذر تنفيذ الطلب.', code: 'REQUEST_REJECTED' }, 400);
       return json(data);
     }
 
@@ -128,7 +129,7 @@ serveWithCors(async (req) => {
         p_user_id: user.id,
         p_amount: DAILY_BONUS,
       });
-      if (error) return json({ error: error.message }, 409);
+      if (error) return json({ error: 'تعذر تنفيذ الطلب بسبب تعارض في الحالة.', code: 'STATE_CONFLICT' }, 409);
       return json({ userId: user.id, ...(result ?? {}), gems: 0, updatedAt: new Date().toISOString() });
     }
 
@@ -162,7 +163,7 @@ serveWithCors(async (req) => {
         p_match_id: matchId,
         p_amount: amount,
       });
-      if (error) return json({ error: error.message }, 409);
+      if (error) return json({ error: 'تعذر تنفيذ الطلب بسبب تعارض في الحالة.', code: 'STATE_CONFLICT' }, 409);
       return json({ userId: user.id, ...(result ?? {}), gems: 0, updatedAt: new Date().toISOString(), rewarded: result?.awarded ?? 0 });
     }
 
@@ -207,7 +208,7 @@ serveWithCors(async (req) => {
 return json({ error: 'Unknown action' }, 400);
   } catch (err) {
     console.error('[economy]', err);
-    return json({ error: String(err) }, 500);
+    return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });
 

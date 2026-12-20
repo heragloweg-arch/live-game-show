@@ -44,13 +44,17 @@ export function RoomScreen() {
 
   useEffect(() => {
     if (phase !== 'inside' || !activeRoomId) return;
+    let refreshInFlight = false;
     const refresh = async () => {
+      if (refreshInFlight) return;
+      refreshInFlight = true;
       const [roomResult, participantResult] = await Promise.allSettled([
         getRoom(activeRoomId),
         listParticipants(activeRoomId),
       ]);
       if (roomResult.status === 'fulfilled') setRoom(roomResult.value);
       if (participantResult.status === 'fulfilled') setMembers(participantResult.value);
+      refreshInFlight = false;
     };
     void refresh();
     const stop = startRoomRealtime(activeRoomId, {

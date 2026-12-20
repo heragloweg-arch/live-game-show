@@ -11,6 +11,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 function json(data: unknown, status = 200) {
@@ -139,7 +140,7 @@ serveWithCors(async (req) => {
   const user = await currentUser(req, supabase);
   if (!user) return json({ error: 'Unauthorized' }, 401);
   try {
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const action = String(body.action ?? '');
     if (action === 'start') {
       const rate = await enforceRequestRateLimit(supabase, req, user.id, 'tiktok:start', 5, 600);

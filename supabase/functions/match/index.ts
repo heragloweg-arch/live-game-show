@@ -6,6 +6,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { calculateScore, DEFAULT_SCORING } from '../_shared/scoring.ts';
 import {
   assertMatchParticipant,
@@ -44,7 +45,7 @@ serveWithCors(async (req) => {
 
     await ensureProfile(supabase, user);
     await supabase.rpc('touch_player_presence', { p_user_id: user.id });
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const action = body.action as string;
     const rate = await enforceRequestRateLimit(supabase, req, user.id, `match:${action || 'unknown'}`, 30, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد عمليات المباراة، حاول بعد قليل.', code: 'RATE_LIMITED' }, 429);
@@ -96,7 +97,7 @@ serveWithCors(async (req) => {
     }
   } catch (err) {
     console.error('[match]', err);
-    return json({ error: String(err) }, 500);
+    return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });
 
@@ -249,7 +250,7 @@ async function create1v1Match(
     })
     .select()
     .single();
-  if (error) return json({ error: error.message }, 500);
+  if (error) return json({ error: 'تعذر إتمام العملية حالياً.', code: 'DATABASE_ERROR' }, 500);
 
   const { data: p1 } = await supabase.from('profiles').select('username, avatar_url').eq('id', user.id).single();
   const { data: p2 } = await supabase.from('profiles').select('username, avatar_url').eq('id', opponentId).single();
@@ -321,7 +322,7 @@ async function createMatchInvite(supabase: any, user: any, difficulty: string, t
     difficulty,
     status: 'pending',
   }).select().single();
-  if (error) return json({ error: error.message }, 500);
+  if (error) return json({ error: 'تعذر إتمام العملية حالياً.', code: 'DATABASE_ERROR' }, 500);
   return json({ invite: data, token, sharePath: `/play/invite/${token}` });
 }
 
@@ -407,7 +408,7 @@ async function startRound(supabase: any, matchId: string, userId: string) {
 
   if (atomicErr) {
     console.error('[start_round] atomic', atomicErr);
-    return json({ error: atomicErr.message }, 500);
+    return json({ error: 'تعذر تثبيت العملية الذرية.', code: 'ATOMIC_OPERATION_FAILED' }, 500);
   }
 
   const row = Array.isArray(atomic) ? atomic[0] : atomic;

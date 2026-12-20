@@ -5,6 +5,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 function json(data: unknown, status = 200) {
@@ -61,7 +62,7 @@ serveWithCors(async (req) => {
       return json({ error: 'Metrics locked until METRICS_ADMIN_IDS configured', code: 'ADMIN_REQUIRED' }, 503);
     }
 
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const action = body.action as string;
     const rate = await enforceRequestRateLimit(supabase, req, user.id, `metrics:${action || 'unknown'}`, 30, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
@@ -127,7 +128,7 @@ serveWithCors(async (req) => {
         .select('id,status,created_at,rematch_of,abandoned_at,termination_reason')
         .gte('created_at', start)
         .lte('created_at', end);
-      if (matchesError) return json({ error: matchesError.message, code: 'METRICS_SOURCE_ERROR' }, 500);
+      if (matchesError) return json({ error: 'تعذر قراءة مصدر المقاييس.', code: 'METRICS_SOURCE_ERROR' }, 500);
 
       const matchRows = matches ?? [];
       const matchIds = matchRows.map((match) => match.id);
@@ -141,7 +142,7 @@ serveWithCors(async (req) => {
           supabase.from('answer_submissions').select('outcome,response_time_ms').in('match_id', matchIds),
         ]);
         if (participantsError || answersError) {
-          return json({ error: participantsError?.message ?? answersError?.message, code: 'METRICS_SOURCE_ERROR' }, 500);
+          return json({ error: 'تعذر قراءة تفاصيل المقاييس.', code: 'METRICS_SOURCE_ERROR' }, 500);
         }
         participants = participantRows ?? [];
         answers = answerRows ?? [];
@@ -216,7 +217,7 @@ serveWithCors(async (req) => {
         updated_at: new Date().toISOString(),
       };
       const { error: upsertError } = await supabase.from('analytics_daily').upsert(row, { onConflict: 'day' });
-      if (upsertError) return json({ error: upsertError.message, code: 'METRICS_WRITE_ERROR' }, 500);
+      if (upsertError) return json({ error: 'تعذر حفظ المقاييس.', code: 'METRICS_WRITE_ERROR' }, 500);
       return json({ ok: true, day, metrics: row });
     }
 
@@ -242,7 +243,7 @@ serveWithCors(async (req) => {
         label,
         payload,
       }).select().single();
-      if (error) return json({ error: error.message }, 500);
+      if (error) return json({ error: 'تعذر إتمام العملية حالياً.', code: 'DATABASE_ERROR' }, 500);
       return json({ ok: true, snapshot: data });
     }
 
@@ -257,6 +258,6 @@ serveWithCors(async (req) => {
 
     return json({ error: 'Unknown action' }, 400);
   } catch (e) {
-    return json({ error: String(e) }, 500);
+    return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });

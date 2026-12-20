@@ -20,9 +20,13 @@ export function OverlayScreen() {
   useEffect(() => {
     if (!token) { setError('رابط العرض غير صالح أو انتهت صلاحيته.'); return; }
     let active = true;
+    let inFlight = false;
     const refresh = async () => {
+      if (inFlight) return;
+      inFlight = true;
       try { const result = await fetchOverlaySnapshot(token); if (active) { setSnapshot(result); setError(null); } }
       catch (e) { if (active) setError(e instanceof Error ? e.message : 'تعذر تحميل العرض.'); }
+      finally { inFlight = false; }
     };
     void refresh();
     const timer = window.setInterval(() => void refresh(), 3000);

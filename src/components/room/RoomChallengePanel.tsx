@@ -39,12 +39,15 @@ export function RoomChallengePanel({ roomId, isHost }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const serverClockAnchor = useRef(anchorServerClock(new Date().toISOString(), performance.now()));
+  const pollInFlight = useRef(false);
 
   const remaining = round?.serverEndAt
     ? Math.max(0, new Date(round.serverEndAt).getTime() - new Date(serverNow).getTime())
     : 0;
 
   const poll = useCallback(async () => {
+    if (pollInFlight.current) return;
+    pollInFlight.current = true;
     try {
       const state = await getRoomChallengeState(roomId);
       serverClockAnchor.current = anchorServerClock(state.serverNow, performance.now());
@@ -57,7 +60,7 @@ export function RoomChallengePanel({ roomId, isHost }: Props) {
       }
     } catch {
       /* network blip */
-    }
+    } finally { pollInFlight.current = false; }
   }, [roomId, round?.status]);
 
   useEffect(() => {

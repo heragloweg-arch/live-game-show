@@ -2,6 +2,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforcePublicRateLimit, enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 function json(data: unknown, status = 200) {
@@ -26,7 +27,7 @@ serveWithCors(async (req) => {
   if (!url || !serviceKey) return json({ error: 'Overlay service is not configured' }, 503);
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return json({ error: 'Invalid JSON body' }, 400); }
+  try { body = await readJsonWithLimit<any>(req, 64 * 1024, 3000); } catch { return json({ error: 'Invalid JSON body' }, 400); }
   const action = String(body.action ?? 'get');
 
   if (action === 'get') {

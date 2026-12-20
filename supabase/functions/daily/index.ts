@@ -17,6 +17,7 @@ function gameDayMena(d = new Date()): string {
 }
 
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { normalizeArabic } from '../_shared/arabic.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 import { calculateScore, DEFAULT_SCORING } from '../_shared/scoring.ts';
@@ -56,7 +57,7 @@ serveWithCors(async (req) => {
     );
     if (authErr || !user) return json({ error: 'Invalid token' }, 401);
 
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const action = body.action as string;
     const rate = await enforceRequestRateLimit(supabase, req, user.id, `daily:${action || 'unknown'}`, 30, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
@@ -221,7 +222,7 @@ serveWithCors(async (req) => {
         const { data: created, error: createErr } = await supabase.from('daily_packs').upsert({
           pack_date: day, title: 'رحلة اليوم', theme: 'mixed', bonus_coins: 80, bonus_xp: 100, active: true,
         }, { onConflict: 'pack_date' }).select('*').single();
-        if (createErr || !created) return json({ error: createErr?.message ?? 'Pack unavailable' }, 500);
+        if (createErr || !created) return json({ error: 'تعذر تجهيز التحدي اليومي حالياً.', code: 'DAILY_PACK_UNAVAILABLE' }, 500);
         pack = created;
         await supabase.from('daily_pack_slots').upsert(
           picks.map((p: any, i: number) => ({ pack_id: pack!.id, slot_number: i + 1, challenge_id: p.id, bonus_coins: 20 + i * 10, bonus_xp: 25 + i * 10 })),
@@ -237,7 +238,7 @@ serveWithCors(async (req) => {
         .not('challenge.letter_pool', 'is', null)
         .not('challenge.max_length', 'is', null)
         .order('slot_number');
-      if (slotsErr) return json({ error: slotsErr.message }, 500);
+      if (slotsErr) return json({ error: 'تعذر تجهيز خانات التحدي اليومي.', code: 'DAILY_SLOTS_UNAVAILABLE' }, 500);
       const { data: completed } = await supabase.from('daily_pack_completions').select('slot_id,outcome,points').eq('user_id', user.id).eq('pack_id', pack.id);
       return json({ date: day, pack, slots: slots ?? [], completed: completed ?? [], streak: await getStreakRow(supabase, user.id) });
     }
@@ -261,7 +262,7 @@ serveWithCors(async (req) => {
         p_user_id: user.id, p_pack_id: slot.pack_id, p_slot_id: slotId,
         p_outcome: correct ? 'correct' : 'wrong', p_points: score.total,
       });
-      if (atomicErr) return json({ error: atomicErr.message }, 409);
+      if (atomicErr) return json({ error: 'تعذر تثبيت نتيجة التحدي، أعد المحاولة.', code: 'DAILY_RESULT_CONFLICT' }, 409);
       return json({ ok: true, correct, points: score.total, coinGain: atomic?.coinGain ?? 0, xpGain: atomic?.xpGain ?? 0,
         alreadyCompleted: !!atomic?.alreadyCompleted, packComplete: !!atomic?.packComplete,
         perfectPack: !!atomic?.perfectPack, correctCount: atomic?.correctCount ?? 0,
@@ -290,7 +291,7 @@ serveWithCors(async (req) => {
     return json({ error: 'Unknown action' }, 400);
   } catch (err) {
     console.error('[daily]', err);
-    return json({ error: String(err) }, 500);
+    return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });
 

@@ -8,6 +8,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 import { buildRoundRobinRows, buildSingleEliminationRows, chunkTournamentRows, nextPowerOf2 } from '../_shared/tournamentBracket.ts';
 
@@ -54,16 +55,16 @@ serveWithCors(async (req) => {
     } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
     if (authErr || !user) return json({ error: 'Invalid token' }, 401);
 
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const action = body.action as string;
     const rate = await enforceRequestRateLimit(supabase, req, user.id, `tournament:${action || 'unknown'}`, 20, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
 
     if (action === 'list') {
       const { data, error } = await supabase.rpc('list_tournaments_with_entry_counts');
-      if (error) return json({ error: error.message }, 500);
+      if (error) return json({ error: 'تعذر إتمام العملية حالياً.', code: 'DATABASE_ERROR' }, 500);
 
-      const withCounts = (data ?? []).map((row: any) => ({
+      const withCounts = (data ?? []).slice(0, 50).map((row: any) => ({
         ...(row.tournament ?? {}),
         entriesCount: Number(row.entries_count ?? 0),
       }));
@@ -78,16 +79,18 @@ serveWithCors(async (req) => {
         .from('tournament_entries')
         .select('*, profile:profiles(id, username, display_name, avatar_url)')
         .eq('tournament_id', id)
-        .order('points', { ascending: false });
+        .order('points', { ascending: false })
+        .limit(200);
       const { data: matches } = await supabase
         .from('tournament_matches')
         .select('*')
         .eq('tournament_id', id)
         .order('round_number')
-        .order('created_at');
+        .order('created_at')
+        .limit(500);
       let teams: any[] = [];
       if (t.competition_mode === 'team_league') {
-        const { data } = await supabase.from('tournament_teams').select('*, team:teams(id, name, invite_code)').eq('tournament_id', id).order('points', { ascending: false }).order('wins', { ascending: false });
+        const { data } = await supabase.from('tournament_teams').select('*, team:teams(id, name, invite_code)').eq('tournament_id', id).order('points', { ascending: false }).order('wins', { ascending: false }).limit(200);
         teams = data ?? [];
       }
       return json({ tournament: t, entries: entries ?? [], teams, matches: matches ?? [] });
@@ -98,14 +101,14 @@ serveWithCors(async (req) => {
       const teamId = String(body.teamId ?? '');
       if (!tournamentId || !teamId) return json({ error: 'tournamentId and teamId required' }, 400);
       const { data, error } = await supabase.rpc('join_tournament_team_atomic', { p_tournament_id: tournamentId, p_team_id: teamId, p_user_id: user.id });
-      if (error) return json({ error: error.message }, error.message.includes('INSUFFICIENT') ? 400 : 409);
+      if (error) return json({ error: error.message.includes('INSUFFICIENT') ? 'الرصيد غير كافٍ.' : 'تعذر الانضمام حالياً.', code: error.message.includes('INSUFFICIENT') ? 'INSUFFICIENT_COINS' : 'JOIN_FAILED' }, error.message.includes('INSUFFICIENT') ? 400 : 409);
       return json(data);
     }
 
     if (action === 'team_standings') {
       const tournamentId = String(body.tournamentId ?? '');
-      const { data, error } = await supabase.from('tournament_teams').select('*, team:teams(id, name)').eq('tournament_id', tournamentId).order('points', { ascending: false }).order('wins', { ascending: false }).order('losses', { ascending: true });
-      if (error) return json({ error: error.message }, 500);
+      const { data, error } = await supabase.from('tournament_teams').select('*, team:teams(id, name)').eq('tournament_id', tournamentId).order('points', { ascending: false }).order('wins', { ascending: false }).order('losses', { ascending: true }).limit(200);
+      if (error) return json({ error: 'تعذر إتمام العملية حالياً.', code: 'DATABASE_ERROR' }, 500);
       return json({ standings: data ?? [] });
     }
 
@@ -114,7 +117,7 @@ serveWithCors(async (req) => {
       const { data: owned } = await supabase.from('tournament_teams').select('team_id, team:teams!inner(owner_id)').eq('tournament_id', tournamentId).eq('team.owner_id', user.id).limit(1).maybeSingle();
       if (!owned && !isTournamentAdmin(user.id)) return json({ error: 'قائد فريق مسجل أو مدير البطولة فقط', code: 'FORBIDDEN' }, 403);
       const { data, error } = await supabase.rpc('generate_team_round_robin', { p_tournament_id: tournamentId });
-      if (error) return json({ error: error.message }, 400);
+      if (error) return json({ error: 'تعذر تنفيذ الطلب.', code: 'REQUEST_REJECTED' }, 400);
       return json(data);
     }
 
@@ -123,14 +126,14 @@ serveWithCors(async (req) => {
       const winnerTeamId = body.winnerTeamId ? String(body.winnerTeamId) : null;
       const isDraw = body.isDraw === true;
       const { data, error } = await supabase.rpc('report_tournament_team_result', { p_tournament_match_id: fixtureId, p_user_id: user.id, p_winner_team_id: winnerTeamId, p_is_draw: isDraw });
-      if (error) return json({ error: error.message }, 400);
+      if (error) return json({ error: 'تعذر تنفيذ الطلب.', code: 'REQUEST_REJECTED' }, 400);
       return json(data);
     }
 
     if (action === 'start_team_match') {
       const fixtureId = String(body.tournamentMatchId ?? '');
       const { data, error } = await supabase.rpc('start_tournament_team_match', { p_tournament_match_id: fixtureId, p_user_id: user.id });
-      if (error) return json({ error: error.message }, 400);
+      if (error) return json({ error: 'تعذر تنفيذ الطلب.', code: 'REQUEST_REJECTED' }, 400);
       return json(data);
     }
 
@@ -139,7 +142,7 @@ serveWithCors(async (req) => {
       const { data: target } = await supabase.from('tournaments').select('competition_mode').eq('id', tournamentId).maybeSingle();
       if (target?.competition_mode === 'team_league') return json({ error: 'هذه بطولة فرق — استخدم team_join', code: 'TEAM_TOURNAMENT' }, 400);
       const { data: joined, error: joinErr } = await supabase.rpc('join_tournament_atomic', { p_tournament_id: tournamentId, p_user_id: user.id });
-      if (joinErr) return json({ error: joinErr.message }, joinErr.message.includes('INSUFFICIENT') ? 400 : 409);
+      if (joinErr) return json({ error: joinErr.message.includes('INSUFFICIENT') ? 'الرصيد غير كافٍ.' : 'تعذر الانضمام حالياً.', code: joinErr.message.includes('INSUFFICIENT') ? 'INSUFFICIENT_COINS' : 'JOIN_FAILED' }, joinErr.message.includes('INSUFFICIENT') ? 400 : 409);
       const { data: t } = await supabase.from('tournaments').select('*').eq('id', tournamentId).single();
       if (!t) return json({ error: 'Tournament not found' }, 404);
       const { count: afterCount } = await supabase.from('tournament_entries').select('*', { count: 'exact', head: true }).eq('tournament_id', tournamentId);
@@ -176,7 +179,7 @@ serveWithCors(async (req) => {
     if (action === 'start_bracket_match') {
       const tournamentMatchId = body.tournamentMatchId as string;
       const { data, error } = await supabase.rpc('start_bracket_match', { p_tournament_match_id: tournamentMatchId, p_user_id: user.id });
-      if (error) return json({ error: error.message }, 400);
+      if (error) return json({ error: 'تعذر تنفيذ الطلب.', code: 'REQUEST_REJECTED' }, 400);
       return json(data);
     }
 
@@ -199,7 +202,8 @@ serveWithCors(async (req) => {
         .select('*, profile:profiles(username, display_name, avatar_url)')
         .eq('tournament_id', tournamentId)
         .order('points', { ascending: false })
-        .order('wins', { ascending: false });
+        .order('wins', { ascending: false })
+        .limit(200);
       return json({ standings: data ?? [] });
     }
 
@@ -251,7 +255,7 @@ serveWithCors(async (req) => {
         p_user_id: user.id,
         p_winner_id: winnerId,
       });
-      if (error) return json({ error: error.message }, 409);
+      if (error) return json({ error: 'تعذر تنفيذ الطلب بسبب تعارض في الحالة.', code: 'STATE_CONFLICT' }, 409);
       return json(data);
     }
 
@@ -311,7 +315,7 @@ serveWithCors(async (req) => {
       const { data: mode } = await supabase.from('tournaments').select('competition_mode').eq('id', body.tournamentId).maybeSingle();
       const rpcName = mode?.competition_mode === 'team_league' ? 'distribute_team_tournament_prizes' : 'distribute_tournament_prizes';
       const { data: rpcRes, error: rpcErr } = await supabase.rpc(rpcName, { p_tournament_id: body.tournamentId });
-      if (rpcErr) return json({ error: rpcErr.message }, 500);
+      if (rpcErr) return json({ error: 'تعذر إنشاء جدول البطولة حالياً.', code: 'SCHEDULE_GENERATION_FAILED' }, 500);
       return json(rpcRes);
     }
     if (action === 'archive') {
@@ -353,7 +357,7 @@ serveWithCors(async (req) => {
         ends_at: new Date(Date.now() + 14 * 86400000).toISOString(),
         season_label: body.seasonLabel || `S${Date.now()}`,
       }).select().single();
-      if (error) return json({ error: error.message }, 500);
+      if (error) return json({ error: 'تعذر إتمام العملية حالياً.', code: 'DATABASE_ERROR' }, 500);
 
       await supabase.from('tournaments').update({
         next_tournament_id: next.id,
@@ -367,7 +371,7 @@ serveWithCors(async (req) => {
     return json({ error: 'Unknown action' }, 400);
   } catch (err) {
     console.error('[tournament]', err);
-    return json({ error: String(err) }, 500);
+    return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });
 
@@ -377,7 +381,7 @@ async function generateBracket(supabase: any, tournamentId: string, force = fals
   if (tmeta?.competition_mode === 'team_league') {
     const { data, error } = await supabase.rpc('generate_team_round_robin', { p_tournament_id: tournamentId });
     if (error) throw new Error(error.message);
-    const { data: fixtures } = await supabase.from('tournament_matches').select('*').eq('tournament_id', tournamentId).order('match_index');
+    const { data: fixtures } = await supabase.from('tournament_matches').select('*').eq('tournament_id', tournamentId).order('match_index').limit(500);
     return { ...data, matches: fixtures ?? [] };
   }
   if (tmeta?.format === 'round_robin') return await generateRoundRobin(supabase, tournamentId, force);
@@ -386,12 +390,12 @@ async function generateBracket(supabase: any, tournamentId: string, force = fals
   if (!t) return null;
   if (t.status === 'active' && !force) {
     const { data: existing } = await supabase.from('tournament_matches').select('*').eq('tournament_id', tournamentId)
-      .order('round_number').order('match_index', { ascending: true });
+      .order('round_number').order('match_index', { ascending: true }).limit(500);
     if (existing?.length) return { matches: existing, already: true };
   }
   if (t.status !== 'registration' && !force) return null;
 
-  const { data: entries } = await supabase.from('tournament_entries').select('user_id, seed').eq('tournament_id', tournamentId);
+  const { data: entries } = await supabase.from('tournament_entries').select('user_id, seed').eq('tournament_id', tournamentId).limit(200);
   if (!entries || entries.length < 2) return null;
   const playerIds: string[] = entries.map((entry: any) => entry.user_id as string);
   const players = shuffle<string>(playerIds);
@@ -411,7 +415,7 @@ async function generateBracket(supabase: any, tournamentId: string, force = fals
   const { error: statusError } = await supabase.from('tournaments').update({ status: 'active', updated_at: new Date().toISOString() }).eq('id', tournamentId);
   if (statusError) throw new Error(statusError.message);
   const { data: all, error: matchesError } = await supabase.from('tournament_matches').select('*').eq('tournament_id', tournamentId)
-    .order('round_number').order('match_index', { ascending: true });
+    .order('round_number').order('match_index', { ascending: true }).limit(500);
   if (matchesError) throw new Error(matchesError.message);
   return { matches: all ?? [], size, players: size };
 }
@@ -420,7 +424,7 @@ async function generateRoundRobin(supabase: any, tournamentId: string, force = f
   const { data: t } = await supabase.from('tournaments').select('*').eq('id', tournamentId).single();
   if (!t) return null;
   if (t.status === 'active' && !force) return null;
-  const { data: entries } = await supabase.from('tournament_entries').select('user_id').eq('tournament_id', tournamentId);
+  const { data: entries } = await supabase.from('tournament_entries').select('user_id').eq('tournament_id', tournamentId).limit(200);
   const players = (entries || []).map((entry: any) => entry.user_id as string);
   if (players.length < 2) return null;
   const { error: deleteError } = await supabase.from('tournament_matches').delete().eq('tournament_id', tournamentId);
@@ -433,7 +437,7 @@ async function generateRoundRobin(supabase: any, tournamentId: string, force = f
   const { error: statusError } = await supabase.from('tournaments').update({ status: 'active', updated_at: new Date().toISOString() }).eq('id', tournamentId);
   if (statusError) throw new Error(statusError.message);
   const { data: matches, error: matchesError } = await supabase.from('tournament_matches').select('*').eq('tournament_id', tournamentId)
-    .order('match_index', { ascending: true });
+    .order('match_index', { ascending: true }).limit(500);
   if (matchesError) throw new Error(matchesError.message);
   return matches ?? [];
 }

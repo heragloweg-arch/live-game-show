@@ -14,6 +14,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { normalizeArabic } from '../_shared/arabic.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 import { calculateScore, DEFAULT_SCORING } from '../_shared/scoring.ts';
@@ -49,7 +50,7 @@ serveWithCors(async (req) => {
     );
     if (authErr || !user) return json({ error: 'Invalid token' }, 401);
 
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const action = body.action as string;
     const rate = await enforceRequestRateLimit(supabase, req, user.id, `room:${action || 'unknown'}`, 30, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد الطلبات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
@@ -76,7 +77,7 @@ serveWithCors(async (req) => {
     return json({ error: 'Unknown action' }, 400);
   } catch (err) {
     console.error('[room]', err);
-    return json({ error: String(err) }, 500);
+    return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });
 
@@ -125,7 +126,7 @@ async function startChallenge(supabase: any, userId: string, roomId: string) {
     p_room_id: roomId,
     p_user_id: userId,
   });
-  if (error) return json({ error: 'تعذر تثبيت انتقال الجولة ذرياً، أعد المحاولة.', detail: error.message }, 503);
+  if (error) return json({ error: 'تعذر تثبيت انتقال الجولة ذرياً، أعد المحاولة.', code: 'ATOMIC_OPERATION_FAILED' }, 503);
   if (!data?.ok) {
     const status = data?.code === 'ROOM_COMPLETE' ? 409 : data?.code === 'NO_PLAYABLE_CHALLENGE' ? 503 : 409;
     return json({ error: data?.code === 'ROOM_COMPLETE' ? 'انتهت الجولة — الفريق الأعلى نقاطًا هو الفائز.' : 'تعذر بدء الجولة.', code: data?.code }, status);
@@ -307,7 +308,7 @@ async function submitAnswer(supabase: any, userId: string, body: any) {
     p_bonus: score.bonus,
     p_response_time_ms: responseTimeMs,
   });
-  if (error) return json({ error: 'تعذر تثبيت الإجابة ذرياً، أعد المحاولة.', detail: error.message }, 503);
+  if (error) return json({ error: 'تعذر تثبيت الإجابة ذرياً، أعد المحاولة.', code: 'ATOMIC_OPERATION_FAILED' }, 503);
   if (!data?.accepted) return json({ error: data?.code || 'answer_rejected', code: data?.code }, data?.code === 'REQUEST_ID_CONFLICT' ? 409 : 400);
   return answerResult(data.requestId ?? requestId, data, Boolean(data.duplicate));
 }
@@ -316,7 +317,7 @@ async function reveal(supabase: any, userId: string, roomId: string, roomRoundId
   const { data, error } = await supabase.rpc('reveal_room_round_atomic', {
     p_room_id: roomId, p_round_id: roomRoundId, p_user_id: userId,
   });
-  if (error) return json({ error: error.message }, 503);
+  if (error) return json({ error: 'الخدمة غير متاحة مؤقتاً، حاول مرة أخرى.', code: 'SERVICE_UNAVAILABLE' }, 503);
   if (!data?.ok) return json({ error: 'الجولة غير نشطة أو غير موجودة.', code: data?.code }, 409);
   return json({ ok: true, status: 'revealed' });
 }
@@ -325,7 +326,7 @@ async function closeRound(supabase: any, userId: string, roomId: string, roomRou
   const { data, error } = await supabase.rpc('close_room_round_atomic', {
     p_room_id: roomId, p_round_id: roomRoundId, p_user_id: userId,
   });
-  if (error) return json({ error: error.message }, 503);
+  if (error) return json({ error: 'الخدمة غير متاحة مؤقتاً، حاول مرة أخرى.', code: 'SERVICE_UNAVAILABLE' }, 503);
   if (!data?.ok) return json({ error: 'الجولة غير موجودة أو مغلقة مسبقاً.', code: data?.code }, 409);
   return json({ ok: true, status: 'closed' });
 }

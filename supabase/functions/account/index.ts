@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 function json(data: unknown, status = 200) {
@@ -29,7 +30,7 @@ serveWithCors(async (req) => {
   if (!rate.allowed) return json({ error: 'تم تجاوز محاولات حذف الحساب، حاول لاحقًا.', code: 'RATE_LIMITED' }, 429);
 
   let body: { action?: string; confirmation?: string };
-  try { body = await req.json(); } catch { return json({ error: 'Invalid JSON body' }, 400); }
+  try { body = await readJsonWithLimit<any>(req, 64 * 1024, 3000); } catch { return json({ error: 'Invalid JSON body' }, 400); }
   if (body.action !== 'delete_account' || body.confirmation !== 'DELETE_ACCOUNT') {
     return json({ error: 'تأكيد حذف الحساب غير صحيح.', code: 'CONFIRMATION_REQUIRED' }, 400);
   }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Loader2, Swords, Users, Copy } from 'lucide-react';
@@ -30,6 +30,7 @@ export function TeamScreen() {
   const [busy, setBusy] = useState(false);
   const [queueStatus, setQueueStatus] = useState<string>('idle');
   const [msg, setMsg] = useState<string | null>(null);
+  const queuePollInFlight = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,6 +54,8 @@ export function TeamScreen() {
   useEffect(() => {
     if (!team || queueStatus === 'idle' || queueStatus === 'matched') return;
     const t = setInterval(async () => {
+      if (queuePollInFlight.current) return;
+      queuePollInFlight.current = true;
       try {
         const s = await teamQueueStatus();
         setQueueStatus(s.status);
@@ -60,6 +63,7 @@ export function TeamScreen() {
           navigate(`/match/${s.matchId}`);
         }
       } catch { /* */ }
+      finally { queuePollInFlight.current = false; }
     }, 2500);
     return () => clearInterval(t);
   }, [team, queueStatus, navigate]);

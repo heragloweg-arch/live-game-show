@@ -381,3 +381,84 @@ img, video, canvas { max-inline-size: 100%; block-size: auto; }
 @media (prefers-reduced-motion: reduce) {
   .q-btn-primary, .q-btn-secondary, .q-btn-ghost, .q-btn-gold { transition: none; }
 }
+
+
+/* Qaddaha Liquid Glass Arabic system — shared across every route. */
+:root {
+  --q-ink: #f7fbff;
+  --q-muted: rgba(227, 237, 247, .68);
+  --q-dim: rgba(227, 237, 247, .5);
+  --q-glass: rgba(19, 31, 51, .62);
+  --q-glass-strong: rgba(20, 34, 55, .82);
+  --q-glass-border: rgba(193, 229, 255, .18);
+  --q-glass-highlight: rgba(255, 255, 255, .13);
+  --q-cyan: #62e8f4;
+  --q-mint: #8cf0c4;
+  --q-gold: #f6d37a;
+  --q-violet: #b9a2ff;
+  --q-danger: #ff9eae;
+  --q-ease-out: cubic-bezier(.23, 1, .32, 1);
+  --q-ease-in-out: cubic-bezier(.77, 0, .175, 1);
+}
+
+html, body { background: #07101c; color: var(--q-ink); }
+body { font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif; }
+button, input, textarea, select { font: inherit; }
+
+.q-shell::before {
+  background:
+    radial-gradient(circle at 8% 4%, rgba(100, 232, 244, .14), transparent 26%),
+    radial-gradient(circle at 94% 14%, rgba(185, 162, 255, .16), transparent 28%),
+    radial-gradient(circle at 48% 100%, rgba(140, 240, 196, .08), transparent 34%),
+    linear-gradient(180deg, #091523 0%, #07101c 64%, #060d17 100%);
+}
+
+.q-card, .glass, .hero-card, .play-header, .play-hero, .daily-hero,
+.level-card, .daily-card, .reward-boost-card, .resume-banner, .play-mode-card,
+.play-upcoming-card, .daily-question-card, .room-entry-card, .room-live-header,
+.host-header, .bottom-nav {
+  border-color: var(--q-glass-border);
+  background: linear-gradient(145deg, rgba(255,255,255,.105), rgba(255,255,255,.035) 48%, rgba(89, 167, 206, .055));
+  box-shadow: 0 24px 70px rgba(0, 7, 18, .3), inset 0 1px 0 var(--q-glass-highlight);
+  backdrop-filter: blur(20px) saturate(125%);
+  -webkit-backdrop-filter: blur(20px) saturate(125%);
+}
+
+.q-card::before, .glass::before, .hero-card::before, .play-hero::before,
+.play-mode-card::before, .daily-question-card::before {
+  position: absolute; inset: 0; pointer-events: none; content: '';
+  background: linear-gradient(125deg, rgba(255,255,255,.10), transparent 25%, transparent 72%, rgba(98,232,244,.05));
+  opacity: .7;
+}
+.q-card, .glass, .hero-card, .play-hero, .play-mode-card, .daily-question-card { position: relative; isolation: isolate; }
+
+.q-btn, .q-field, .icon-button, .coin-pill, .hero-cta, .nav-item, .quick-item {
+  min-height: 44px;
+  border-radius: 14px;
+  transition: transform 160ms var(--q-ease-out), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+.q-btn-primary {
+  color: #062019;
+  border-color: rgba(181, 255, 220, .45);
+  background: linear-gradient(135deg, #c0ffe0 0%, #8cf0c4 45%, #62e8f4 100%);
+  box-shadow: 0 14px 30px rgba(98, 232, 244, .16), inset 0 1px rgba(255,255,255,.7);
+}
+.q-btn-secondary { border-color: rgba(193,229,255,.24); color: var(--q-ink); background: rgba(255,255,255,.085); }
+.q-btn-ghost { color: var(--q-muted); background: rgba(255,255,255,.025); }
+.q-btn-gold { color: #281b05; border-color: rgba(246,211,122,.48); background: linear-gradient(135deg, #fff1b5, var(--q-gold)); }
+.q-btn-primary:hover:not(:disabled), .q-btn-secondary:hover:not(:disabled), .q-btn-ghost:hover:not(:disabled), .q-btn-gold:hover:not(:disabled) { border-color: rgba(140,240,196,.7); box-shadow: 0 12px 28px rgba(98,232,244,.13); }
+.q-btn:active:not(:disabled), .icon-button:active, .coin-pill:active, .hero-cta:active { transform: scale(.97); }
+.q-field { border: 1px solid rgba(193,229,255,.2); color: var(--q-ink); background: rgba(4, 15, 28, .38); box-shadow: inset 0 1px rgba(255,255,255,.06); }
+.q-field::placeholder { color: rgba(227,237,247,.48); }
+.q-field:focus, .q-field:focus-within { border-color: rgba(98,232,244,.78); background: rgba(4,15,28,.52); box-shadow: 0 0 0 4px rgba(98,232,244,.12), inset 0 1px rgba(255,255,255,.08); }
+.q-state-success { border-color: rgba(140,240,196,.52); background: rgba(49, 170, 122, .16); color: #c6ffe4; }
+.q-state-error { border-color: rgba(255,158,174,.52); background: rgba(255, 90, 120, .13); color: #ffd5dc; }
+
+@media (hover: hover) and (pointer: fine) {
+  .q-card:hover, .glass:hover { border-color: rgba(193,229,255,.28); }
+  .quick-item:hover, .play-mode-card:hover, .play-upcoming-card:hover { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .q-btn, .q-field, .icon-button, .coin-pill, .hero-cta, .nav-item, .quick-item, .q-card, .glass { transition: none; }
+  .ambient-orb, .q-shell::after { animation: none; }
+}

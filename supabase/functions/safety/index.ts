@@ -2,6 +2,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 const categories = new Set(['harassment','hate','sexual_content','spam','cheating','unsafe_content','other']);
@@ -84,7 +85,7 @@ serveWithCors(async (req) => {
   const rate = await enforceRequestRateLimit(supabase, req, user.id, 'safety', 30, 60);
   if (!rate.allowed) return json({ error: 'تم تجاوز حد عمليات السلامة، حاول بعد قليل.', code: 'RATE_LIMITED' }, 429);
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return json({ error: 'Invalid JSON body' }, 400); }
+  try { body = await readJsonWithLimit<any>(req, 64 * 1024, 3000); } catch { return json({ error: 'Invalid JSON body' }, 400); }
   const action = String(body.action ?? '');
 
   if (action === 'report') {

@@ -6,6 +6,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { normalizeArabic } from '../_shared/arabic.ts';
 import { calculateScore, DEFAULT_SCORING } from '../_shared/scoring.ts';
 import { assertMatchParticipant, assertMatchNotFinished } from '../_shared/authz.ts';
@@ -40,7 +41,7 @@ serveWithCors(async (req) => {
     const rate = await enforceRequestRateLimit(supabase, req, user.id, 'answer', 60, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد المحاولات، حاول بعد قليل.', code: 'RATE_LIMITED' }, 429);
 
-    const body = await req.json();
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000);
     const { matchId, roundId, requestId, answer, clientTimestamp } = body;
 
     if (body.action === 'spend_lifeline' && body.lifelineType === 'fifty_fifty') {
@@ -51,7 +52,7 @@ serveWithCors(async (req) => {
       const wrong = (choices ?? []).filter((c: any) => !c.is_correct).map((c: any) => c.choice_id);
       const removed = wrong.slice(0, Math.max(0, Math.min(2, wrong.length)));
       const { data, error } = await supabase.rpc('spend_lifeline_fifty', { p_user_id: user.id, p_match_id: matchId, p_round_id: roundId, p_removed_choice_ids: removed });
-      if (error) return json({ error: error.message }, 400);
+      if (error) return json({ error: 'تعذر تنفيذ الطلب.', code: 'REQUEST_REJECTED' }, 400);
       return json(data);
     }
 
@@ -198,10 +199,10 @@ serveWithCors(async (req) => {
   } catch (err) {
     if (err instanceof AnswerStateError) {
       const status = err.code === 'INVALID_ARGUMENT' ? 400 : err.code === 'MATCH_PARTICIPANT_REQUIRED' ? 403 : 409;
-      return json({ error: err.message, code: err.code }, status);
+      return json({ error: 'تعذر تنفيذ الإجابة.', code: err.code || 'ANSWER_FAILED' }, status);
     }
     console.error('[answer]', err);
-    return json({ error: String(err) }, 500);
+    return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });
 

@@ -15,6 +15,7 @@ export function useMatchmaking() {
   const [waitedMs, setWaitedMs] = useState(0);
   const [aiFallback, setAiFallback] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollInFlight = useRef(false);
 
   const stopPolling = () => {
     if (pollRef.current) {
@@ -42,6 +43,8 @@ export function useMatchmaking() {
       // Start polling status
       stopPolling();
       pollRef.current = setInterval(async () => {
+        if (pollInFlight.current) return;
+        pollInFlight.current = true;
         try {
           const st = await getMatchmakingStatus();
           if (st.status === 'matched') {
@@ -58,7 +61,7 @@ export function useMatchmaking() {
           }
         } catch (e) {
           console.warn('[mm poll]', e);
-        }
+        } finally { pollInFlight.current = false; }
       }, 2000);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

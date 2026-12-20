@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
+import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 function json(data: unknown, status = 200) {
@@ -27,7 +28,7 @@ serveWithCors(async (req) => {
     const { data: { user }, error: authError } = await admin.auth.getUser(authorization.slice(7));
     if (authError || !user) return json({ error: 'Invalid token' }, 401);
 
-    const body = await req.json().catch(() => null);
+    const body = await readJsonWithLimit<any>(req, 64 * 1024, 3000).catch(() => null);
     if (!body || body.action !== 'app_open') return json({ error: 'Unsupported action' }, 400);
     const rate = await enforceRequestRateLimit(admin, req, user.id, 'analytics:app_open', 12, 60);
     if (!rate.allowed) return json({ error: 'تم تجاوز حد تسجيل الجلسات، حاول بعد قليل.', code: 'RATE_LIMITED', resetAt: rate.resetAt }, 429);
