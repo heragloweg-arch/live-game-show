@@ -44,7 +44,9 @@ function mapRow(row: Record<string, unknown>): UserProfile {
 export async function fetchProfile(userId: string): Promise<UserProfile | null> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('*')
+    .select(
+      'id, username, display_name, avatar_url, level, xp, xp_to_next, wins, losses, total_matches, coins, onboarding_done, is_owner, created_at, updated_at'
+    )
     .eq('id', userId)
     .maybeSingle();
 

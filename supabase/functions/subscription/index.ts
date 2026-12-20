@@ -144,7 +144,26 @@ serveWithCors(async (req) => {
 
       if (!catalogItem) return json({ error: 'Unknown product' }, 400);
 
-      // Atomically reserve token ownership before calling Google Play. A token cannot be claimed by another account.
+      const hasGoogleCreds = !!(
+        Deno.env.get('GOOGLE_PLAY_PACKAGE_NAME') &&
+        Deno.env.get('GOOGLE_PLAY_SERVICE_ACCOUNT_JSON')
+      );
+
+      if (!hasGoogleCreds) {
+        return json({
+          code: 'PLAY_VERIFY_REQUIRED',
+        }, 503);
+      }
+
+      // Verify with Google before claiming ownership. A client must not be able
+      // to DoS a real purchaser by reserving an unverified token first.
+      const verified = await verifySubscriptionPurchase(productId, purchaseToken);
+      if (!verified.ok || !verified.expiryTimeMillis) {
+        return json({ error: verified.error || 'Play did not return a valid expiry time', code: 'PLAY_VERIFY_FAILED' }, 402);
+      }
+
+      // Claim is still atomic after verification, so concurrent accounts cannot
+      // attach the same verified token to two profiles.
       const { data: reservation, error: reservationError } = await supabase.rpc('reserve_google_play_receipt_atomic', {
         p_user_id: user.id,
         p_product_id: productId,
@@ -155,20 +174,6 @@ serveWithCors(async (req) => {
         return json({ error: 'Purchase token is already linked or could not be reserved', code: 'PURCHASE_TOKEN_CONFLICT' }, 409);
       }
 
-      const hasGoogleCreds = !!(
-        Deno.env.get('GOOGLE_PLAY_PACKAGE_NAME') &&
-        Deno.env.get('GOOGLE_PLAY_SERVICE_ACCOUNT_JSON')
-      );
-
-      if (hasGoogleCreds) {
-        const verified = await verifySubscriptionPurchase(productId, purchaseToken);
-        if (!verified.ok || !verified.expiryTimeMillis) {
-          await supabase.from('purchase_receipts').update({
-            status: 'rejected',
-            verified_at: new Date().toISOString(),
-          }).eq('provider', 'google_play').eq('purchase_token', purchaseToken).eq('user_id', user.id);
-          return json({ error: verified.error || 'Play did not return a valid expiry time', code: 'PLAY_VERIFY_FAILED' }, 402);
-        }
         const { error: receiptUpdateError } = await supabase.from('purchase_receipts').update({
           status: 'verified',
           verified_at: new Date().toISOString(),
@@ -187,11 +192,6 @@ serveWithCors(async (req) => {
           }
         }
         return activated;
-      }
-
-      return json({
-        code: 'PLAY_VERIFY_REQUIRED',
-      }, 503);
     }
 
     if (action === 'verify_google_coin') {
@@ -253,12 +253,15 @@ serveWithCors(async (req) => {
             .maybeSingle();
         if (!catalogItem) continue;
         if (Deno.env.get('GOOGLE_PLAY_PACKAGE_NAME') && Deno.env.get('GOOGLE_PLAY_SERVICE_ACCOUNT_JSON')) {
+          const verified = await verifySubscriptionPurchase(productId, purchaseToken);
+          if (!verified.ok || !verified.expiryTimeMillis) continue;
+
+          // Claim only after Google has confirmed the purchase. This prevents
+          // an unverified token from blocking the legitimate purchaser.
           const { data: reservation, error: reservationError } = await supabase.rpc('reserve_google_play_receipt_atomic', {
             p_user_id: user.id, p_product_id: productId, p_purchase_token: purchaseToken, p_order_id: null,
           });
           if (reservationError || reservation?.ok !== true) continue;
-          const verified = await verifySubscriptionPurchase(productId, purchaseToken);
-          if (!verified.ok || !verified.expiryTimeMillis) continue;
           const { error: receiptUpdateError } = await supabase.from('purchase_receipts').update({
             status: 'verified', verified_at: new Date().toISOString(),
           }).eq('provider', 'google_play').eq('purchase_token', purchaseToken).eq('user_id', user.id);
