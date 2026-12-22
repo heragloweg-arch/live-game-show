@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -27,6 +27,7 @@ import { cn } from '../../utils/cn';
 import { isSoundEnabled, playSound, setSoundEnabled } from '../../utils/sound';
 import { getWeeklyJourney, type WeeklyJourneyDay } from '../../services/daily/weeklyJourneyApi';
 import { BottomAdBanner } from '../../components/ads/BottomAdBanner';
+import { isBottomNavItemActive } from './navigation';
 
 const container = {
   hidden: { opacity: 0 },
@@ -40,6 +41,7 @@ const item = {
 
 export function HomeScreen() {
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const { wallet, loadWallet, setWallet } = useWalletStore();
   const [soundEnabled, setSoundEnabledState] = useState(true);
@@ -198,17 +200,18 @@ export function HomeScreen() {
       </motion.div>
 
       <nav className="bottom-nav" aria-label="التنقل الرئيسي">
-        <NavItem to="/home" icon={<Home />} label="الرئيسية" active />
-        <NavItem to="/leaderboard" icon={<Medal />} label="الترتيب" />
+        <NavItem to="/home" icon={<Home />} label="الرئيسية" pathname={location.pathname} />
+        <NavItem to="/leaderboard" icon={<Medal />} label="الترتيب" pathname={location.pathname} />
         <Link to="/play" className="play-nav-button" aria-label="ابدأ اللعب"><Swords className="h-6 w-6" /></Link>
-        <NavItem to="/daily" icon={<Flame />} label="اليومي" />
-        <NavItem to="/profile" icon={<User />} label="حسابي" />
+        <NavItem to="/daily" icon={<Flame />} label="اليومي" pathname={location.pathname} />
+        <NavItem to="/profile" icon={<User />} label="حسابي" pathname={location.pathname} />
       </nav>
       <BottomAdBanner />
     </ScreenShell>
   );
 }
 
-function NavItem({ to, icon, label, active = false }: { to: string; icon: React.ReactNode; label: string; active?: boolean }) {
-  return <Link to={to} className={cn('nav-item', active && 'nav-item-active')}>{icon}<span>{label}</span></Link>;
+function NavItem({ to, icon, label, pathname }: { to: string; icon: React.ReactNode; label: string; pathname: string }) {
+  const active = isBottomNavItemActive(pathname, to);
+  return <Link to={to} className={cn('nav-item', active && 'nav-item-active')} aria-current={active ? 'page' : undefined}>{icon}<span>{label}</span></Link>;
 }
