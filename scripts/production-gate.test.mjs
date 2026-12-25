@@ -114,7 +114,7 @@ test('account deletion and server rate limiting are wired server-side', () => {
   const read = (path) => readFileSync(path, 'utf8');
   const account = read('supabase/functions/account/index.ts');
   const rateLimit = read('supabase/functions/_shared/rateLimit.ts');
-  const migration = read('supabase/migrations/20261019050000_account_deletion_rate_limits.sql');
+  const migration = read('supabase/migrations/20261225000001_resumable_account_deletion.sql');
   assert.match(account, /prepare_account_deletion/);
   assert.match(account, /auth\.admin\.deleteUser/);
   assert.match(rateLimit, /consume_rate_limit_atomic/);
