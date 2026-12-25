@@ -19,6 +19,7 @@ DECLARE
   v_coins INT;
   v_bal INT;
   v_existing UUID;
+  v_ledger_exists BOOLEAN;
   v_team_score INT := 0;
   v_ai_score INT := 0;
   v_top_human INT := 0;
@@ -43,11 +44,19 @@ BEGIN
        WHERE mp.match_id = p_match_id
          AND mp.user_id IS NOT NULL
          AND COALESCE(mp.is_ai, false) = false
-         AND NOT EXISTS (
-           SELECT 1 FROM public.xp_events xe
-           WHERE xe.user_id = mp.user_id
-             AND (xe.reference_id = p_match_id::text OR xe.match_id = p_match_id)
-             AND COALESCE(xe.type, xe.source) IN ('match_finish', 'match')
+         AND (
+           NOT EXISTS (
+             SELECT 1 FROM public.xp_events xe
+             WHERE xe.user_id = mp.user_id
+               AND (xe.reference_id = p_match_id::text OR xe.match_id = p_match_id)
+               AND COALESCE(xe.type, xe.source) IN ('match_finish', 'match')
+           )
+           OR NOT EXISTS (
+             SELECT 1 FROM public.wallet_ledger wl
+             WHERE wl.user_id = mp.user_id
+               AND wl.type = 'match_reward'
+               AND wl.reference_id = p_match_id::text
+           )
          )
      ) THEN
     RETURN jsonb_build_object('ok', true, 'already', true, 'winner_id', m.winner_id);
@@ -170,16 +179,28 @@ BEGIN
         wins = COALESCE(wins, 0) + CASE WHEN v_won THEN 1 ELSE 0 END,
         losses = COALESCE(losses, 0) + CASE WHEN (NOT v_won AND NOT v_draw) THEN 1 ELSE 0 END,
         total_matches = COALESCE(total_matches, 0) + 1,
-        coins = COALESCE(coins, 0) + v_coins,
         updated_at = v_now
-      WHERE id = p.user_id
-      RETURNING coins INTO v_bal;
+      WHERE id = p.user_id;
 
       INSERT INTO public.xp_events (user_id, source, amount, match_id, type, reference_id)
       VALUES (p.user_id, 'match_finish', v_xp, p_match_id, 'match_finish', p_match_id::text);
+    END IF;
+
+    SELECT EXISTS (
+      SELECT 1 FROM public.wallet_ledger wl
+      WHERE wl.user_id = p.user_id
+        AND wl.type = 'match_reward'
+        AND wl.reference_id = p_match_id::text
+    ) INTO v_ledger_exists;
+
+    IF NOT COALESCE(v_ledger_exists, false) THEN
+      UPDATE public.profiles
+      SET coins = COALESCE(coins, 0) + v_coins, updated_at = v_now
+      WHERE id = p.user_id
+      RETURNING coins INTO v_bal;
 
       -- Ledger persistence is part of settlement atomicity. If it fails,
-      -- abort the whole transaction so profile balances and XP cannot diverge.
+      -- abort the whole transaction so the balance cannot diverge.
       INSERT INTO public.wallet_ledger (user_id, amount, type, reference_id, balance_after)
       VALUES (p.user_id, v_coins, 'match_reward', p_match_id::text, v_bal);
     END IF;
