@@ -6,7 +6,10 @@ const read = (path) => readFileSync(path, 'utf8');
 
 test('CORS uses explicit production origins and rejects generic Railway matching', () => {
   const cors = read('supabase/functions/_shared/cors.ts');
-  assert.match(cors, /live-game-show-production-31045377\.up\.railway\.app/);
+  assert.match(cors, /live-game-show-production\.up\.railway\.app/);
+  assert.doesNotMatch(cors, /live-game-show-production-31045377/);
+  assert.match(cors, /CORS_EXTRA_ALLOWED_ORIGINS/);
+  assert.match(cors, /if \(requestOrigin && allowedOrigins\.has\(requestOrigin\)\)/);
   assert.doesNotMatch(cors, /isTrustedRailwayOrigin/);
   assert.doesNotMatch(cors, /up\\\.railway\\\.app\$\/i/);
 });
@@ -17,6 +20,7 @@ test('Webhook guard enforces bounded body reads and hashed IP rate limiting', ()
   assert.match(guard, /BODY_READ_TIMEOUT/);
   assert.match(guard, /webhook-ip:/);
   assert.match(guard, /enforceRateLimit/);
+  assert.match(guard, /getClientIp/);
 });
 
 test('Payment webhooks keep signature/OIDC verification and add retry ledger', () => {
@@ -46,4 +50,45 @@ test('Analytics outbox is advisory and cannot replace server-owned recording', (
   assert.match(analytics, /record_app_open_atomic/);
   assert.match(analytics, /enqueue_outbox_event_atomic/);
   assert.match(analytics, /if \(outboxError\) console\.error/);
+});
+
+
+test('Auth recovery completes PASSWORD_RECOVERY and updates the password', () => {
+  const store = read('src/store/authStore.ts');
+  const screen = read('src/screens/auth/AuthScreen.tsx');
+  assert.match(store, /event === 'PASSWORD_RECOVERY'/);
+  assert.match(store, /resetPasswordForEmail[\\s\\S]*mode=recovery/);
+  assert.match(store, /supabase\\.auth\\.updateUser\\(\\{ password \\}\\)/);
+  assert.match(screen, /تأكيد كلمة المرور الجديدة/);
+  assert.match(screen, /recoveryComplete/);
+});
+
+test('Breached password check uses k-anonymity and never sends the password', () => {
+  const check = read('src/services/auth/passwordBreachCheck.ts');
+  assert.match(check, /SHA-1/);
+  assert.match(check, /hash\\.slice\\(0, 5\\)/);
+  assert.match(check, /hash\\.slice\\(5\\)/);
+  assert.match(check, /api\\.pwnedpasswords\\.com\\/range/);
+  assert.doesNotMatch(check, /fetch\\([^)]*password/);
+  assert.match(check, /Add-Padding/);
+});
+
+test('Account deletion is resumable, idempotent, and service-role-only', () => {
+  const edge = read('supabase/functions/account/index.ts');
+  const migration = read('supabase/migrations/20261225000001_resumable_account_deletion.sql');
+  assert.match(edge, /prepare_account_deletion/);
+  assert.match(edge, /AUTH_DELETE_RETRYABLE/);
+  assert.match(edge, /finalize_account_deletion/);
+  assert.match(migration, /ON CONFLICT \\(user_id\\) DO NOTHING/);
+  assert.match(migration, /cleanup_completed_at/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\\.prepare_account_deletion/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\\.prepare_account_deletion\\(UUID\\) TO service_role/);
+});
+
+test('Rate limiting ignores client-controlled left-most X-Forwarded-For and X-Real-IP', () => {
+  const rate = read('supabase/functions/_shared/rateLimit.ts');
+  assert.match(rate, /hops\\[hops\\.length - 1\\]/);
+  assert.match(rate, /cf-connecting-ip/);
+  assert.doesNotMatch(rate, /x-real-ip/);
+  assert.doesNotMatch(rate, /split\\(\\x27,\\x27\\)\\[0\\]/);
 });
