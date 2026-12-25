@@ -109,7 +109,4 @@ BEGIN
   END IF;
 END $$;
 
-INSERT INTO supabase_migrations.schema_migrations(version, name)
-VALUES ('20261205000001', 'dedupe_content_and_fix_daily');
-
 COMMIT;
