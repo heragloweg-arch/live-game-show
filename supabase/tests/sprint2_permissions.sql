@@ -16,7 +16,6 @@ WITH checks AS (
         AND has_table_privilege(r.role,c.oid,p.priv)
     )
   UNION ALL
-  UNION ALL
   SELECT 'rls_auto_enable_event_trigger_is_installed',
     EXISTS (
       SELECT 1 FROM pg_event_trigger e
@@ -84,7 +83,6 @@ WITH checks AS (
     AND NOT has_table_privilege('authenticated','public.daily_pack_ad_claims','SELECT')
     AND NOT has_table_privilege('authenticated','public.daily_pack_ad_claims','INSERT')
     AND has_table_privilege('service_role','public.daily_pack_ad_claims','INSERT')
-  UNION ALL
   UNION ALL
   SELECT 'production_challenge_seed_ids_are_reproducible',
     (SELECT count(*) FROM public.challenges WHERE id IN (
