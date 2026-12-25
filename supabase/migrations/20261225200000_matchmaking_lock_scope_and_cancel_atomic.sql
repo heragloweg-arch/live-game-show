@@ -8,6 +8,10 @@ SET region = COALESCE(NULLIF(lower(btrim(region)), ''), 'mena'),
 WHERE region IS DISTINCT FROM COALESCE(NULLIF(lower(btrim(region)), ''), 'mena')
    OR difficulty IS NULL;
 
+CREATE INDEX IF NOT EXISTS idx_matchmaking_queue_bucket_joined
+  ON public.matchmaking_queue (region, difficulty, joined_at)
+  WHERE status = 'queued';
+
 ALTER TABLE public.matchmaking_queue
   ALTER COLUMN region SET DEFAULT 'mena',
   ALTER COLUMN region SET NOT NULL,
