@@ -24,11 +24,13 @@ const JOURNEY_POINTS = [
 export function AuthScreen() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
-  const { signInWithPassword, signUpWithPassword, resetPasswordForEmail, signInWithGoogle } = useAuthStore();
+  const { signInWithPassword, signUpWithPassword, resetPasswordForEmail, updatePassword, signInWithGoogle } = useAuthStore();
+  const recoveryComplete = useAuthStore((state) => state.isPasswordRecovery);
   const [mode, setMode] = useState<AuthMode>('signin');
   const [recovery, setRecovery] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -49,12 +51,23 @@ export function AuthScreen() {
     setMessage('');
     try {
       if (!email.trim() || !email.includes('@')) throw new Error('اكتب بريداً إلكترونياً صحيحاً.');
-      if (recovery) {
+      if (recovery && !recoveryComplete) {
         await resetPasswordForEmail(email);
-        setMessage('أرسلنا رابطًا لاستعادة كلمة المرور. افحص بريدك ثم عد إلى قدها.');
+        setMessage('إذا كان البريد مسجلًا، فستصلك رسالة لاستعادة كلمة المرور. افحص بريدك ثم افتح الرابط على هذا الجهاز.');
         return;
       }
-      if (password.length < 6) throw new Error('كلمة المرور يجب ألا تقل عن 6 أحرف.');
+      if (recoveryComplete) {
+        if (password.length < 8) throw new Error('كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.');
+        if (password !== confirmPassword) throw new Error('تأكيد كلمة المرور غير مطابق.');
+        await updatePassword(password);
+        setPassword('');
+        setConfirmPassword('');
+        setRecovery(false);
+        setMessage('تم تحديث كلمة المرور بنجاح.');
+        navigate('/home', { replace: true });
+        return;
+      }
+      if (password.length < 8) throw new Error('كلمة المرور يجب ألا تقل عن 8 أحرف.');
       if (mode === 'signup') {
         const result = await signUpWithPassword(email, password, displayName);
         if (result.needsEmailConfirmation) {
@@ -84,9 +97,11 @@ export function AuthScreen() {
     }
   };
 
-  const title = recovery ? 'استعد طريقك' : mode === 'signup' ? 'أنشئ حسابك وابدأ' : 'هل أنت قدها؟';
-  const description = recovery
-    ? 'أدخل بريدك وسنرسل لك رابطًا آمنًا لتعيين كلمة مرور جديدة.'
+  const title = recoveryComplete ? 'اختر كلمة مرور جديدة' : recovery ? 'استعد طريقك' : mode === 'signup' ? 'أنشئ حسابك وابدأ' : 'هل أنت قدها؟';
+  const description = recoveryComplete
+    ? 'أدخل كلمة مرور قوية ثم أكدها لحماية حسابك.'
+    : recovery
+      ? 'أدخل بريدك وسنرسل لك رابطًا آمنًا لتعيين كلمة مرور جديدة.'
     : mode === 'signup'
       ? 'احفظ تقدمك ومكافآتك وافتح رحلتك داخل غابة التحدي.'
       : 'سجّل دخولك لتواصل التحديات وتحفظ إنجازاتك ومكافآتك.';
@@ -130,20 +145,26 @@ export function AuthScreen() {
               <span>البريد الإلكتروني</span>
               <div className="q-field auth-input"><Mail size={18} /><input id="auth-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" dir="ltr" required disabled={busy} aria-invalid={Boolean(error)} /></div>
             </label>
-            {!recovery && (
+            {(!recovery || recoveryComplete) && (
               <label>
-                <span>كلمة المرور</span>
-                <div className="q-field auth-input"><LockKeyhole size={18} /><input id="auth-password" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6 أحرف على الأقل" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} dir="ltr" required disabled={busy} aria-invalid={Boolean(error)} /><button type="button" className="q-btn auth-reveal" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} disabled={busy}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
-                {mode === 'signin' && <button type="button" className="auth-inline-link" onClick={() => { setRecovery(true); setError(''); setMessage(''); }} disabled={busy}>نسيت كلمة المرور؟</button>}
+                <span>{recoveryComplete ? 'كلمة المرور الجديدة' : 'كلمة المرور'}</span>
+                <div className="q-field auth-input"><LockKeyhole size={18} /><input id="auth-password" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="8 أحرف على الأقل" autoComplete={mode === 'signup' || recoveryComplete ? 'new-password' : 'current-password'} dir="ltr" required disabled={busy} aria-invalid={Boolean(error)} /><button type="button" className="q-btn auth-reveal" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} disabled={busy}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+                {mode === 'signin' && !recoveryComplete && <button type="button" className="auth-inline-link" onClick={() => { setRecovery(true); setError(''); setMessage(''); }} disabled={busy}>نسيت كلمة المرور؟</button>}
+              </label>
+            )}
+            {recoveryComplete && (
+              <label>
+                <span>تأكيد كلمة المرور الجديدة</span>
+                <div className="q-field auth-input"><LockKeyhole size={18} /><input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="أعد كتابة كلمة المرور" autoComplete="new-password" dir="ltr" required disabled={busy} aria-invalid={Boolean(error)} /></div>
               </label>
             )}
             {error && <p id="auth-form-status" className="auth-alert auth-alert-error" role="alert" aria-live="assertive">{error}</p>}
             {message && <p id="auth-form-status" className="auth-alert auth-alert-success" role="status" aria-live="polite">{message}</p>}
-            <button className="q-btn q-btn-primary auth-submit" disabled={busy} aria-busy={busy}>{busy ? 'جارٍ تنفيذ الطلب…' : recovery ? 'إرسال رابط الاستعادة' : mode === 'signup' ? 'إنشاء الحساب والبدء' : 'دخول إلى قدها'}</button>
+            <button className="q-btn q-btn-primary auth-submit" disabled={busy} aria-busy={busy}>{busy ? 'جارٍ تنفيذ الطلب…' : recoveryComplete ? 'حفظ كلمة المرور الجديدة' : recovery ? 'إرسال رابط الاستعادة' : mode === 'signup' ? 'إنشاء الحساب والبدء' : 'دخول إلى قدها'}</button>
           </form>
 
-          {recovery ? (
-            <button type="button" className="q-btn auth-back" onClick={() => { setRecovery(false); setMessage(''); setError(''); }} disabled={busy}>العودة إلى تسجيل الدخول</button>
+          {recovery || recoveryComplete ? (
+            <button type="button" className="q-btn auth-back" onClick={() => { setRecovery(false); setPassword(''); setConfirmPassword(''); setMessage(''); setError(''); }} disabled={busy}>العودة إلى تسجيل الدخول</button>
           ) : (
             <>
               <div className="auth-divider"><span>أو</span></div>
