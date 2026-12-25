@@ -1,6 +1,6 @@
 -- Sprint 2 production permission assertions.
 -- Run with a privileged SQL editor after applying the matching migration.
-DO $$
+DO $sprint2$
 DECLARE
   bad_count integer;
 BEGIN
