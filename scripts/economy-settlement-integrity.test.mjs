@@ -12,6 +12,7 @@ test('Match settlement is not short-circuited merely because the final round clo
   assert.match(settlement, /public\.wallet_ledger/);
   assert.match(settlement, /v_ledger_exists/);
   assert.match(settlement, /match_reward:/);
+  assert.match(settlement, /MATCH_NOT_READY/);
 });
 
 test('XP and wallet rewards have independent durable idempotency markers', () => {
