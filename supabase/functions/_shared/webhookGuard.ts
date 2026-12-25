@@ -1,4 +1,4 @@
-import { enforceRateLimit } from './rateLimit.ts';
+import { enforceRateLimit, getClientIp } from './rateLimit.ts';
 
 type RateClient = { rpc: (name: string, args: Record<string, unknown>) => any };
 
@@ -35,8 +35,8 @@ export async function allowWebhookRequest(
   limit = 60,
   windowSeconds = 60,
 ): Promise<boolean> {
-  const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('cf-connecting-ip')?.trim() || 'unknown';
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(forwarded));
+  const clientIp = getClientIp(req);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clientIp));
   const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
   const result = await enforceRateLimit(supabase, `webhook-ip:${hash}`, `webhook:${action}`, limit, windowSeconds);
   return result.allowed;
