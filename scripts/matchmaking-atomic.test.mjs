@@ -34,6 +34,10 @@ const soloCoupleMigration = await readFile(
   new URL('../supabase/migrations/20261027132337_atomic_solo_couple_match_create.sql', import.meta.url),
   'utf8'
 );
+const matchmakingHook = await readFile(
+  new URL('../src/hooks/useMatchmaking.ts', import.meta.url),
+  'utf8'
+);
 const matchHandler = await readFile(
   new URL('../supabase/functions/match/index.ts', import.meta.url),
   'utf8'
@@ -169,4 +173,13 @@ test('Cancellation delegates to the atomic RPC and cannot delete a matched queue
   assert.match(handler, /supabase\.rpc\('cancel_matchmaking_atomic'/);
   assert.match(handler, /data\.status === 'matched'/);
   assert.doesNotMatch(handler, /from\('matchmaking_queue'\)\.delete\(\)/);
+});
+
+
+test('A cancellation racing a successful match preserves the matched state in the UI', () => {
+  assert.match(handler, /data\.status === 'matched'[\s\S]*message: 'تم العثور على منافس بالفعل\.'/);
+  assert.match(matchmakingHook, /const result = await cancelMatchmaking\(\)/);
+  assert.match(matchmakingHook, /if \(result\.status === 'matched'\)/);
+  assert.match(matchmakingHook, /setPhase\('matched'\)/);
+  assert.doesNotMatch(matchmakingHook, /catch \{\s*\/\* ignore \*\/\s*\}/);
 });
