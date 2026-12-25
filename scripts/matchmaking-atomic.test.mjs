@@ -44,7 +44,7 @@ const inviteMigration = await readFile(
 );
 
 const concurrencyMigration = await readFile(
-  new URL('../supabase/migrations/20261225200000_matchmaking_lock_scope_and_cancel_atomic.sql', import.meta.url),
+  new URL('../supabase/migrations/20261225195153_matchmaking_lock_scope_and_cancel_atomic.sql', import.meta.url),
   'utf8'
 );
 
