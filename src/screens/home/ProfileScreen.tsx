@@ -158,7 +158,7 @@ export function ProfileScreen() {
     setDeleteBusy(true); setAccountMessage(null);
     try {
       await deleteAccount();
-      await signOut();
+      await signOut().catch(() => undefined);
       navigate('/auth', { replace: true });
     } catch (e) {
       setAccountMessage(e instanceof Error ? e.message : 'تعذر حذف الحساب.');
