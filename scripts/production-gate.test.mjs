@@ -115,13 +115,14 @@ test('account deletion and server rate limiting are wired server-side', () => {
   const account = read('supabase/functions/account/index.ts');
   const rateLimit = read('supabase/functions/_shared/rateLimit.ts');
   const migration = read('supabase/migrations/20261225000001_resumable_account_deletion.sql');
+  const rateMigration = read('supabase/migrations/20261019050000_account_deletion_rate_limits.sql');
   assert.match(account, /prepare_account_deletion/);
   assert.match(account, /auth\.admin\.deleteUser/);
   assert.match(rateLimit, /consume_rate_limit_atomic/);
   assert.match(migration, /delete_account_data_atomic/);
   assert.match(migration, /prepare_account_deletion/);
   assert.match(migration, /cleanup_completed_at/);
-  assert.match(migration, /consume_rate_limit_atomic/);
+  assert.match(rateMigration, /consume_rate_limit_atomic/);
 });
 
 test('T1b RLS hardening blocks client writes to authoritative state', () => {
