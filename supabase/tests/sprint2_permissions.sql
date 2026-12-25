@@ -27,8 +27,9 @@ WITH checks AS (
     AND NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='profiles' AND policyname='profiles_select_public_basic')
   UNION ALL
   SELECT 'public_profile_rpc_is_explicitly_allowlisted',
-    has_function_privilege('anon','public.get_public_profiles(uuid[],integer)','EXECUTE')
-    AND has_function_privilege('authenticated','public.get_public_profiles(uuid[],integer)','EXECUTE')
+    NOT has_function_privilege('anon','public.get_public_profiles(uuid[],integer)','EXECUTE')
+    AND NOT has_function_privilege('authenticated','public.get_public_profiles(uuid[],integer)','EXECUTE')
+    AND has_function_privilege('service_role','public.get_public_profiles(uuid[],integer)','EXECUTE')
     AND EXISTS (
       SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
       WHERE n.nspname='public' AND p.proname='get_public_profiles' AND p.prosecdef
