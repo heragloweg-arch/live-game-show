@@ -1,52 +1,43 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 
-const configuredOrigins = (Deno.env.get('CORS_ALLOWED_ORIGIN') ?? Deno.env.get('TIKTOK_APP_ORIGIN') ?? 'https://qaddaha.app')
+const parseOrigins = (value: string | undefined) => (value ?? '')
   .split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/$/, ''))
   .filter(Boolean);
 
 const allowedOrigins = new Set([
-  ...configuredOrigins,
   'https://qaddaha.app',
   'https://www.qaddaha.app',
-  'https://live-game-show-production-31045377.up.railway.app',
-  'https://localhost',
-  'http://localhost',
+  'https://live-game-show-production.up.railway.app',
   'capacitor://localhost',
-  'http://127.0.0.1',
-  'https://127.0.0.1',
+  'https://localhost',
+  ...parseOrigins(Deno.env.get('CORS_ALLOWED_ORIGIN')),
+  ...parseOrigins(Deno.env.get('CORS_EXTRA_ALLOWED_ORIGINS')),
 ]);
 
-const fallbackOrigin = configuredOrigins[0] ?? 'https://qaddaha.app';
-
 export function getCorsHeaders(req?: Request): Record<string, string> {
-  const requestOrigin = req?.headers.get('Origin') ?? '';
-  const origin = requestOrigin && allowedOrigins.has(requestOrigin)
-    ? requestOrigin
-    : fallbackOrigin;
-  return {
-    'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  const requestOrigin = req?.headers.get('Origin')?.trim().replace(/\/$/, '') ?? '';
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-requested-with',
     'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
     'Vary': 'Origin',
   };
+  // Requests without Origin are non-browser clients; do not emit an arbitrary ACAO.
+  // Unknown browser origins receive no Access-Control-Allow-Origin header.
+  if (requestOrigin && allowedOrigins.has(requestOrigin)) {
+    headers['Access-Control-Allow-Origin'] = requestOrigin;
+  }
+  return headers;
 }
 
-// Kept for existing response helpers. serveWithCors applies the request-specific value.
+// Legacy response helpers are wrapped by serveWithCors, which replaces these headers per request.
 export const corsHeaders = getCorsHeaders();
 
 export function handleCors(req: Request): Response | null {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: getCorsHeaders(req) });
-  }
-  return null;
+  if (req.method !== 'OPTIONS') return null;
+  return new Response(null, { status: 204, headers: getCorsHeaders(req) });
 }
 
-/**
- * Wraps any Edge Function response so success and error JSON responses carry the
- * same request-specific CORS header. This is important for Capacitor's
- * https://localhost origin while retaining the Railway/web allowlist.
- */
 export function serveWithCors(handler: (req: Request) => Response | Promise<Response>) {
   return serve(async (req) => {
     const response = await handler(req);
