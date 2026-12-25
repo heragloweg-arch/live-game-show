@@ -81,10 +81,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Supabase CLI v2
+      - name: Set up Supabase CLI v3
         uses: supabase/setup-cli@v1
         with:
-          version: 2.81.3
+          version: 3.6.0
 
       - name: Start isolated local Supabase stack
         run: supabase start -x studio,edge-runtime,logflare,vector,imgproxy
