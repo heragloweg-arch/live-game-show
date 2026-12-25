@@ -181,5 +181,6 @@ test('A cancellation racing a successful match preserves the matched state in th
   assert.match(matchmakingHook, /const result = await cancelMatchmaking\(\)/);
   assert.match(matchmakingHook, /if \(result\.status === 'matched'\)/);
   assert.match(matchmakingHook, /setPhase\('matched'\)/);
+  assert.match(matchmakingHook, /st\.status === 'idle'[\s\S]*setPhase\('idle'\)/);
   assert.doesNotMatch(matchmakingHook, /catch \{\s*\/\* ignore \*\/\s*\}/);
 });
