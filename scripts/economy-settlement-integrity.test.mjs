@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const read = (path) => readFileSync(path, 'utf8');
-const settlement = read('supabase/migrations/20261225201500_atomic_match_settlement_ledger_integrity.sql');
+const settlement = read('supabase/migrations/20261225195156_atomic_match_settlement_ledger_integrity.sql');
 const match = read('supabase/functions/match/index.ts');
 const economy = read('supabase/functions/economy/index.ts');
 
