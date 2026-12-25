@@ -192,6 +192,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     );
     if (error) throw error;
     set({ isPasswordRecovery: false });
+    await get().bootstrap();
   },
 
   setPasswordRecovery: (active) => set({ isPasswordRecovery: active }),
