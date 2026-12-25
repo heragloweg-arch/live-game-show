@@ -128,8 +128,7 @@ BEGIN
 
   RETURN jsonb_build_object('status', 'matched', 'matchId', v_match_id, 'opponentId', v_opponent);
 END;
-$function$
-
+$function$;
 
 REVOKE ALL ON FUNCTION public.join_matchmaking_atomic(UUID, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.join_matchmaking_atomic(UUID, TEXT, TEXT) TO service_role;
