@@ -115,10 +115,12 @@ test('account deletion and server rate limiting are wired server-side', () => {
   const account = read('supabase/functions/account/index.ts');
   const rateLimit = read('supabase/functions/_shared/rateLimit.ts');
   const migration = read('supabase/migrations/20261019050000_account_deletion_rate_limits.sql');
-  assert.match(account, /delete_account_data_atomic/);
+  assert.match(account, /prepare_account_deletion/);
   assert.match(account, /auth\.admin\.deleteUser/);
   assert.match(rateLimit, /consume_rate_limit_atomic/);
   assert.match(migration, /delete_account_data_atomic/);
+  assert.match(migration, /prepare_account_deletion/);
+  assert.match(migration, /cleanup_completed_at/);
   assert.match(migration, /consume_rate_limit_atomic/);
 });
 
@@ -148,7 +150,8 @@ test('public deployment metadata is explicit and CORS is not wildcard', () => {
   const routes = JSON.parse(readFileSync('public/manus-routes.json', 'utf8'));
   assert.doesNotMatch(cors, /Access-Control-Allow-Origin['"]:\s*['"]\*['"]/);
   assert.doesNotMatch(cors, /isTrustedRailwayOrigin|\\.up\\.railway\\.app\$/);
-  assert.match(cors, /live-game-show-production-31045377\.up\.railway\.app/);
+  assert.match(cors, /live-game-show-production\.up\.railway\.app/);
+  assert.doesNotMatch(cors, /live-game-show-production-31045377/);
   assert.ok(Array.isArray(routes.routes) && routes.routes.some((route) => route.path === '/host'));
 });
 
