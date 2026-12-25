@@ -141,10 +141,10 @@ export function AuthScreen() {
                 <div className="q-field auth-input"><UserRound size={18} /><input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="اسمك في المنافسة" maxLength={32} autoComplete="nickname" disabled={busy} /></div>
               </label>
             )}
-            <label>
+            {!recoveryComplete && <label>
               <span>البريد الإلكتروني</span>
               <div className="q-field auth-input"><Mail size={18} /><input id="auth-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" dir="ltr" required disabled={busy} aria-invalid={Boolean(error)} /></div>
-            </label>
+            </label>}
             {(!recovery || recoveryComplete) && (
               <label>
                 <span>{recoveryComplete ? 'كلمة المرور الجديدة' : 'كلمة المرور'}</span>
