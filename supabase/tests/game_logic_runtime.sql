@@ -2,6 +2,9 @@
 -- All fixture rows are rolled back at the end.
 BEGIN;
 
+-- Match the service-role JWT context used by the Edge Function's server client.
+SELECT set_config('request.jwt.claim.role', 'service_role', true);
+
 INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at, raw_user_meta_data)
 VALUES
  ('00000000-0000-4000-8000-000000000031','authenticated','authenticated','qaddaha-runtime-31@example.invalid','','now()','now()','now()','{"username":"runtime_player_31","display_name":"Runtime Player 31"}'::jsonb),
