@@ -75,7 +75,7 @@ test('Breached password check uses k-anonymity and never sends the password', ()
 
 test('Account deletion is resumable, idempotent, and service-role-only', () => {
   const edge = read('supabase/functions/account/index.ts');
-  const migration = read('supabase/migrations/20261225000001_resumable_account_deletion.sql');
+  const migration = read('supabase/migrations/20261225134706_resumable_account_deletion.sql');
   assert.ok(edge.includes('prepare_account_deletion'));
   assert.ok(edge.includes('AUTH_DELETE_RETRYABLE'));
   assert.ok(edge.includes('finalize_account_deletion'));
