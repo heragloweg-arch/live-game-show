@@ -54,8 +54,17 @@ serveWithCors(async (req) => {
       return await joinQueue(supabase, user, body.difficulty ?? 'normal', body.region ?? 'mena');
     }
     if (action === 'cancel') {
-      await supabase.from('matchmaking_queue').delete().eq('user_id', user.id);
-      return json({ status: 'cancelled' });
+      const { data, error } = await supabase.rpc('cancel_matchmaking_atomic', {
+        p_user_id: user.id,
+      });
+      if (error || !data?.status) {
+        console.error('[matchmaking] atomic cancel failed', error ?? data);
+        return json({ error: 'تعذر إلغاء البحث بأمان. حاول مرة أخرى.', code: 'CANCEL_UNAVAILABLE' }, 503);
+      }
+      if (data.status === 'matched') {
+        return json({ status: 'matched', matchId: data.matchId, message: 'تم العثور على منافس بالفعل.' }, 409);
+      }
+      return json({ status: data.status });
     }
     if (action === 'status') {
       return await checkStatus(supabase, user.id);
