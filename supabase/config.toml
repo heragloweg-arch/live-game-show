@@ -61,3 +61,21 @@ verify_jwt = false
 
 [functions.google-play-rtdn]
 verify_jwt = false
+
+[functions.account]
+verify_jwt = true
+
+[functions.public-profiles]
+verify_jwt = true
+
+[functions.creator]
+verify_jwt = true
+
+[functions.team]
+verify_jwt = true
+
+[functions.analytics]
+verify_jwt = true
+
+[functions.tiktok]
+verify_jwt = false
