@@ -35,7 +35,8 @@ BEGIN
      OR position('public.wallet_ledger' IN v_settle) = 0
      OR position('EXCEPTION WHEN OTHERS THEN NULL' IN v_settle) > 0
      OR position('v_ledger_exists' IN v_settle) = 0
-     OR position('match_reward:' IN v_settle) = 0 THEN
+     OR position('match_reward:' IN v_settle) = 0
+     OR position('MATCH_NOT_READY' IN v_settle) = 0 THEN
     RAISE EXCEPTION 'Match settlement is not retry-safe and ledger-atomic';
   END IF;
   IF has_function_privilege('anon', 'public.settle_match(uuid)', 'EXECUTE')
