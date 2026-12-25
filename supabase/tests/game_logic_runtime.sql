@@ -37,6 +37,9 @@ DECLARE
   v_coins INTEGER;
   v_xp INTEGER;
   v_count INTEGER;
+  v_participants INTEGER;
+  v_xp_events INTEGER;
+  v_profile JSONB;
 BEGIN
   -- Finished match: first settlement awards once.
   v_result := public.settle_match('00000000-0000-4000-8000-000000000131');
@@ -47,7 +50,10 @@ BEGIN
 
   SELECT coins,xp INTO v_coins,v_xp FROM public.profiles WHERE id='00000000-0000-4000-8000-000000000031';
   IF v_coins <> 50 OR v_xp <> 50 THEN
-    RAISE EXCEPTION 'Winner reward mismatch: coins %, xp %',v_coins,v_xp;
+    SELECT count(*) INTO v_participants FROM public.match_participants WHERE match_id='00000000-0000-4000-8000-000000000131';
+    SELECT count(*) INTO v_xp_events FROM public.xp_events WHERE user_id='00000000-0000-4000-8000-000000000031';
+    SELECT to_jsonb(pr) INTO v_profile FROM public.profiles pr WHERE id='00000000-0000-4000-8000-000000000031';
+    RAISE EXCEPTION 'Winner reward mismatch: result %, coins %, xp %, profile %, participants %, xp_events %',v_result,v_coins,v_xp,v_profile,v_participants,v_xp_events;
   END IF;
 
   -- Explicit reward claim after settlement must observe the same ledger key.
