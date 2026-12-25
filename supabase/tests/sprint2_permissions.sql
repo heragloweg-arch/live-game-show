@@ -92,7 +92,7 @@ WITH checks AS (
     AND to_regclass('public.idx_solo_leaf_ad_boosts_user_id') IS NOT NULL
     AND to_regclass('public.idx_season_scores_user_id') IS NOT NULL
 )
-SELECT CASE WHEN bool_and(ok) THEN 1 ELSE 1/0 END AS all_assertions_passed
+SELECT 1 / CASE WHEN bool_and(ok) THEN 1 ELSE 0 END AS all_assertions_passed
 FROM checks;
 
 SELECT 'public_tables' AS metric, count(*)::text AS value
