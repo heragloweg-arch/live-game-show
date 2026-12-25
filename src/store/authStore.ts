@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { supabase } from '../services/supabase/client';
 import { ensureProfile, fetchProfile } from '../services/profile/profileApi';
 import type { UserProfile } from '../types';
+import { assertPasswordNotBreached } from '../services/auth/passwordBreachCheck';
 
 interface AuthState {
   user: UserProfile | null;
@@ -150,6 +151,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signUpWithPassword: async (email, password, displayName) => {
+    await assertPasswordNotBreached(password);
     const { data, error } = await withAuthTimeout(
       supabase.auth.signUp({
         email: email.trim(),
@@ -180,6 +182,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   updatePassword: async (password) => {
+    await assertPasswordNotBreached(password);
     const { data: { session }, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
     if (!session) throw new Error('انتهت جلسة الاستعادة. اطلب رابطًا جديدًا.');
