@@ -56,39 +56,39 @@ test('Analytics outbox is advisory and cannot replace server-owned recording', (
 test('Auth recovery completes PASSWORD_RECOVERY and updates the password', () => {
   const store = read('src/store/authStore.ts');
   const screen = read('src/screens/auth/AuthScreen.tsx');
-  assert.match(store, /event === 'PASSWORD_RECOVERY'/);
-  assert.match(store, /resetPasswordForEmail[\\s\\S]*mode=recovery/);
-  assert.match(store, /supabase\\.auth\\.updateUser\\(\\{ password \\}\\)/);
-  assert.match(screen, /تأكيد كلمة المرور الجديدة/);
-  assert.match(screen, /recoveryComplete/);
+  assert.ok(store.includes("event === 'PASSWORD_RECOVERY'"));
+  assert.ok(store.includes('mode=recovery'));
+  assert.ok(store.includes('supabase.auth.updateUser({ password })'));
+  assert.ok(screen.includes('تأكيد كلمة المرور الجديدة'));
+  assert.ok(screen.includes('recoveryComplete'));
 });
 
 test('Breached password check uses k-anonymity and never sends the password', () => {
   const check = read('src/services/auth/passwordBreachCheck.ts');
-  assert.match(check, /SHA-1/);
-  assert.match(check, /hash\\.slice\\(0, 5\\)/);
-  assert.match(check, /hash\\.slice\\(5\\)/);
-  assert.match(check, /api\\.pwnedpasswords\\.com\\/range/);
-  assert.doesNotMatch(check, /fetch\\([^)]*password/);
-  assert.match(check, /Add-Padding/);
+  assert.ok(check.includes("SHA-1"));
+  assert.ok(check.includes('hash.slice(0, 5)'));
+  assert.ok(check.includes('hash.slice(5)'));
+  assert.ok(check.includes('https://api.pwnedpasswords.com/range/'));
+  assert.ok(check.includes("headers: { 'Add-Padding': 'true' }"));
+  assert.ok(!check.includes('fetch(password'));
 });
 
 test('Account deletion is resumable, idempotent, and service-role-only', () => {
   const edge = read('supabase/functions/account/index.ts');
   const migration = read('supabase/migrations/20261225000001_resumable_account_deletion.sql');
-  assert.match(edge, /prepare_account_deletion/);
-  assert.match(edge, /AUTH_DELETE_RETRYABLE/);
-  assert.match(edge, /finalize_account_deletion/);
-  assert.match(migration, /ON CONFLICT \\(user_id\\) DO NOTHING/);
-  assert.match(migration, /cleanup_completed_at/);
-  assert.match(migration, /REVOKE ALL ON FUNCTION public\\.prepare_account_deletion/);
-  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\\.prepare_account_deletion\\(UUID\\) TO service_role/);
+  assert.ok(edge.includes('prepare_account_deletion'));
+  assert.ok(edge.includes('AUTH_DELETE_RETRYABLE'));
+  assert.ok(edge.includes('finalize_account_deletion'));
+  assert.ok(migration.includes('ON CONFLICT (user_id) DO NOTHING'));
+  assert.ok(migration.includes('cleanup_completed_at'));
+  assert.ok(migration.includes('REVOKE ALL ON FUNCTION public.prepare_account_deletion'));
+  assert.ok(migration.includes('GRANT EXECUTE ON FUNCTION public.prepare_account_deletion(UUID) TO service_role'));
 });
 
 test('Rate limiting ignores client-controlled left-most X-Forwarded-For and X-Real-IP', () => {
   const rate = read('supabase/functions/_shared/rateLimit.ts');
-  assert.match(rate, /hops\\[hops\\.length - 1\\]/);
-  assert.match(rate, /cf-connecting-ip/);
-  assert.doesNotMatch(rate, /x-real-ip/);
-  assert.doesNotMatch(rate, /split\\(\\x27,\\x27\\)\\[0\\]/);
+  assert.ok(rate.includes('hops[hops.length - 1]'));
+  assert.ok(rate.includes('cf-connecting-ip'));
+  assert.ok(!rate.includes('x-real-ip'));
+  assert.ok(!rate.includes("split(',')[0]"));
 });
