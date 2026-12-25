@@ -7,7 +7,6 @@ BEGIN;
 -- from content/question-bank outside supabase/migrations. ON CONFLICT keeps
 -- this safe when the rows already exist in production.
 -- No row is activated by this migration. Religious questions require specialist review.
-BEGIN;
 INSERT INTO public.challenges (id,type,subtype,prompt,difficulty,time_limit_ms,letter_pool,max_length,version,active,qa_status,qa_notes,weight,validation_mode,validation_rules) VALUES ('730f4e97a5a809d63672202584e9b240'::uuid,'knowledge'::challenge_type,'general'::challenge_subtype,'ما هي عاصمة كندا؟','normal'::difficulty_level,20000,ARRAY['و','ت','ا','و','ا','ب','ث','ج','ح','خ']::text[],5,42,false,'needs_review','Review queue; wording_review_required',1,'exact','{"source":"100_سؤال_مسابقات_عامة.docx","sourceQuestionNumber":1,"reviewFlags":["wording_review_required"],"answerEvidence":"literal_check_mark_only"}'::jsonb) ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.challenge_choices (challenge_id,choice_id,label,is_correct) VALUES ('730f4e97a5a809d63672202584e9b240'::uuid,'review_0','وتاوا',true) ON CONFLICT (challenge_id,choice_id) DO NOTHING;
 INSERT INTO public.challenge_choices (challenge_id,choice_id,label,is_correct) VALUES ('730f4e97a5a809d63672202584e9b240'::uuid,'review_1','تورونتو',false) ON CONFLICT (challenge_id,choice_id) DO NOTHING;
