@@ -186,6 +186,12 @@ BEGIN
       VALUES (p.user_id, 'match_finish', v_xp, p_match_id, 'match_finish', p_match_id::text);
     END IF;
 
+    -- Use the same lock as claim_match_reward_atomic so settlement and
+    -- the explicit reward-claim endpoint cannot both credit the same match.
+    PERFORM pg_advisory_xact_lock(
+      hashtextextended('match_reward:' || p.user_id::text || ':' || p_match_id::text, 0)
+    );
+
     SELECT EXISTS (
       SELECT 1 FROM public.wallet_ledger wl
       WHERE wl.user_id = p.user_id
