@@ -72,6 +72,37 @@ jobs:
       - name: Production dependency vulnerability audit
         run: npm audit --omit=dev --audit-level=high
 
+
+  database-clean-room:
+    name: Clean-room Supabase migration rebuild and permission assertions
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI v2
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+
+      - name: Start isolated local Supabase stack
+        run: supabase start -x studio,edge-runtime,logflare,vector,imgproxy
+
+      - name: Rebuild database from zero using repository migrations
+        run: supabase db reset --local --no-seed
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Run database security and integrity assertions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/sprint2_permissions.sql
+
   supabase-edge-typecheck:
     name: Supabase Edge Function typecheck
     runs-on: ubuntu-latest
