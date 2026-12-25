@@ -33,6 +33,10 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'error', 'not_found');
   END IF;
 
+  IF m.status NOT IN ('MATCH_FINISHED', 'FINAL_RESULT') OR m.ended_at IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'MATCH_NOT_READY');
+  END IF;
+
   -- A finished game is not necessarily a settled game: advance_match_round
   -- closes the final round first. Use durable per-player XP events as the
   -- settlement marker so the first finish call still pays exactly once.
