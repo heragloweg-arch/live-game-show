@@ -85,6 +85,17 @@ WITH checks AS (
     AND NOT has_table_privilege('authenticated','public.daily_pack_ad_claims','INSERT')
     AND has_table_privilege('service_role','public.daily_pack_ad_claims','INSERT')
   UNION ALL
+  UNION ALL
+  SELECT 'production_challenge_seed_ids_are_reproducible',
+    (SELECT count(*) FROM public.challenges WHERE id IN (
+      'a0000001-0a12-4000-8000-000000000001'::uuid,
+      'a0000001-0a12-4000-8000-000000000027'::uuid,
+      'a0000001-0a12-4000-8000-000000000031'::uuid,
+      'd26d5004-11a9-487c-bc25-4a51e7f47d43'::uuid,
+      '3c4ecf86-4e83-ac90-8339-c88d0355719f'::uuid,
+      '4f494a1e-9fcc-4807-9ee9-43053e282c05'::uuid
+    )) = 6
+  UNION ALL
   SELECT 'priority_fk_indexes_exist',
     to_regclass('public.idx_answer_submissions_user_id') IS NOT NULL
     AND to_regclass('public.idx_ad_reward_pending_match_id') IS NOT NULL
