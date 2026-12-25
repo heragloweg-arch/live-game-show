@@ -14,6 +14,9 @@ interface AuthState {
   signInOrCreateWithPassword: (email: string, password: string, displayName?: string) => Promise<{ needsEmailConfirmation: boolean }>;
   signUpWithPassword: (email: string, password: string, displayName?: string) => Promise<{ needsEmailConfirmation: boolean }>;
   resetPasswordForEmail: (email: string) => Promise<void>;
+  isPasswordRecovery: boolean;
+  updatePassword: (password: string) => Promise<void>;
+  setPasswordRecovery: (active: boolean) => void;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -78,6 +81,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isAnonymousSession: false,
   sessionLoading: true,
   isAuthenticated: false,
+  isPasswordRecovery: false,
 
   bootstrap: async () => {
     set({ sessionLoading: true });
@@ -168,12 +172,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   resetPasswordForEmail: async (email) => {
     const { error } = await withAuthTimeout(
       supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/auth` : undefined,
+        redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/auth?mode=recovery` : undefined,
       }),
       'إرسال رابط استعادة كلمة المرور',
     );
     if (error) throw error;
   },
+
+  updatePassword: async (password) => {
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!session) throw new Error('انتهت جلسة الاستعادة. اطلب رابطًا جديدًا.');
+    const { error } = await withAuthTimeout(
+      supabase.auth.updateUser({ password }),
+      'تحديث كلمة المرور',
+    );
+    if (error) throw error;
+    set({ isPasswordRecovery: false });
+  },
+
+  setPasswordRecovery: (active) => set({ isPasswordRecovery: active }),
 
   signInWithGoogle: async () => {
     const { error } = await withAuthTimeout(
@@ -188,7 +206,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   signOut: async () => {
     await supabase.auth.signOut();
-    set({ user: null, isAnonymousSession: false, isAuthenticated: false });
+    set({ user: null, isAnonymousSession: false, isAuthenticated: false, isPasswordRecovery: false });
   },
 
   refreshProfile: async () => {
@@ -206,7 +224,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
 if (typeof window !== 'undefined') {
   supabase.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT') useAuthStore.getState().setUser(null);
-    if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') void useAuthStore.getState().bootstrap();
+    const store = useAuthStore.getState();
+    if (event === 'PASSWORD_RECOVERY') store.setPasswordRecovery(true);
+    if (event === 'SIGNED_OUT') {
+      store.setUser(null);
+      store.setPasswordRecovery(false);
+    }
+    if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') void store.bootstrap();
   });
 }
