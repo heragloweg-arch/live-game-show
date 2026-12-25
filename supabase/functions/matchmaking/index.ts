@@ -62,7 +62,7 @@ serveWithCors(async (req) => {
         return json({ error: 'تعذر إلغاء البحث بأمان. حاول مرة أخرى.', code: 'CANCEL_UNAVAILABLE' }, 503);
       }
       if (data.status === 'matched') {
-        return json({ status: 'matched', matchId: data.matchId, message: 'تم العثور على منافس بالفعل.' }, 409);
+        return json({ status: 'matched', matchId: data.matchId, message: 'تم العثور على منافس بالفعل.' });
       }
       return json({ status: data.status });
     }
