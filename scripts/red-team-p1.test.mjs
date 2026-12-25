@@ -37,7 +37,7 @@ test('Payment webhooks keep signature/OIDC verification and add retry ledger', (
 });
 
 test('Outbox is restricted to service role and has SKIP LOCKED retry lifecycle', () => {
-  const migration = read('supabase/migrations/20261213010000_red_team_outbox_webhook_circuit.sql');
+  const migration = read('supabase/migrations/20261213005503_red_team_outbox_webhook_circuit_v2.sql');
   assert.match(migration, /ALTER TABLE public\.event_outbox ADD COLUMN IF NOT EXISTS next_attempt_at/);
   assert.match(migration, /FOR UPDATE SKIP LOCKED/);
   assert.match(migration, /dead_letter/);
