@@ -21,7 +21,7 @@ import { isFeatureEnabled } from '../../config/softLaunch';
 
 export function ProfileScreen() {
   const navigate = useNavigate();
-  const { user, signOut, refreshProfile } = useAuthStore();
+  const { user, signOut, refreshProfile, setUser } = useAuthStore();
   const { wallet, loadWallet } = useWalletStore();
   const { mode: themeMode, setMode: setThemeMode } = useThemeStore();
   const [editing, setEditing] = useState(false);
@@ -159,6 +159,7 @@ export function ProfileScreen() {
     try {
       await deleteAccount();
       await signOut().catch(() => undefined);
+      setUser(null);
       navigate('/auth', { replace: true });
     } catch (e) {
       setAccountMessage(e instanceof Error ? e.message : 'تعذر حذف الحساب.');
