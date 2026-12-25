@@ -1,3 +1,18 @@
+-- Restore challenge rows that were present in production but missing from the
+-- version-controlled seed migrations. Keep IDs stable because later migrations
+-- attach answer rows and content corrections to these identifiers.
+INSERT INTO public.challenges (
+  id, type, subtype, prompt, difficulty, time_limit_ms,
+  letter_pool, max_length, active, qa_status, weight
+) VALUES
+  ('a0000001-0a12-4000-8000-000000000001'::uuid, 'speed', 'movies', 'فيلم مصري: «الكبير أوي» بطولة؟', 'easy', 20000, ARRAY['أ','ح','م','د','م','ك','ي']::text[], 7, true, 'approved', 14),
+  ('a0000001-0a12-4000-8000-000000000027'::uuid, 'speed', 'people', 'كاتب «الأيام»؟', 'normal', 20000, ARRAY['ط','ه','ح','س','ي','ن']::text[], 6, true, 'approved', 14),
+  ('a0000001-0a12-4000-8000-000000000031'::uuid, 'speed', 'emoji', '🌙 + ⭐ في رمضان غالباً؟', 'easy', 20000, ARRAY['م','ا','ء']::text[], 3, true, 'approved', 14),
+  ('d26d5004-11a9-487c-bc25-4a51e7f47d43'::uuid, 'speed', 'letters', 'اسم ولد يبدأ بحرف ك (4 أحرف)', 'easy', 20000, ARRAY['ك','ر','ي','م']::text[], 4, true, 'approved', 20),
+  ('3c4ecf86-4e83-ac90-8339-c88d0355719f'::uuid, 'speed', 'letters', 'كوّن كلمة من: ح ب', 'easy', 20000, ARRAY['ح','ب']::text[], 2, true, 'approved', 14),
+  ('4f494a1e-9fcc-4807-9ee9-43053e282c05'::uuid, 'speed', 'letters', 'فاكهة بحرف ت (اختر: تين)', 'easy', 20000, ARRAY['ت','ي','ن']::text[], 3, true, 'approved', 20)
+ON CONFLICT (id) DO NOTHING;
+
 UPDATE public.challenges SET prompt = 'كاتب «الأيام»؟', letter_pool = ARRAY['ط','ه','ح','س','ي','ن']::text[], max_length = 6, active = true, qa_status = 'approved' WHERE id = 'a0000001-0a12-4000-8000-000000000027'::uuid;
 DELETE FROM public.challenge_answers WHERE challenge_id = 'a0000001-0a12-4000-8000-000000000027'::uuid;
 INSERT INTO public.challenge_answers (challenge_id, accepted_answer, normalized_answer) VALUES ('a0000001-0a12-4000-8000-000000000027'::uuid, 'طه حسين', 'طهحسين');
