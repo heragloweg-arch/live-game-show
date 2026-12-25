@@ -112,6 +112,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/game_logic_integrity.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/game_logic_runtime.sql
 
   supabase-edge-typecheck:
     name: Supabase Edge Function typecheck
