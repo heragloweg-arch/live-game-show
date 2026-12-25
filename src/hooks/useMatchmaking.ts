@@ -70,16 +70,29 @@ export function useMatchmaking() {
   }, []);
 
   const cancel = useCallback(async () => {
-    stopPolling();
     try {
-      await cancelMatchmaking();
-    } catch {
-      /* ignore */
+      const result = await cancelMatchmaking();
+      if (result.status === 'matched') {
+        stopPolling();
+        setMatchId(result.matchId ?? result.match?.matchId ?? null);
+        setAiFallback(Boolean(result.fallbackAi));
+        setError(null);
+        setPhase('matched');
+        return;
+      }
+      stopPolling();
+      setPhase('idle');
+      setMatchId(null);
+      setAiFallback(false);
+      setWaitedMs(0);
+      setError(null);
+    } catch (cancelError) {
+      // A failed cancellation must not silently present the player as idle:
+      // leave status polling active so a match already claimed by the server
+      // can still be surfaced.
+      setError(cancelError instanceof Error ? cancelError.message : 'تعذر تأكيد إلغاء البحث.');
+      setPhase('searching');
     }
-    setPhase('idle');
-    setMatchId(null);
-    setAiFallback(false);
-    setWaitedMs(0);
   }, []);
 
   useEffect(() => () => stopPolling(), []);
