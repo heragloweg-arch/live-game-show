@@ -86,6 +86,13 @@ jobs:
         with:
           version: 3.6.0
 
+      - name: Reject migrations that mutate Supabase's migration ledger
+        run: |
+          if grep -Rni 'supabase_migrations.schema_migrations' supabase/migrations; then
+            echo "Migration files must never write to the Supabase migration ledger directly."
+            exit 1
+          fi
+
       - name: Start isolated local Supabase stack
         run: supabase start -x studio,edge-runtime,logflare,vector,imgproxy
 
