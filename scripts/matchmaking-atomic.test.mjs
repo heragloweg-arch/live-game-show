@@ -43,6 +43,11 @@ const inviteMigration = await readFile(
   'utf8'
 );
 
+const concurrencyMigration = await readFile(
+  new URL('../supabase/migrations/20261225200000_matchmaking_lock_scope_and_cancel_atomic.sql', import.meta.url),
+  'utf8'
+);
+
 test('human matchmaking creates match, participants, rounds and queue transition in one SQL transaction', () => {
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.join_matchmaking_atomic/);
   assert.match(migration, /pg_advisory_xact_lock/);
@@ -140,4 +145,28 @@ test('Solo match creation rejects missing or invalid forest stages before callin
   assert.match(matchHandler, /Number\.isInteger\(journeyLeaf\)/);
   assert.match(matchHandler, /journeyBranch < 1 \|\| journeyBranch > 10/);
   assert.match(matchHandler, /journeyLeaf < 1 \|\| journeyLeaf > 10/);
+});
+
+
+test('Matchmaking join, AI fallback, and cancel share a per-player lock', () => {
+  const lock = "qaddaha:matchmaking:user:";
+  assert.match(concurrencyMigration, /PERFORM pg_advisory_xact_lock\(hashtextextended\('qaddaha:matchmaking:user:'/);
+  assert.equal((concurrencyMigration.match(/qaddaha:matchmaking:user:/g) ?? []).length >= 3, true);
+  assert.match(concurrencyMigration, /CREATE OR REPLACE FUNCTION public\.cancel_matchmaking_atomic/);
+  assert.match(concurrencyMigration, /REVOKE ALL ON FUNCTION public\.cancel_matchmaking_atomic\(UUID\) FROM PUBLIC, anon, authenticated/);
+  assert.match(concurrencyMigration, /GRANT EXECUTE ON FUNCTION public\.cancel_matchmaking_atomic\(UUID\) TO service_role/);
+  assert.ok(lock.length > 0);
+});
+
+test('Matchmaking queue locks are partitioned by normalized region and difficulty', () => {
+  assert.match(concurrencyMigration, /qaddaha:matchmaking:bucket:/);
+  assert.match(concurrencyMigration, /p_region := lower\(trim\(p_region\)\)/);
+  assert.match(concurrencyMigration, /q\.difficulty = v_difficulty/);
+  assert.doesNotMatch(concurrencyMigration, /qaddaha:matchmaking:join/);
+});
+
+test('Cancellation delegates to the atomic RPC and cannot delete a matched queue row', () => {
+  assert.match(handler, /supabase\.rpc\('cancel_matchmaking_atomic'/);
+  assert.match(handler, /data\.status === 'matched'/);
+  assert.doesNotMatch(handler, /from\('matchmaking_queue'\)\.delete\(\)/);
 });
