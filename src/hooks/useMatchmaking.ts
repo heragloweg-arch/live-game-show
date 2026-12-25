@@ -58,6 +58,13 @@ export function useMatchmaking() {
             setPhase('timeout');
           } else if (st.status === 'queued' && st.waitedMs) {
             setWaitedMs(st.waitedMs);
+          } else if (st.status === 'idle') {
+            stopPolling();
+            setPhase('idle');
+            setMatchId(null);
+            setAiFallback(false);
+            setWaitedMs(0);
+            setError(null);
           }
         } catch (e) {
           console.warn('[mm poll]', e);
