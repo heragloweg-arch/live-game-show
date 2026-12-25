@@ -16,6 +16,16 @@ WITH checks AS (
         AND has_table_privilege(r.role,c.oid,p.priv)
     )
   UNION ALL
+  UNION ALL
+  SELECT 'rls_auto_enable_event_trigger_is_installed',
+    EXISTS (
+      SELECT 1 FROM pg_event_trigger e
+      JOIN pg_proc p ON p.oid=e.evtfoid
+      JOIN pg_namespace n ON n.oid=p.pronamespace
+      WHERE e.evtname='ensure_rls' AND n.nspname='public' AND p.proname='rls_auto_enable'
+        AND e.evtenabled='O'
+    )
+  UNION ALL
   SELECT 'private_schema_not_client_accessible',
     NOT has_schema_privilege('anon','private','USAGE')
     AND NOT has_schema_privilege('authenticated','private','USAGE')
