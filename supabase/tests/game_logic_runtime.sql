@@ -2,11 +2,11 @@
 -- All fixture rows are rolled back at the end.
 BEGIN;
 
-INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at, raw_user_meta_data)
 VALUES
- ('00000000-0000-4000-8000-000000000031','authenticated','authenticated','qaddaha-runtime-31@example.invalid','','now()','now()','now()'),
- ('00000000-0000-4000-8000-000000000032','authenticated','authenticated','qaddaha-runtime-32@example.invalid','','now()','now()','now()'),
- ('00000000-0000-4000-8000-000000000033','authenticated','authenticated','qaddaha-runtime-33@example.invalid','','now()','now()','now()')
+ ('00000000-0000-4000-8000-000000000031','authenticated','authenticated','qaddaha-runtime-31@example.invalid','','now()','now()','now()','{"username":"runtime_player_31","display_name":"Runtime Player 31"}'::jsonb),
+ ('00000000-0000-4000-8000-000000000032','authenticated','authenticated','qaddaha-runtime-32@example.invalid','','now()','now()','now()','{"username":"runtime_player_32","display_name":"Runtime Player 32"}'::jsonb),
+ ('00000000-0000-4000-8000-000000000033','authenticated','authenticated','qaddaha-runtime-33@example.invalid','','now()','now()','now()','{"username":"runtime_player_33","display_name":"Runtime Player 33"}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.profiles (id, username, display_name)
