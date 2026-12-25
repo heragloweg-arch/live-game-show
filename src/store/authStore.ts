@@ -13,6 +13,7 @@ interface AuthState {
   signInWithPassword: (email: string, password: string) => Promise<void>;
   signInOrCreateWithPassword: (email: string, password: string, displayName?: string) => Promise<{ needsEmailConfirmation: boolean }>;
   signUpWithPassword: (email: string, password: string, displayName?: string) => Promise<{ needsEmailConfirmation: boolean }>;
+  resetPasswordForEmail: (email: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -162,6 +163,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ user: withAccountMeta(profile, data.user), isAnonymousSession: false, isAuthenticated: true, sessionLoading: false });
     }
     return { needsEmailConfirmation: Boolean(data.user && !data.session) };
+  },
+
+  resetPasswordForEmail: async (email) => {
+    const { error } = await withAuthTimeout(
+      supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/auth` : undefined,
+      }),
+      'إرسال رابط استعادة كلمة المرور',
+    );
+    if (error) throw error;
   },
 
   signInWithGoogle: async () => {

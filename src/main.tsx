@@ -16,6 +16,7 @@ function BootErrorScreen({ reason }: { reason: string }) {
         <p className="boot-copy">تم تشغيل نظام الحماية بدلاً من ترك شاشة سوداء. راجع إعدادات النشر التالية ثم أعد البناء.</p>
         <pre data-testid="boot-error">{reason}</pre>
         <p className="boot-build">build: {BUILD_ID}</p>
+        <button type="button" className="q-btn q-btn-primary boot-retry" onClick={() => window.location.reload()}>إعادة المحاولة</button>
       </section>
     </main>
   );
@@ -63,7 +64,7 @@ async function bootstrap() {
   // Render immediately. This prevents a failed optional import from ever leaving #root blank.
   if (root) {
     root.innerHTML = '';
-    root.appendChild(Object.assign(document.createElement('div'), { innerHTML: '<div class="boot-loading-screen" dir="rtl"><div class="boot-loading-card"><div class="boot-logo-fallback">ق</div><p class="boot-kicker">QADDAHA</p><h1>قدها؟ ابدأ التحدي</h1><p>جاري تجهيز عالم التحديات...</p><span class="boot-progress"></span></div></div>' }).firstElementChild!);
+    root.appendChild(Object.assign(document.createElement('div'), { innerHTML: '<div class="boot-loading-screen" dir="rtl" role="status" aria-live="polite"><div class="boot-loading-card"><div class="boot-logo-fallback">ق</div><p class="boot-kicker">QADDAHA</p><h1>قدها؟ ابدأ التحدي</h1><p>نجهز لك أول ورقة، لحظات فقط.</p><span class="boot-progress" aria-hidden="true"></span></div></div>' }).firstElementChild!);
   }
 
   try {
