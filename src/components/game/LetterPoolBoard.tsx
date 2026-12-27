@@ -10,11 +10,15 @@ interface Props {
   onComplete?: (value: string) => void;
   disabled?: boolean;
   feedback?: 'correct' | 'wrong' | 'timeout' | null;
+  showBuiltInHint?: boolean;
+  revealedLetters?: string[];
+  onRequestHint?: () => void;
+  hintDisabled?: boolean;
 }
 
 const DISTRACTORS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
 
-export function LetterPoolBoard({ letters, maxLength, onChange, onComplete, disabled, feedback = null }: Props) {
+export function LetterPoolBoard({ letters, maxLength, onChange, onComplete, disabled, feedback = null, showBuiltInHint = true, revealedLetters = [], onRequestHint, hintDisabled = false }: Props) {
   const lettersKey = letters.join('|');
   const answerLetters = useMemo(() => [...letters], [letters]);
   const shuffled = useMemo(() => {
@@ -146,10 +150,27 @@ export function LetterPoolBoard({ letters, maxLength, onChange, onComplete, disa
           </button>
         ))}
       </div>
+      {revealedLetters.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-amber-300/25 bg-amber-400/10 px-3 py-2 text-xs text-amber-100" aria-live="polite">
+          <span className="font-bold">الحروف المكشوفة بالترتيب:</span>
+          {revealedLetters.map((letter, index) => (
+            <span key={index} className="inline-flex items-center gap-1 rounded-lg bg-amber-300/15 px-2 py-1">
+              <span className="text-amber-100/60">#{index + 1}</span>
+              <strong className="text-base">{letter}</strong>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" className="q-btn inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-100" onClick={hint} disabled={disabled || picked.length >= limit}>
-          <Lightbulb className="h-3.5 w-3.5" /> تلميح: حرف من الإجابة
-        </button>
+        {onRequestHint ? (
+          <button type="button" className="q-btn inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-100" onClick={onRequestHint} disabled={disabled || hintDisabled}>
+            <Lightbulb className="h-3.5 w-3.5" /> {revealedLetters.length === 0 ? 'كشف حرف صحيح' : revealedLetters.length === 1 ? 'مساعدة إضافية' : 'اكتملت المساعدة'}
+          </button>
+        ) : showBuiltInHint ? (
+          <button type="button" className="q-btn inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-amber-100" onClick={hint} disabled={disabled || picked.length >= limit}>
+            <Lightbulb className="h-3.5 w-3.5" /> تلميح: حرف من الإجابة
+          </button>
+        ) : null}
         <button type="button" className="q-btn inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/80" onClick={undo} disabled={disabled || !picked.length}>
           <Delete className="h-3.5 w-3.5" /> حذف حرف
         </button>
