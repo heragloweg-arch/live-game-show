@@ -25,10 +25,14 @@ BEGIN
     RAISE EXCEPTION 'Expected one active qaddaha-cron-history-cleanup job, found %', v_history_jobs;
   END IF;
 
-  IF NOT has_function_privilege('anon', 'public.cleanup_rate_limit_buckets(integer)', 'EXECUTE') = false
-     OR NOT has_function_privilege('authenticated', 'public.cleanup_rate_limit_buckets(integer)', 'EXECUTE') = false
-     OR has_function_privilege('service_role', 'public.cleanup_rate_limit_buckets(integer)', 'EXECUTE') = false THEN
-    RAISE EXCEPTION 'cleanup_rate_limit_buckets execute grants are not fail-closed';
+  IF has_function_privilege('anon', 'public.cleanup_rate_limit_buckets(integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute cleanup_rate_limit_buckets';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.cleanup_rate_limit_buckets(integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated must not execute cleanup_rate_limit_buckets';
+  END IF;
+  IF NOT has_function_privilege('service_role', 'public.cleanup_rate_limit_buckets(integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'service_role must execute cleanup_rate_limit_buckets';
   END IF;
 END;
 $$;
