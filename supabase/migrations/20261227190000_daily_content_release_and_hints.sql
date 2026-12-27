@@ -141,6 +141,7 @@ DECLARE
   v_pack_id UUID;
   v_slot_count INTEGER;
   v_completed_count INTEGER;
+  v_hint_state_count INTEGER;
   v_challenge_ids UUID[];
   v_valid_slots INTEGER;
 BEGIN
@@ -193,7 +194,12 @@ BEGIN
   FROM public.daily_pack_completions
   WHERE pack_id = v_pack_id;
 
-  IF v_completed_count > 0 THEN
+  SELECT count(*) INTO v_hint_state_count
+  FROM public.daily_pack_hint_states hs
+  JOIN public.daily_pack_slots s ON s.id = hs.slot_id
+  WHERE s.pack_id = v_pack_id;
+
+  IF v_completed_count > 0 OR v_hint_state_count > 0 THEN
     RAISE EXCEPTION 'DAILY_PACK_ALREADY_STARTED_AND_INVALID';
   END IF;
 
