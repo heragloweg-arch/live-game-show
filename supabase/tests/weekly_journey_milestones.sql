@@ -73,25 +73,25 @@ BEGIN
     RAISE EXCEPTION 'WEEKLY_JOURNEY_STATE_CONTRACT_FAILED: %', v_state;
   END IF;
 
-  v_claim := private.claim_weekly_journey_reward_for_date(v_user, v_week, v_week + 6, 3);
+  v_claim := private.claim_weekly_journey_reward_for_date(v_user, v_week, v_week + 6, 3::SMALLINT);
   IF (v_claim->>'coinsAwarded')::INTEGER <> 40
      OR (v_claim->>'xpAwarded')::INTEGER <> 50
      OR COALESCE((v_claim->>'alreadyClaimed')::BOOLEAN, TRUE) THEN
     RAISE EXCEPTION 'WEEKLY_3_DAY_REWARD_FAILED: %', v_claim;
   END IF;
 
-  v_claim := private.claim_weekly_journey_reward_for_date(v_user, v_week, v_week + 6, 3);
+  v_claim := private.claim_weekly_journey_reward_for_date(v_user, v_week, v_week + 6, 3::SMALLINT);
   IF COALESCE((v_claim->>'alreadyClaimed')::BOOLEAN, FALSE) IS NOT TRUE THEN
     RAISE EXCEPTION 'WEEKLY_3_DAY_DUPLICATE_CLAIM_NOT_IDEMPOTENT: %', v_claim;
   END IF;
 
-  v_claim := private.claim_weekly_journey_reward_for_date(v_user, v_week, v_week + 6, 5);
+  v_claim := private.claim_weekly_journey_reward_for_date(v_user, v_week, v_week + 6, 5::SMALLINT);
   IF (v_claim->>'coinsAwarded')::INTEGER <> 80
      OR (v_claim->>'xpAwarded')::INTEGER <> 100 THEN
     RAISE EXCEPTION 'WEEKLY_5_DAY_REWARD_FAILED: %', v_claim;
   END IF;
 
-  v_claim := private.claim_weekly_journey_reward_for_date(v_user, v_week, v_week + 6, 7);
+  v_claim := private.claim_weekly_journey_reward_for_date(v_user, v_week, v_week + 6, 7::SMALLINT);
   IF (v_claim->>'coinsAwarded')::INTEGER <> 150
      OR (v_claim->>'xpAwarded')::INTEGER <> 200 THEN
     RAISE EXCEPTION 'WEEKLY_7_DAY_REWARD_FAILED: %', v_claim;
@@ -116,7 +116,7 @@ BEGIN
   END IF;
 
   BEGIN
-    PERFORM private.claim_weekly_journey_reward_for_date(v_user, v_week - 7, v_week - 1, 3);
+    PERFORM private.claim_weekly_journey_reward_for_date(v_user, v_week - 7, v_week - 1, 3::SMALLINT);
     RAISE EXCEPTION 'WEEKLY_MILESTONE_SHOULD_NOT_BE_CLAIMABLE_WITHOUT_THREE_DAYS';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM <> 'WEEKLY_MILESTONE_NOT_REACHED' THEN
