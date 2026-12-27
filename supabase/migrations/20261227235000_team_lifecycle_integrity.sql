@@ -46,6 +46,15 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'TEAM_OWNER_DUPLICATES_REQUIRE_MANUAL_RECONCILIATION';
   END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.teams team
+    JOIN public.team_members member ON member.user_id = team.owner_id
+    WHERE member.team_id <> team.id
+  ) THEN
+    RAISE EXCEPTION 'TEAM_OWNER_CANNOT_BE_MEMBER_OF_ANOTHER_TEAM';
+  END IF;
 END;
 $team_integrity$;
 
@@ -371,6 +380,7 @@ SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
 DECLARE
   v_team public.teams%ROWTYPE;
+  v_target_team_id UUID;
   v_count INTEGER;
   v_existing UUID;
 BEGIN
@@ -387,6 +397,7 @@ BEGIN
   WHERE upper(invite_code) = upper(trim(p_invite_code))
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'TEAM_NOT_FOUND'; END IF;
+  v_target_team_id := v_team.id;
 
   SELECT team_id INTO v_existing
   FROM public.team_members
@@ -406,15 +417,15 @@ BEGIN
   END IF;
 
   IF v_existing IS NOT NULL THEN
-    PERFORM private.team_leave_locked(p_user_id, v_team.id);
+    PERFORM private.team_leave_locked(p_user_id, v_target_team_id);
   ELSIF EXISTS (
     SELECT 1 FROM public.teams
     WHERE owner_id = p_user_id AND id <> v_team.id
   ) THEN
-    PERFORM private.team_leave_locked(p_user_id, v_team.id);
+    PERFORM private.team_leave_locked(p_user_id, v_target_team_id);
   END IF;
 
-  SELECT * INTO v_team FROM public.teams WHERE id = v_team.id FOR UPDATE;
+  SELECT * INTO v_team FROM public.teams WHERE id = v_target_team_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'TEAM_NOT_FOUND'; END IF;
 
   IF EXISTS (
@@ -652,18 +663,37 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
+DECLARE
+  v_owner UUID;
+  v_member_count INTEGER;
 BEGIN
-  IF NEW.status = 'queued' AND EXISTS (
-    SELECT 1
-    FROM public.tournament_teams entry
-    JOIN public.tournaments tournament ON tournament.id = entry.tournament_id
-    WHERE entry.team_id = NEW.team_id
-      AND (
-        tournament.status::TEXT IN ('registration', 'active')
-        OR (tournament.status::TEXT = 'completed' AND tournament.prizes_distributed = FALSE)
-      )
-  ) THEN
-    RAISE EXCEPTION 'TEAM_TOURNAMENT_LOCKED';
+  IF NEW.status = 'queued' THEN
+    SELECT team.owner_id,
+           (SELECT count(*)::INTEGER FROM public.team_members member WHERE member.team_id = team.id)
+    INTO v_owner, v_member_count
+    FROM public.teams AS team
+    WHERE team.id = NEW.team_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN RAISE EXCEPTION 'TEAM_NOT_FOUND'; END IF;
+    IF NEW.team_size < 1 OR NEW.team_size > 5
+       OR NEW.owner_id <> v_owner
+       OR NEW.team_size <> v_member_count THEN
+      RAISE EXCEPTION 'TEAM_QUEUE_ROSTER_MISMATCH';
+    END IF;
+
+    IF EXISTS (
+      SELECT 1
+      FROM public.tournament_teams entry
+      JOIN public.tournaments tournament ON tournament.id = entry.tournament_id
+      WHERE entry.team_id = NEW.team_id
+        AND (
+          tournament.status::TEXT IN ('registration', 'active')
+          OR (tournament.status::TEXT = 'completed' AND tournament.prizes_distributed = FALSE)
+        )
+    ) THEN
+      RAISE EXCEPTION 'TEAM_TOURNAMENT_LOCKED';
+    END IF;
   END IF;
   RETURN NEW;
 END;
@@ -681,9 +711,28 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, private, pg_temp
 AS $function$
+DECLARE
+  v_tournament_status TEXT;
+  v_member_count INTEGER;
 BEGIN
+  SELECT status::TEXT INTO v_tournament_status
+  FROM public.tournaments
+  WHERE id = NEW.tournament_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'TOURNAMENT_NOT_FOUND'; END IF;
+  IF v_tournament_status <> 'registration' THEN
+    RAISE EXCEPTION 'TOURNAMENT_REGISTRATION_CLOSED';
+  END IF;
+
   PERFORM 1 FROM public.teams WHERE id = NEW.team_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'TEAM_NOT_FOUND'; END IF;
+
+  SELECT count(*)::INTEGER INTO v_member_count
+  FROM public.team_members
+  WHERE team_id = NEW.team_id;
+  IF v_member_count <> NEW.member_count THEN
+    RAISE EXCEPTION 'TEAM_ROSTER_CHANGED';
+  END IF;
 
   IF EXISTS (
     SELECT 1 FROM public.team_match_queue queue
