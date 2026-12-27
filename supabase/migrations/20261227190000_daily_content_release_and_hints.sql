@@ -282,7 +282,15 @@ BEGIN
   END IF;
 
   SELECT
-    COALESCE(jsonb_agg(to_jsonb(x) ORDER BY x.slot_number), '[]'::jsonb),
+    COALESCE(jsonb_agg(jsonb_build_object(
+      'id', x.id,
+      'pack_id', x.pack_id,
+      'slot_number', x.slot_number,
+      'challenge_id', x.challenge_id,
+      'bonus_coins', x.bonus_coins,
+      'bonus_xp', x.bonus_xp,
+      'challenge', x.challenge
+    ) ORDER BY x.slot_number), '[]'::jsonb),
     count(*),
     count(DISTINCT x.prompt_key)
   INTO v_slots, v_slot_count, v_prompt_count
