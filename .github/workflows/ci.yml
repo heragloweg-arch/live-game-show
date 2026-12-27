@@ -45,6 +45,13 @@ jobs:
 
       - name: Production web build
         run: npm run build
+      - name: LiveKit control-plane smoke (when credentials are configured)
+        if: ${{ secrets.LIVEKIT_URL != '' && secrets.LIVEKIT_API_KEY != '' && secrets.LIVEKIT_API_SECRET != '' }}
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+        run: node scripts/livekit-control-plane-smoke.mjs
 
       - name: Edge and RPC contract inventory
         run: npm run verify:contracts
@@ -217,3 +224,5 @@ jobs:
         run: deno test supabase/functions/_shared/answerValidator_test.ts
       - name: Test W3C trace propagation and OTLP exporter payloads
         run: deno test supabase/functions/_shared/observability_test.ts
+      - name: Test LiveKit JWT signing and room grants
+        run: deno test supabase/functions/_shared/livekitToken_test.ts
