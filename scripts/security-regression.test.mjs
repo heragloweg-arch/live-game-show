@@ -17,6 +17,7 @@ const soloCoupleMigration = readFileSync('supabase/migrations/20261027132337_ato
 const dailyReleaseMigration = readFileSync('supabase/migrations/20261227185708_20261227190000_daily_content_release_and_hints.sql', 'utf8');
 const subscription = readFileSync('supabase/functions/subscription/index.ts', 'utf8');
 const team = readFileSync('supabase/functions/team/index.ts', 'utf8');
+const teamLifecycle = readFileSync('supabase/migrations/20261227235000_team_lifecycle_integrity.sql', 'utf8');
 const couple = readFileSync('supabase/functions/couple/index.ts', 'utf8');
 const matchmaking = readFileSync('supabase/functions/matchmaking/index.ts', 'utf8');
 const analytics = readFileSync('supabase/functions/analytics/index.ts', 'utf8');
@@ -124,11 +125,11 @@ test('Match invitation tokens use cryptographic randomness', () => {
 });
 
 test('Team and couple invitation codes use cryptographic randomness', () => {
-  for (const source of [team, couple]) {
-    const generator = source.match(/function code6\(\)[\s\S]*?\n\}/)?.[0] ?? '';
-    assert.match(generator, /crypto\.getRandomValues/);
-    assert.doesNotMatch(generator, /Math\.random/);
-  }
+  assert.match(teamLifecycle, /extensions\.gen_random_bytes/);
+  assert.doesNotMatch(team, /Math\.random/);
+  const generator = couple.match(/function code6\(\)[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.match(generator, /crypto\.getRandomValues/);
+  assert.doesNotMatch(generator, /Math\.random/);
 });
 
 test('Solo journey is a single-player tree and the app exposes no space lounge route', () => {
