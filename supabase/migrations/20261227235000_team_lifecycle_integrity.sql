@@ -269,7 +269,7 @@ BEGIN
 
   LOOP
     v_attempt := v_attempt + 1;
-    v_invite := upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 6));
+    v_invite := upper(substr(encode(extensions.gen_random_bytes(8), 'hex'), 1, 6));
     EXIT WHEN NOT EXISTS (
       SELECT 1 FROM public.teams WHERE invite_code = v_invite
     );
@@ -626,7 +626,7 @@ BEGIN
   v_owner := v_batch[1];
   LOOP
     v_attempt := v_attempt + 1;
-    v_invite := upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 6));
+    v_invite := upper(substr(encode(extensions.gen_random_bytes(8), 'hex'), 1, 6));
     EXIT WHEN NOT EXISTS (SELECT 1 FROM public.teams WHERE invite_code = v_invite);
     IF v_attempt >= 8 THEN RAISE EXCEPTION 'INVITE_CODE_GENERATION_FAILED'; END IF;
   END LOOP;
