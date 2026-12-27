@@ -123,6 +123,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/rate_limit_cleanup_schedule.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/daily_content_release_and_hints.sql
 
       - name: Create disposable local E2E users and export local-only credentials
         shell: bash
