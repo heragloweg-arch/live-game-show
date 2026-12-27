@@ -1,0 +1,196 @@
+-- End-to-end team league lifecycle: registration, schedule, match, result and bounded payout.
+BEGIN;
+
+SELECT set_config('request.jwt.claim.role', 'service_role', TRUE);
+
+INSERT INTO auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  created_at, updated_at, raw_user_meta_data
+)
+SELECT user_id, 'authenticated', 'authenticated',
+       'qaddaha-team-tournament-' || right(user_id::TEXT, 3) || '@example.invalid',
+       '', now(), now(), now(),
+       jsonb_build_object('username', 'team_tourney_' || right(user_id::TEXT, 3),
+                          'display_name', 'Team Tournament ' || right(user_id::TEXT, 3))
+FROM unnest(ARRAY[
+  '00000000-0000-4000-8000-000000000121'::UUID,
+  '00000000-0000-4000-8000-000000000122'::UUID,
+  '00000000-0000-4000-8000-000000000123'::UUID,
+  '00000000-0000-4000-8000-000000000124'::UUID
+]) AS users(user_id)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.profiles (id, username, display_name, coins, xp)
+SELECT user_id,
+       'team_tourney_' || right(user_id::TEXT, 3),
+       'Team Tournament ' || right(user_id::TEXT, 3),
+       0, 0
+FROM unnest(ARRAY[
+  '00000000-0000-4000-8000-000000000121'::UUID,
+  '00000000-0000-4000-8000-000000000122'::UUID,
+  '00000000-0000-4000-8000-000000000123'::UUID,
+  '00000000-0000-4000-8000-000000000124'::UUID
+]) AS users(user_id)
+ON CONFLICT (id) DO UPDATE
+SET username = EXCLUDED.username,
+    display_name = EXCLUDED.display_name,
+    coins = 0,
+    xp = 0;
+
+DO $team_tournament$
+DECLARE
+  u1 UUID := '00000000-0000-4000-8000-000000000121';
+  u2 UUID := '00000000-0000-4000-8000-000000000122';
+  u3 UUID := '00000000-0000-4000-8000-000000000123';
+  u4 UUID := '00000000-0000-4000-8000-000000000124';
+  team_a UUID;
+  team_b UUID;
+  invite_a TEXT;
+  invite_b TEXT;
+  tournament_id UUID;
+  entry_a UUID;
+  entry_b UUID;
+  fixture_id UUID;
+  match_id UUID;
+  payload JSONB;
+  total_ledger INTEGER;
+  coins_a INTEGER;
+  coins_b INTEGER;
+BEGIN
+  payload := public.create_team_atomic(u1, 'League Team A', 2);
+  team_a := (payload->'team'->>'id')::UUID;
+  invite_a := payload->'team'->>'invite_code';
+  PERFORM public.join_team_atomic(u2, invite_a);
+
+  payload := public.create_team_atomic(u3, 'League Team B', 2);
+  team_b := (payload->'team'->>'id')::UUID;
+  invite_b := payload->'team'->>'invite_code';
+  PERFORM public.join_team_atomic(u4, invite_b);
+
+  INSERT INTO public.tournaments(
+    slug, title, description, status, max_players, entry_coins,
+    prize_pool, rounds_total, difficulty, created_by, format, competition_mode
+  )
+  VALUES(
+    'team-runtime-' || substr(gen_random_uuid()::TEXT, 1, 8),
+    'Team Runtime E2E', 'rollback-only end-to-end fixture',
+    'registration', 8, 0, 5000, 10, 'normal', u1, 'round_robin', 'team_league'
+  )
+  RETURNING id INTO tournament_id;
+
+  payload := public.join_tournament_team_atomic(tournament_id, team_a, u1);
+  entry_a := (payload->>'tournamentTeamId')::UUID;
+  payload := public.join_tournament_team_atomic(tournament_id, team_b, u3);
+  entry_b := (payload->>'tournamentTeamId')::UUID;
+
+  IF (SELECT count(*) FROM public.tournament_team_members WHERE tournament_team_id = entry_a) <> 2
+     OR (SELECT count(*) FROM public.tournament_team_members WHERE tournament_team_id = entry_b) <> 2 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_ROSTER_SNAPSHOT_FAILED';
+  END IF;
+
+  payload := public.generate_team_round_robin(tournament_id);
+  IF (payload->>'generated')::INTEGER <> 1 THEN
+    RAISE EXCEPTION 'TEAM_ROUND_ROBIN_GENERATION_FAILED: %', payload;
+  END IF;
+
+  payload := public.generate_team_round_robin(tournament_id);
+  IF (payload->>'alreadyGenerated')::BOOLEAN IS DISTINCT FROM TRUE
+     OR (SELECT count(*) FROM public.tournament_matches WHERE tournament_id = tournament_id) <> 1 THEN
+    RAISE EXCEPTION 'TEAM_ROUND_ROBIN_RETRY_NOT_IDEMPOTENT';
+  END IF;
+
+  SELECT id, team_a_id, team_b_id
+  INTO fixture_id, entry_a, entry_b
+  FROM public.tournament_matches
+  WHERE tournament_id = tournament_id;
+
+  payload := public.start_tournament_team_match(fixture_id, u1);
+  match_id := (payload->>'matchId')::UUID;
+  IF match_id IS NULL OR (payload->>'teamSize')::INTEGER <> 2 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_START_FAILED: %', payload;
+  END IF;
+
+  payload := public.start_tournament_team_match(fixture_id, u1);
+  IF (payload->>'alreadyStarted')::BOOLEAN IS DISTINCT FROM TRUE
+     OR (payload->>'matchId')::UUID <> match_id THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_RETRY_NOT_IDEMPOTENT';
+  END IF;
+
+  IF (SELECT team_size FROM public.matches WHERE id = match_id) <> 2
+     OR (SELECT count(*) FROM public.match_participants WHERE match_id = match_id) <> 4
+     OR (SELECT count(*) FROM public.rounds WHERE match_id = match_id) <> 10 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_ROSTER_OR_ROUNDS_INVALID';
+  END IF;
+
+  UPDATE public.matches
+  SET status = 'MATCH_FINISHED'
+  WHERE id = match_id;
+
+  BEGIN
+    PERFORM public.report_tournament_team_result(fixture_id, u1, entry_a, TRUE);
+    RAISE EXCEPTION 'DRAW_WITH_WINNER_SHOULD_BE_REJECTED';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'DRAW_WINNER_CONFLICT' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.report_tournament_team_result(fixture_id, u1, NULL, FALSE);
+    RAISE EXCEPTION 'NON_DRAW_WITHOUT_WINNER_SHOULD_BE_REJECTED';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'WINNER_TEAM_REQUIRED' THEN RAISE; END IF;
+  END;
+
+  payload := public.report_tournament_team_result(fixture_id, u1, entry_a, FALSE);
+  IF (payload->>'pending')::INTEGER <> 0 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_RESULT_DID_NOT_COMPLETE';
+  END IF;
+
+  payload := public.report_tournament_team_result(fixture_id, u1, entry_a, FALSE);
+  IF (payload->>'already')::BOOLEAN IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_RESULT_RETRY_NOT_IDEMPOTENT';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.tournaments
+    WHERE id = tournament_id
+      AND status = 'completed'
+      AND champion_team_id = entry_a
+  ) THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_CHAMPION_NOT_RECORDED';
+  END IF;
+
+  payload := public.distribute_team_tournament_prizes(tournament_id);
+  IF (payload->>'rewardPerMember')::INTEGER <> 2500
+     OR (payload->>'totalPaid')::INTEGER <> 5000
+     OR (payload->>'retainedPool')::INTEGER <> 0 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_PRIZE_POOL_CAP_FAILED: %', payload;
+  END IF;
+
+  SELECT coins INTO coins_a FROM public.profiles WHERE id = u1;
+  SELECT coins INTO coins_b FROM public.profiles WHERE id = u2;
+  IF coins_a <> 2500 OR coins_b <> 2500
+     OR (SELECT coins FROM public.profiles WHERE id = u3) <> 0
+     OR (SELECT coins FROM public.profiles WHERE id = u4) <> 0 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_PRIZE_ALLOCATION_INVALID';
+  END IF;
+
+  SELECT count(*)::INTEGER INTO total_ledger
+  FROM public.wallet_ledger
+  WHERE reference_id LIKE tournament_id::TEXT || ':team:%';
+  IF total_ledger <> 2 THEN RAISE EXCEPTION 'TEAM_TOURNAMENT_LEDGER_COUNT_INVALID'; END IF;
+
+  payload := public.distribute_team_tournament_prizes(tournament_id);
+  IF (payload->>'already')::BOOLEAN IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_PRIZE_RETRY_NOT_IDEMPOTENT';
+  END IF;
+
+  IF (SELECT coins FROM public.profiles WHERE id = u1) <> 2500
+     OR (SELECT coins FROM public.profiles WHERE id = u2) <> 2500
+     OR (SELECT count(*) FROM public.wallet_ledger
+         WHERE reference_id LIKE tournament_id::TEXT || ':team:%') <> 2 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_RETRY_DUPLICATED_REWARD';
+  END IF;
+END;
+$team_tournament$;
+
+ROLLBACK;
