@@ -12,6 +12,8 @@ const team = read('supabase/functions/team/index.ts');
 const teamJoinAtomic = read('supabase/migrations/20261211145934_20261211000001_atomic_team_join.sql');
 const teamLifecycle = read('supabase/migrations/20261227235000_team_lifecycle_integrity.sql');
 const teamLifecycleSqlTest = read('supabase/tests/team_lifecycle_integrity.sql');
+const teamTournamentRuntime = read('supabase/migrations/20261227242000_team_tournament_runtime_integrity.sql');
+const teamTournamentSqlTest = read('supabase/tests/team_tournament_runtime.sql');
 const tournamentBracketClaim = read('supabase/migrations/20261211145953_20261211000002_atomic_tournament_bracket_claim.sql');
 const rateLimitCleanupMigration = read('supabase/migrations/20261211150005_20261211000003_rate_limit_cleanup_and_definer_search_path.sql');
 const historicalRateLimitMigration = read('supabase/migrations/20261019050000_account_deletion_rate_limits.sql');
@@ -102,6 +104,24 @@ test('Team lifecycle is atomic, single-team, and locked during active competitio
   assert.match(teamLifecycleSqlTest, /TEAM_MATCH_ACTIVE/);
   assert.match(teamLifecycleSqlTest, /TEAM_SIZE_MISMATCH/);
   assert.match(teamLifecycleSqlTest, /ONE_TEAM_PER_USER_INVARIANT_FAILED/);
+});
+
+test('Team league schedule, match, result and prize settlement are retry-safe', () => {
+  assert.match(teamTournamentRuntime, /alreadyGenerated/);
+  assert.match(teamTournamentRuntime, /TOURNAMENT_FIXTURE_INTEGRITY_ERROR/);
+  assert.match(teamTournamentRuntime, /v_team_size := v_entry_a\.member_count/);
+  assert.match(teamTournamentRuntime, /TEAM_ROSTER_SNAPSHOT_INVALID/);
+  assert.match(teamTournamentRuntime, /DRAW_WINNER_CONFLICT/);
+  assert.match(teamTournamentRuntime, /WINNER_TEAM_REQUIRED/);
+  assert.match(teamTournamentRuntime, /CHAMPION_TEAM_NOT_IN_TOURNAMENT/);
+  assert.match(teamTournamentRuntime, /LEAST\(\s*3000/);
+  assert.match(teamTournamentRuntime, /prizes_distributed = TRUE/);
+
+  assert.match(teamTournamentSqlTest, /TEAM_ROUND_ROBIN_RETRY_NOT_IDEMPOTENT/);
+  assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_MATCH_RETRY_NOT_IDEMPOTENT/);
+  assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_RESULT_RETRY_NOT_IDEMPOTENT/);
+  assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_PRIZE_RETRY_NOT_IDEMPOTENT/);
+  assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_PRIZE_POOL_CAP_FAILED/);
 });
 
 test('Tournament bracket generation has a serialized claim', () => {
