@@ -10,6 +10,8 @@ const roomScreen = read('src/screens/room/RoomScreen.tsx');
 const tournament = read('supabase/functions/tournament/index.ts');
 const team = read('supabase/functions/team/index.ts');
 const teamJoinAtomic = read('supabase/migrations/20261211145934_20261211000001_atomic_team_join.sql');
+const teamLifecycle = read('supabase/migrations/20261227235000_team_lifecycle_integrity.sql');
+const teamLifecycleSqlTest = read('supabase/tests/team_lifecycle_integrity.sql');
 const tournamentBracketClaim = read('supabase/migrations/20261211145953_20261211000002_atomic_tournament_bracket_claim.sql');
 const rateLimitCleanupMigration = read('supabase/migrations/20261211150005_20261211000003_rate_limit_cleanup_and_definer_search_path.sql');
 const historicalRateLimitMigration = read('supabase/migrations/20261019050000_account_deletion_rate_limits.sql');
@@ -64,6 +66,42 @@ test('Team invite joins lock the account and target team atomically', () => {
   assert.match(teamJoinAtomic, /WHERE user_id = p_user_id AND team_id <> v_team\.id/);
   assert.match(team, /supabase\.rpc\('join_team_atomic'/);
   assert.doesNotMatch(team, /const \{ count \} = await supabase\.from\('team_members'/);
+});
+
+test('Team lifecycle is atomic, single-team, and locked during active competitions', () => {
+  assert.match(teamLifecycle, /CREATE UNIQUE INDEX IF NOT EXISTS team_members_one_team_per_user_idx/);
+  assert.match(teamLifecycle, /CREATE UNIQUE INDEX IF NOT EXISTS teams_one_owned_team_per_user_idx/);
+  assert.match(teamLifecycle, /CREATE OR REPLACE FUNCTION public\.create_team_atomic/);
+  assert.match(teamLifecycle, /CREATE OR REPLACE FUNCTION public\.leave_team_atomic/);
+  assert.match(teamLifecycle, /CREATE OR REPLACE FUNCTION public\.set_team_capacity_atomic/);
+  assert.match(teamLifecycle, /CREATE OR REPLACE FUNCTION private\.team_leave_locked/);
+  assert.match(teamLifecycle, /owner_transferred/);
+  assert.match(teamLifecycle, /TEAM_CAPACITY_BELOW_ROSTER/);
+  assert.match(teamLifecycle, /TEAM_TOURNAMENT_LOCKED/);
+  assert.match(teamLifecycle, /TEAM_MATCH_ACTIVE/);
+  assert.match(teamLifecycle, /TEAM_SIZE_MISMATCH/);
+  assert.match(teamLifecycle, /qaddaha:team-membership/);
+  assert.match(teamLifecycle, /CREATE TRIGGER trg_guard_team_match_queue_tournament/);
+  assert.match(teamLifecycle, /CREATE TRIGGER trg_guard_tournament_team_registration/);
+  assert.match(teamLifecycle, /CREATE OR REPLACE FUNCTION public\.queue_team_match_atomic/);
+  assert.match(teamLifecycle, /CREATE OR REPLACE FUNCTION public\.join_tournament_team_atomic/);
+
+  assert.match(team, /supabase\.rpc\('create_team_atomic'/);
+  assert.match(team, /supabase\.rpc\('leave_team_atomic'/);
+  assert.match(team, /supabase\.rpc\('set_team_capacity_atomic'/);
+  assert.match(team, /supabase\.rpc\('join_team_atomic'/);
+  assert.match(team, /supabase\.rpc\('join_team_pickup_atomic'/);
+  assert.match(team, /queue\.status === 'matched'/);
+  assert.match(team, /\.eq\('status', 'queued'\)/);
+  assert.doesNotMatch(team, /from\('teams'\)\.insert/);
+  assert.doesNotMatch(team, /from\('teams'\)\.update/);
+  assert.doesNotMatch(team, /from\('team_members'\)\.delete/);
+
+  assert.match(teamLifecycleSqlTest, /TEAM_OWNER_TRANSFER_FAILED/);
+  assert.match(teamLifecycleSqlTest, /TEAM_TOURNAMENT_LOCKED/);
+  assert.match(teamLifecycleSqlTest, /TEAM_MATCH_ACTIVE/);
+  assert.match(teamLifecycleSqlTest, /TEAM_SIZE_MISMATCH/);
+  assert.match(teamLifecycleSqlTest, /ONE_TEAM_PER_USER_INVARIANT_FAILED/);
 });
 
 test('Tournament bracket generation has a serialized claim', () => {
