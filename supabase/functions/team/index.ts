@@ -155,7 +155,10 @@ serveWithCors(async (req) => {
       const { data: mem } = await supabase.from('team_members').select('team_id, role').eq('user_id', user.id).maybeSingle();
       if (!mem) return json({ status: 'idle' });
       if (mem.role !== 'owner') return json({ error: 'قائد الفريق فقط يمكنه إلغاء الطابور.' }, 403);
-      const { error } = await supabase.from('team_match_queue').delete().eq('team_id', mem.team_id);
+      const { data: queue } = await supabase.from('team_match_queue').select('status').eq('team_id', mem.team_id).maybeSingle();
+      if (!queue) return json({ status: 'idle' });
+      if (queue.status === 'matched') return json({ error: 'تم العثور على مباراة بالفعل؛ لا يمكن إلغاء المطابقة.' }, 409);
+      const { error } = await supabase.from('team_match_queue').delete().eq('team_id', mem.team_id).eq('status', 'queued');
       if (error) return json({ error: 'تعذر إلغاء الطابور.' }, 503);
       return json({ status: 'cancelled' });
     }
