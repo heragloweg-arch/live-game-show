@@ -212,35 +212,40 @@ serveWithCors(async (req) => {
     }
 
     if (action === 'get_pack') {
-      let { data: pack } = await supabase.from('daily_packs').select('*').eq('pack_date', day).eq('active', true).maybeSingle();
-      if (!pack) {
-        const { data: pool } = await supabase.from('challenges').select('id').eq('active', true).eq('qa_status', 'approved').not('letter_pool', 'is', null).not('max_length', 'is', null).limit(120);
-        if (!pool || pool.length < 3) return json({ error: 'Not enough production challenges' }, 500);
-        let hash = 0;
-        for (const ch of day) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-        const picks = [0, 1, 2].map((offset) => pool[(hash + offset * 17) % pool.length]);
-        const { data: created, error: createErr } = await supabase.from('daily_packs').upsert({
-          pack_date: day, title: 'رحلة اليوم', theme: 'mixed', bonus_coins: 80, bonus_xp: 100, active: true,
-        }, { onConflict: 'pack_date' }).select('*').single();
-        if (createErr || !created) return json({ error: 'تعذر تجهيز التحدي اليومي حالياً.', code: 'DAILY_PACK_UNAVAILABLE' }, 500);
-        pack = created;
-        await supabase.from('daily_pack_slots').upsert(
-          picks.map((p: any, i: number) => ({ pack_id: pack!.id, slot_number: i + 1, challenge_id: p.id, bonus_coins: 20 + i * 10, bonus_xp: 25 + i * 10 })),
-          { onConflict: 'pack_id,slot_number' },
-        );
+      const { data: ensuredPackId, error: ensureError } = await supabase.rpc('ensure_daily_pack_atomic', {
+        p_day: day,
+      });
+      if (ensureError || !ensuredPackId) {
+        console.error('[daily] ensure_daily_pack_atomic failed', ensureError?.message);
+        return json({ error: 'تعذر تجهيز أسئلة اليوم الثلاثة.', code: 'DAILY_PACK_UNAVAILABLE' }, 503);
       }
-      await supabase.from('retention_opens').insert({ user_id: user.id, surface: 'daily_pack', metadata: { date: day } });
-      const { data: slots, error: slotsErr } = await supabase.from('daily_pack_slots')
-        .select('id, slot_number, bonus_coins, bonus_xp, challenge:challenges!inner(id,type,subtype,prompt,difficulty,time_limit_ms,letter_pool,active,qa_status)')
-        .eq('pack_id', pack.id)
-        .eq('challenge.active', true)
-        .eq('challenge.qa_status', 'approved')
-        .not('challenge.letter_pool', 'is', null)
-        .not('challenge.max_length', 'is', null)
-        .order('slot_number');
-      if (slotsErr) return json({ error: 'تعذر تجهيز خانات التحدي اليومي.', code: 'DAILY_SLOTS_UNAVAILABLE' }, 500);
-      const { data: completed } = await supabase.from('daily_pack_completions').select('slot_id,outcome,points').eq('user_id', user.id).eq('pack_id', pack.id);
-      return json({ date: day, pack, slots: slots ?? [], completed: completed ?? [], streak: await getStreakRow(supabase, user.id) });
+
+      const { data: opened, error: openError } = await supabase.rpc('open_daily_pack', {
+        p_user_id: user.id,
+        p_pack_date: day,
+      });
+      if (openError || opened?.error || !opened?.pack || !Array.isArray(opened?.slots) || opened.slots.length !== 3) {
+        console.error('[daily] open_daily_pack failed', openError?.message ?? opened?.error);
+        return json({ error: 'حزمة اليوم غير مكتملة أو غير قابلة للعب.', code: 'DAILY_PACK_NOT_PLAYABLE' }, 503);
+      }
+
+      const { data: completed, error: completedError } = await supabase
+        .from('daily_pack_completions')
+        .select('slot_id,outcome,points')
+        .eq('user_id', user.id)
+        .eq('pack_id', ensuredPackId);
+      if (completedError) {
+        console.error('[daily] daily completions lookup failed', completedError.message);
+        return json({ error: 'تعذر تحميل تقدمك اليومي.', code: 'DAILY_PROGRESS_UNAVAILABLE' }, 503);
+      }
+
+      return json({
+        date: day,
+        pack: opened.pack,
+        slots: opened.slots,
+        completed: completed ?? [],
+        streak: await getStreakRow(supabase, user.id),
+      });
     }
 
     if (action === 'submit_slot') {
@@ -267,6 +272,25 @@ serveWithCors(async (req) => {
         alreadyCompleted: !!atomic?.alreadyCompleted, packComplete: !!atomic?.packComplete,
         perfectPack: !!atomic?.perfectPack, correctCount: atomic?.correctCount ?? 0,
         completed: atomic?.completed ?? 1, streak: await getStreakRow(supabase, user.id) });
+    }
+
+    if (action === 'hint_state' || action === 'reveal_hint') {
+      const slotId = String(body.slotId ?? '');
+      if (!slotId) return json({ error: 'slotId required', code: 'DAILY_SLOT_REQUIRED' }, 400);
+
+      const { data: hint, error: hintError } = await supabase.rpc('daily_pack_hint_atomic', {
+        p_user_id: user.id,
+        p_slot_id: slotId,
+        p_action: action === 'hint_state' ? 'state' : 'reveal',
+      });
+      if (hintError) {
+        const unavailable = /DAILY_SLOT_UNAVAILABLE|DAILY_ANSWER_KEY_UNAVAILABLE|DAILY_ANSWER_HINT_CONTRACT_INVALID/i.test(hintError.message);
+        return json({
+          error: unavailable ? 'المساعدة غير متاحة لهذا السؤال.' : 'تعذر تنفيذ المساعدة حالياً.',
+          code: unavailable ? 'DAILY_HINT_UNAVAILABLE' : 'DAILY_HINT_FAILED',
+        }, unavailable ? 409 : 503);
+      }
+      return json(hint ?? { status: 'unavailable' });
     }
 
     if (action === 'claim_ad_reward') {
