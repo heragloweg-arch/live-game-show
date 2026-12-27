@@ -155,10 +155,13 @@ serveWithCors(async (req) => {
         if (match && ['VS', 'ROUND_STARTING', 'ROUND_ACTIVE'].includes(match.status)) {
           return json({ status: 'matched', matchId: q.match_id, teamSize: q.team_size });
         }
-        await supabase.from('team_match_queue').delete()
+        let staleQueueDelete = supabase.from('team_match_queue').delete()
           .eq('team_id', mem.team_id)
-          .eq('status', 'matched')
-          .eq('match_id', q.match_id);
+          .eq('status', 'matched');
+        staleQueueDelete = q.match_id
+          ? staleQueueDelete.eq('match_id', q.match_id)
+          : staleQueueDelete.is('match_id', null);
+        await staleQueueDelete;
         return json({ status: 'idle' });
       }
       return json({ status: q.status, matchId: q.match_id, teamSize: q.team_size });
@@ -168,7 +171,7 @@ serveWithCors(async (req) => {
       const { data: mem } = await supabase.from('team_members').select('team_id, role').eq('user_id', user.id).maybeSingle();
       if (!mem) return json({ status: 'idle' });
       if (mem.role !== 'owner') return json({ error: 'قائد الفريق فقط يمكنه إلغاء الطابور.' }, 403);
-      const { data: queue } = await supabase.from('team_match_queue').select('status').eq('team_id', mem.team_id).maybeSingle();
+      const { data: queue } = await supabase.from('team_match_queue').select('status, match_id').eq('team_id', mem.team_id).maybeSingle();
       if (!queue) return json({ status: 'idle' });
       if (queue.status === 'matched') {
         const { data: match } = queue.match_id
@@ -177,10 +180,13 @@ serveWithCors(async (req) => {
         if (match && ['VS', 'ROUND_STARTING', 'ROUND_ACTIVE'].includes(match.status)) {
           return json({ error: 'تم العثور على مباراة بالفعل؛ لا يمكن إلغاء المطابقة.' }, 409);
         }
-        const { error } = await supabase.from('team_match_queue').delete()
+        let staleQueueDelete = supabase.from('team_match_queue').delete()
           .eq('team_id', mem.team_id)
-          .eq('status', 'matched')
-          .eq('match_id', queue.match_id);
+          .eq('status', 'matched');
+        staleQueueDelete = queue.match_id
+          ? staleQueueDelete.eq('match_id', queue.match_id)
+          : staleQueueDelete.is('match_id', null);
+        const { error } = await staleQueueDelete;
         if (error) return json({ error: 'تعذر تنظيف حالة المطابقة القديمة.' }, 503);
         return json({ status: 'cancelled' });
       }
