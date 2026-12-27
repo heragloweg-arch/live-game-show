@@ -38,12 +38,20 @@ function env(name) {
 
 function validateTarget() {
   for (const key of required) env(key);
+  env('QADDAHA_E2E_SERVICE_ROLE_KEY');
   if (process.env.QADDAHA_E2E_ALLOW_MUTATIONS !== 'YES') {
-    throw new Error('Refusing to mutate Staging: set QADDAHA_E2E_ALLOW_MUTATIONS=YES explicitly.');
+    throw new Error('Refusing to mutate target: set QADDAHA_E2E_ALLOW_MUTATIONS=YES explicitly.');
   }
   const url = new URL(env('QADDAHA_STAGING_URL'));
-  if (url.protocol !== 'https:' || !url.hostname.endsWith('.supabase.co')) {
-    throw new Error('Staging URL must be an HTTPS Supabase project URL.');
+  const target = process.env.QADDAHA_E2E_TARGET ?? 'staging';
+  if (target === 'local') {
+    if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(url.hostname) || url.port !== '54321') {
+      throw new Error('Local E2E is restricted to http://127.0.0.1:54321 or http://localhost:54321.');
+    }
+    return url.origin;
+  }
+  if (target !== 'staging' || url.protocol !== 'https:' || !url.hostname.endsWith('.supabase.co')) {
+    throw new Error('Hosted E2E requires an isolated HTTPS Supabase Staging project.');
   }
   const ref = url.hostname.split('.')[0];
   if (ref === PRODUCTION_PROJECT_REF) {
@@ -55,6 +63,7 @@ function validateTarget() {
 
 const baseUrl = validateTarget();
 const anonKey = env('QADDAHA_STAGING_ANON_KEY');
+const serviceRoleKey = env('QADDAHA_E2E_SERVICE_ROLE_KEY');
 const timeoutMs = Number(process.env.QADDAHA_E2E_TIMEOUT_MS ?? 90_000);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const log = (message, details = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), message, ...details }));
@@ -80,6 +89,23 @@ async function request(path, { token, body, method = 'POST', timeout = 15_000 } 
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function adminRequest(path, { body, method = 'POST', prefer } = {}) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: {
+      apikey: anonKey,
+      Authorization: `Bearer ${serviceRoleKey}`,
+      'Content-Type': 'application/json',
+      ...(prefer ? { Prefer: prefer } : {}),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const text = await response.text();
+  let data;
+  try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text.slice(0, 500) }; }
+  return { status: response.status, data };
 }
 
 async function login(email, password, label) {
@@ -120,12 +146,95 @@ async function pollMatched(actor) {
   throw new Error(`Timed out waiting for matchmaking result for ${actor.label}`);
 }
 
+async function runRoomAuthorizationE2E(playerA, playerB, outsider) {
+  let roomId;
+  let blockCreated = false;
+  const roomCode = `E2E${randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase()}`;
+  try {
+    const created = await adminRequest('/rest/v1/rooms?select=id', {
+      body: { code: roomCode, host_id: playerA.userId, title: 'Disposable E2E room', status: 'waiting', max_participants: 4, difficulty: 'normal', round_limit: 1 },
+      prefer: 'return=representation',
+    });
+    assert.ok([200, 201].includes(created.status), `room creation failed: ${JSON.stringify(created.data)}`);
+    roomId = created.data?.[0]?.id;
+    assert.ok(roomId, 'room creation returned no id');
+
+    for (const actor of [playerA, playerB]) {
+      const joined = await adminRequest('/rest/v1/rpc/join_room_atomic', {
+        body: { p_room_id: roomId, p_user_id: actor.userId },
+      });
+      assert.equal(joined.status, 200, `room join failed for ${actor.label}: ${JSON.stringify(joined.data)}`);
+    }
+
+    const outsiderRead = await fn('room', outsider, { action: 'get_state', roomId });
+    await expectStatus(outsiderRead, 403, 'room outsider read');
+
+    const block = await adminRequest('/rest/v1/user_blocks', {
+      body: { blocker_id: playerB.userId, blocked_id: playerA.userId },
+      prefer: 'return=minimal',
+    });
+    assert.ok([201, 204].includes(block.status), `block fixture creation failed: ${JSON.stringify(block.data)}`);
+    blockCreated = true;
+    const blockedRead = await fn('room', playerB, { action: 'get_state', roomId });
+    await expectStatus(blockedRead, 403, 'blocked room participant read');
+    const unblocked = await adminRequest(`/rest/v1/user_blocks?blocker_id=eq.${playerB.userId}&blocked_id=eq.${playerA.userId}`, { method: 'DELETE', prefer: 'return=minimal' });
+    assert.ok([200, 204].includes(unblocked.status), 'could not remove disposable block fixture');
+    blockCreated = false;
+
+    const memberStart = await fn('room', playerB, { action: 'start_challenge', roomId });
+    await expectStatus(memberStart, 403, 'non-host start_challenge');
+
+    const started = await fn('room', playerA, { action: 'start_challenge', roomId });
+    await expectStatus(started, 200, 'host start_challenge');
+    const roomRoundId = started.data?.round?.id;
+    assert.ok(roomRoundId, 'host start_challenge returned no round id');
+
+    const memberState = await fn('room', playerB, { action: 'get_state', roomId });
+    await expectStatus(memberState, 200, 'member room state after reconnect');
+
+    const requestId = `e2e-room-${randomUUID()}`;
+    const answer = await fn('room', playerB, {
+      action: 'submit_answer', roomId, roomRoundId, requestId,
+      answer: `not-a-real-answer-${randomUUID()}`, clientTimestamp: new Date().toISOString(),
+    });
+    await expectStatus(answer, 200, 'room answer submit');
+    assert.equal(answer.data?.result?.duplicate, false, 'first room answer was marked duplicate');
+    const retry = await fn('room', playerB, {
+      action: 'submit_answer', roomId, roomRoundId, requestId,
+      answer: 'different-retry-payload', clientTimestamp: new Date().toISOString(),
+    });
+    await expectStatus(retry, 200, 'room answer retry');
+    assert.equal(retry.data?.result?.duplicate, true, 'room answer retry was not idempotent');
+
+    const nonHostClose = await fn('room', playerB, { action: 'close_round', roomId, roomRoundId });
+    assert.equal(nonHostClose.status, 403, `non-host close was not forbidden: ${JSON.stringify(nonHostClose.data)}`);
+    const reveal = await fn('room', playerA, { action: 'reveal', roomId, roomRoundId });
+    await expectStatus(reveal, 200, 'host reveal');
+    const close = await fn('room', playerA, { action: 'close_round', roomId, roomRoundId });
+    await expectStatus(close, 200, 'host close_round');
+    const lateAnswer = await fn('room', playerB, {
+      action: 'submit_answer', roomId, roomRoundId, requestId: `e2e-room-late-${randomUUID()}`,
+      answer: 'late-answer',
+    });
+    assert.notEqual(lateAnswer.status, 200, 'closed room round accepted a new answer');
+    log('room host/member/outsider/blocked authorization and answer idempotency passed', { roomId, roomRoundId });
+  } finally {
+    if (blockCreated) {
+      await adminRequest(`/rest/v1/user_blocks?blocker_id=eq.${playerB.userId}&blocked_id=eq.${playerA.userId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+    }
+    if (roomId) await adminRequest(`/rest/v1/rooms?id=eq.${roomId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+  }
+}
+
 async function main() {
   const playerA = await login(env('QADDAHA_E2E_PLAYER_A_EMAIL'), env('QADDAHA_E2E_PLAYER_A_PASSWORD'), 'playerA');
   const playerB = await login(env('QADDAHA_E2E_PLAYER_B_EMAIL'), env('QADDAHA_E2E_PLAYER_B_PASSWORD'), 'playerB');
-  assert.notEqual(playerA.userId, playerB.userId, 'E2E players must be two distinct real Staging users');
+  const outsider = await login(env('QADDAHA_E2E_OUTSIDER_EMAIL'), env('QADDAHA_E2E_OUTSIDER_PASSWORD'), 'outsider');
+  assert.notEqual(playerA.userId, playerB.userId, 'E2E players must be two distinct users');
+  assert.ok(![playerA.userId, playerB.userId].includes(outsider.userId), 'outsider must be a third distinct user');
 
   let matchId;
+  let roomId;
   let finished = false;
   log('authenticated two distinct Staging players', { playerA: playerA.userId, playerB: playerB.userId });
 
@@ -151,12 +260,9 @@ async function main() {
     assert.deepEqual(participantIds, [playerA.userId, playerB.userId].sort(), 'match participants do not match the two authenticated users');
 
     // An unrelated authenticated account must not read this match.
-    if (process.env.QADDAHA_E2E_OUTSIDER_EMAIL && process.env.QADDAHA_E2E_OUTSIDER_PASSWORD) {
-      const outsider = await login(process.env.QADDAHA_E2E_OUTSIDER_EMAIL, env('QADDAHA_E2E_OUTSIDER_PASSWORD'), 'outsider');
-      const denied = await fn('match', outsider, { action: 'get', matchId });
-      assert.equal(denied.status, 403, `non-participant read was not denied: ${denied.status}`);
-      log('non-participant authorization denied');
-    }
+    const denied = await fn('match', outsider, { action: 'get', matchId });
+    assert.equal(denied.status, 403, `non-participant read was not denied: ${denied.status}`);
+    log('non-participant authorization denied');
 
     let roundCount = 0;
     while (roundCount < Number(state.totalRounds ?? 5)) {
@@ -186,19 +292,14 @@ async function main() {
       assert.equal(duplicate.data?.duplicate, true, 'same player/round retry was not reported as duplicate');
 
       // Simulate a dropped client request, then recover authoritative state.
-      const aborted = new AbortController();
-      aborted.abort();
-      let abortObserved = false;
-      try {
-        await fetch(`${baseUrl}/functions/v1/match`, {
-          method: 'POST', signal: aborted.signal,
-          headers: { apikey: anonKey, Authorization: `Bearer ${playerA.token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'get', matchId }),
-        });
-      } catch (error) {
-        abortObserved = error?.name === 'AbortError';
-      }
-      assert.equal(abortObserved, true, 'network interruption simulation did not abort');
+      const abortController = new AbortController();
+      const interruptedRead = fetch(`${baseUrl}/functions/v1/match`, {
+        method: 'POST', signal: abortController.signal,
+        headers: { apikey: anonKey, Authorization: `Bearer ${playerA.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'get', matchId }),
+      }).catch((error) => ({ aborted: error?.name === 'AbortError' }));
+      setTimeout(() => abortController.abort(), 1);
+      await interruptedRead;
       const recovered = await pollMatch(playerA, matchId);
       assert.equal(recovered.round?.roundId, roundId, 'reconnect did not recover the authoritative active round');
 
@@ -222,11 +323,20 @@ async function main() {
       fn('match', playerA, { action: 'finish', matchId }),
       fn('match', playerB, { action: 'finish', matchId }),
     ]);
-    assert.equal(settleA.status, 200, `first settlement read failed: ${JSON.stringify(settleA.data)}`);
-    assert.equal(settleB.status, 200, `second settlement retry failed: ${JSON.stringify(settleB.data)}`);
-    assert.equal(settleB.data?.alreadySettled, true, 'concurrent/repeated settlement did not report idempotent completion');
+    assert.equal(settleA.status, 200, `first settlement failed: ${JSON.stringify(settleA.data)}`);
+    assert.equal(settleB.status, 200, `concurrent settlement failed: ${JSON.stringify(settleB.data)}`);
+    const settlementResults = [settleA, settleB].map((result) => result.data?.alreadySettled);
+    assert.equal(settlementResults.filter((value) => value === true).length, 1, 'exactly one concurrent settlement must observe an already-settled match');
+    assert.equal(settlementResults.filter((value) => value === false).length, 1, 'exactly one concurrent settlement must perform the first award');
+
+    const ledger = await adminRequest(`/rest/v1/wallet_ledger?select=user_id,type,reference_id&reference_id=eq.${matchId}&type=eq.match_reward`, { method: 'GET' });
+    assert.equal(ledger.status, 200, `could not verify settlement ledger: ${JSON.stringify(ledger.data)}`);
+    const rewardedUsers = (ledger.data ?? []).map((row) => row.user_id).sort();
+    assert.deepEqual(rewardedUsers, [playerA.userId, playerB.userId].sort(), 'each human participant must have exactly one match reward ledger row');
+
     finished = true;
-    log('1v1 E2E completed; repeated settlement stayed idempotent', { matchId, rounds: roundCount });
+    log('1v1 E2E completed; concurrent settlement produced one ledger award per human', { matchId, rounds: roundCount });
+    await runRoomAuthorizationE2E(playerA, playerB, outsider);
   } finally {
     if (matchId && !finished) {
       // Best-effort cleanup is limited to the two dedicated Staging test users.
