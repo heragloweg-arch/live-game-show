@@ -110,18 +110,37 @@ serveWithCors(async (req) => {
     }
 
     if (action === 'weekly_journey') {
-      const now = new Date(Date.now() + 3 * 60 * 60 * 1000);
-      const today = now.toISOString().slice(0, 10);
-      const start = new Date(now);
-      start.setUTCDate(start.getUTCDate() - 6);
-      const startDate = start.toISOString().slice(0, 10);
-      const { data: packs, error: packsError } = await supabase.from('daily_packs').select('id,pack_date').gte('pack_date', startDate).lte('pack_date', today).order('pack_date');
-      if (packsError) return json({ error: packsError.message }, 500);
-      const packIds = (packs ?? []).map((p: any) => p.id);
-      const { data: completions } = packIds.length ? await supabase.from('daily_pack_completions').select('pack_id,slot_id').eq('user_id', user.id).in('pack_id', packIds) : { data: [] };
-      const counts = new Map<string, number>();
-      for (const row of completions ?? []) counts.set(row.pack_id, (counts.get(row.pack_id) ?? 0) + 1);
-      return json({ today, days: (packs ?? []).map((p: any) => ({ date: p.pack_date, completedSlots: Math.min(3, counts.get(p.id) ?? 0), complete: (counts.get(p.id) ?? 0) >= 3 })) });
+      const { data, error } = await supabase.rpc('get_weekly_journey_state', {
+        p_user_id: user.id,
+      });
+      if (error || !data) {
+        console.error('[economy] weekly journey state unavailable', error?.message);
+        return json({ error: 'تعذر تحميل رحلة الأسبوع حالياً.', code: 'WEEKLY_JOURNEY_UNAVAILABLE' }, 503);
+      }
+      return json(data);
+    }
+
+    if (action === 'weekly_journey_claim') {
+      const milestoneDays = Number(body.milestoneDays);
+      if (![3, 5, 7].includes(milestoneDays)) {
+        return json({ error: 'مرحلة المكافأة الأسبوعية غير صالحة.', code: 'WEEKLY_MILESTONE_INVALID' }, 400);
+      }
+
+      const { data, error } = await supabase.rpc('claim_weekly_journey_reward', {
+        p_user_id: user.id,
+        p_milestone_days: milestoneDays,
+      });
+      if (error || !data) {
+        const message = error?.message ?? '';
+        const notReached = /WEEKLY_MILESTONE_NOT_REACHED/i.test(message);
+        const invalid = /WEEKLY_MILESTONE_INVALID|WEEKLY_MILESTONE_NOT_CONFIGURED/i.test(message);
+        console.error('[economy] weekly journey claim rejected', { milestoneDays, code: notReached ? 'NOT_REACHED' : invalid ? 'INVALID' : 'FAILED' });
+        return json({
+          error: notReached ? 'أكمل عدد الأيام المطلوب أولاً.' : 'تعذر استلام المكافأة الأسبوعية حالياً.',
+          code: notReached ? 'WEEKLY_MILESTONE_NOT_REACHED' : invalid ? 'WEEKLY_MILESTONE_INVALID' : 'WEEKLY_MILESTONE_CLAIM_FAILED',
+        }, notReached ? 409 : invalid ? 400 : 503);
+      }
+      return json({ userId: user.id, ...data });
     }
 
     if (action === 'daily_bonus') {
