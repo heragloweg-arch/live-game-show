@@ -31,6 +31,13 @@ function json(data: unknown, status = 200) {
   });
 }
 
+class RoomAuthorizationError extends Error {
+  constructor(readonly status: number, readonly code: string) {
+    super(code);
+    this.name = 'RoomAuthorizationError';
+  }
+}
+
 serveWithCors(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
@@ -76,18 +83,23 @@ serveWithCors(async (req) => {
 
     return json({ error: 'Unknown action' }, 400);
   } catch (err) {
+    if (err instanceof RoomAuthorizationError) {
+      const message = err.status === 404 ? 'الغرفة غير موجودة.' : err.status === 409 ? 'الغرفة منتهية.' : 'هذه العملية متاحة لمضيف الغرفة فقط.';
+      return json({ error: message, code: err.code }, err.status);
+    }
     console.error('[room]', err);
     return json({ error: 'تعذر إتمام العملية حالياً.', code: 'INTERNAL_ERROR' }, 500);
   }
 });
 
 async function assertHost(supabase: any, roomId: string, userId: string) {
-  const { data: room } = await supabase.from('rooms').select('*').eq('id', roomId).single();
-  if (!room) throw new Error('Room not found');
-  if (room.host_id !== userId) throw new Error('Only host can do this');
-  if (room.status === 'ended') throw new Error('Room ended');
+  const { data: room, error } = await supabase.from('rooms').select('*').eq('id', roomId).maybeSingle();
+  if (error) throw new RoomAuthorizationError(503, 'ROOM_LOOKUP_UNAVAILABLE');
+  if (!room) throw new RoomAuthorizationError(404, 'ROOM_NOT_FOUND');
+  if (room.host_id !== userId) throw new RoomAuthorizationError(403, 'HOST_REQUIRED');
+  if (room.status === 'ended') throw new RoomAuthorizationError(409, 'ROOM_ENDED');
   const access = await isRoomParticipant(supabase, roomId, userId);
-  if (!access.allowed) throw new Error('Room safety check failed or membership unavailable');
+  if (!access.allowed) throw new RoomAuthorizationError(403, 'ROOM_PARTICIPANT_REQUIRED');
   return room;
 }
 
@@ -318,7 +330,7 @@ async function reveal(supabase: any, userId: string, roomId: string, roomRoundId
     p_room_id: roomId, p_round_id: roomRoundId, p_user_id: userId,
   });
   if (error) return json({ error: 'الخدمة غير متاحة مؤقتاً، حاول مرة أخرى.', code: 'SERVICE_UNAVAILABLE' }, 503);
-  if (!data?.ok) return json({ error: 'الجولة غير نشطة أو غير موجودة.', code: data?.code }, 409);
+  if (!data?.ok) return json({ error: 'الجولة غير نشطة أو غير موجودة.', code: data?.code }, data?.code === 'HOST_REQUIRED' ? 403 : 409);
   return json({ ok: true, status: 'revealed' });
 }
 
@@ -327,7 +339,7 @@ async function closeRound(supabase: any, userId: string, roomId: string, roomRou
     p_room_id: roomId, p_round_id: roomRoundId, p_user_id: userId,
   });
   if (error) return json({ error: 'الخدمة غير متاحة مؤقتاً، حاول مرة أخرى.', code: 'SERVICE_UNAVAILABLE' }, 503);
-  if (!data?.ok) return json({ error: 'الجولة غير موجودة أو مغلقة مسبقاً.', code: data?.code }, 409);
+  if (!data?.ok) return json({ error: 'الجولة غير موجودة أو مغلقة مسبقاً.', code: data?.code }, data?.code === 'HOST_REQUIRED' ? 403 : 409);
   return json({ ok: true, status: 'closed' });
 }
 
