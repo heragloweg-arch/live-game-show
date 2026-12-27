@@ -17,6 +17,10 @@ type Props = {
   onSubmit: (value: string) => void;
   onComplete?: (value: string) => void;
   placeholder?: string;
+  showBuiltInHint?: boolean;
+  revealedLetters?: string[];
+  onRequestHint?: () => void;
+  hintDisabled?: boolean;
 };
 
 function lettersOf(challenge: ChallengeContractView) {
@@ -35,6 +39,10 @@ export function UnifiedAnswerInput({
   onSubmit,
   onComplete,
   placeholder = 'اكتب إجابتك هنا',
+  showBuiltInHint = true,
+  revealedLetters = [],
+  onRequestHint,
+  hintDisabled = false,
 }: Props) {
   const submittedRef = useRef<string | null>(null);
   const letters = lettersOf(challenge);
@@ -102,6 +110,10 @@ export function UnifiedAnswerInput({
         }}
         disabled={disabled}
         feedback={feedback}
+        showBuiltInHint={showBuiltInHint}
+        revealedLetters={revealedLetters}
+        onRequestHint={onRequestHint}
+        hintDisabled={hintDisabled}
       />
     );
   }
