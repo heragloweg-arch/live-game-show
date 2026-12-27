@@ -189,6 +189,14 @@ $daily_hint_test$;
 
 DO $privileges$
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'idx_ad_reward_pending_daily_slot_fk'
+  ) THEN
+    RAISE EXCEPTION 'Daily hint foreign key index is missing';
+  END IF;
+
   IF has_function_privilege('anon', 'public.daily_pack_hint_atomic(uuid,uuid,text)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.daily_pack_hint_atomic(uuid,uuid,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Daily hint RPC must not be callable by client roles';
