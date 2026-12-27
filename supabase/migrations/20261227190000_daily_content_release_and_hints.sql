@@ -98,6 +98,139 @@ BEGIN
 END;
 $solo_release$;
 
+-- Solo journey must consume its published five-question sheet, never sample a
+-- fresh random set at match creation time.
+CREATE OR REPLACE FUNCTION public.create_solo_match_atomic(
+  p_user_id UUID,
+  p_journey_branch INT,
+  p_journey_leaf INT,
+  p_format TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $function$
+DECLARE
+  v_profile public.profiles%ROWTYPE;
+  v_match_id UUID;
+  v_challenges UUID[] := ARRAY[]::UUID[];
+  v_plan TEXT[] := ARRAY[]::TEXT[];
+  v_round INT;
+  v_stage INT;
+  v_challenge UUID;
+  v_actual_difficulty TEXT;
+  v_format TEXT := lower(coalesce(nullif(trim(p_format), ''), 'mixed'));
+BEGIN
+  IF p_user_id IS NULL THEN RAISE EXCEPTION 'USER_ID_REQUIRED'; END IF;
+  IF v_format NOT IN ('mixed', 'speed', 'letters', 'knowledge', 'words') THEN
+    RAISE EXCEPTION 'INVALID_GAME_FORMAT';
+  END IF;
+  IF p_journey_branch IS NULL OR p_journey_leaf IS NULL
+     OR p_journey_branch NOT BETWEEN 1 AND 10
+     OR p_journey_leaf NOT BETWEEN 1 AND 10 THEN
+    RAISE EXCEPTION 'INVALID_JOURNEY_STAGE';
+  END IF;
+
+  -- The published Solo journey is a fixed mixed-format paper.
+  v_format := 'mixed';
+
+  SELECT * INTO v_profile
+  FROM public.profiles
+  WHERE id = p_user_id
+  FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'PROFILE_NOT_FOUND'; END IF;
+
+  v_stage := ((p_journey_branch - 1) * 10) + p_journey_leaf;
+  IF v_stage > 1 AND NOT EXISTS (
+    SELECT 1
+    FROM public.solo_journey_progress
+    WHERE user_id = p_user_id
+      AND (((branch_number - 1) * 10) + leaf_number) = v_stage - 1
+  ) THEN
+    RAISE EXCEPTION 'JOURNEY_STAGE_LOCKED';
+  END IF;
+
+  FOR v_round IN 1..5 LOOP
+    SELECT c.id, c.difficulty::text
+    INTO v_challenge, v_actual_difficulty
+    FROM public.solo_leaf_challenges sl
+    JOIN public.challenges c ON c.id = sl.challenge_id
+    WHERE sl.stage_number = v_stage
+      AND sl.round_number = v_round
+      AND c.active = true
+      AND c.qa_status = 'approved'
+      AND c.id <> ALL(v_challenges)
+      AND EXISTS (
+        SELECT 1
+        FROM public.challenge_answers a
+        WHERE a.challenge_id = c.id
+      )
+      AND (
+        (
+          c.letter_pool IS NOT NULL
+          AND cardinality(c.letter_pool) > 0
+          AND c.max_length IS NOT NULL
+          AND c.max_length BETWEEN 1 AND cardinality(c.letter_pool)
+        )
+        OR EXISTS (
+          SELECT 1
+          FROM public.challenge_choices cc
+          WHERE cc.challenge_id = c.id
+          GROUP BY cc.challenge_id
+          HAVING count(*) = 3
+             AND count(*) FILTER (WHERE cc.is_correct = true) = 1
+        )
+      );
+
+    IF v_challenge IS NULL OR v_actual_difficulty NOT IN ('easy', 'normal', 'hard') THEN
+      RAISE EXCEPTION 'SOLO_SHEET_NOT_PLAYABLE';
+    END IF;
+
+    v_challenges := array_append(v_challenges, v_challenge);
+    v_plan := array_append(v_plan, v_actual_difficulty);
+  END LOOP;
+
+  INSERT INTO public.matches(
+    mode, status, difficulty, current_round, total_rounds, sequence, server_now, config_snapshot
+  )
+  VALUES (
+    'solo', 'VS', 'normal', 1, 5, 1, now(),
+    jsonb_build_object(
+      'format', v_format,
+      'difficultyPlan', to_jsonb(v_plan),
+      'journeyBranch', p_journey_branch,
+      'journeyLeaf', p_journey_leaf,
+      'requiredCorrect', 4,
+      'leafQuestions', 5
+    )
+  )
+  RETURNING id INTO v_match_id;
+
+  INSERT INTO public.match_participants(
+    match_id, user_id, side, score, is_ai, username, avatar_url, state
+  )
+  VALUES
+    (v_match_id, p_user_id, 'player', 0, false, COALESCE(v_profile.username, 'player'), v_profile.avatar_url, 'active'),
+    (v_match_id, NULL, 'ai', 0, true, 'قدها', NULL, 'active');
+
+  UPDATE public.match_participants
+  SET ai_difficulty = 'normal'
+  WHERE match_id = v_match_id AND is_ai = true;
+
+  INSERT INTO public.rounds(match_id, round_number, challenge_id, status, sequence)
+  SELECT v_match_id, n, v_challenges[n], 'pending', 0
+  FROM generate_series(1, 5) AS n;
+
+  RETURN jsonb_build_object(
+    'matchId', v_match_id,
+    'format', v_format,
+    'stageNumber', v_stage,
+    'questionCount', 5
+  );
+END;
+$function$;
+
 -- Persistent per-user/per-slot hint state. The answer key remains server-only.
 CREATE TABLE IF NOT EXISTS public.daily_pack_hint_states (
   user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
