@@ -455,8 +455,9 @@ BEGIN
 
   IF v_count >= v_team.max_members THEN RAISE EXCEPTION 'TEAM_FULL'; END IF;
 
+  -- No active match remains for this team; clear stale queued/matched rows before roster change.
   DELETE FROM public.team_match_queue
-  WHERE team_id = v_team.id AND status = 'queued';
+  WHERE team_id = v_team.id;
   DELETE FROM public.team_pickup_queue WHERE user_id = p_user_id;
 
   INSERT INTO public.team_members(team_id, user_id, role)
@@ -637,8 +638,7 @@ BEGIN
   DELETE FROM public.team_match_queue queue
   USING public.team_members member
   WHERE member.user_id = ANY(v_batch)
-    AND queue.team_id = member.team_id
-    AND queue.status = 'queued';
+    AND queue.team_id = member.team_id;
 
   DELETE FROM public.team_members WHERE user_id = ANY(v_batch);
 
