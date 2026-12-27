@@ -70,7 +70,6 @@ DECLARE
   invite_f TEXT;
   invite_g TEXT;
   v_owner UUID;
-  v_count INTEGER;
 BEGIN
   payload := public.create_team_atomic(u1, 'Atomic Team A', 2);
   a := (payload->'team'->>'id')::UUID;
@@ -228,6 +227,7 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM <> 'TEAM_SIZE_MISMATCH' THEN RAISE; END IF;
   END;
+  PERFORM public.leave_team_atomic(u5);
 
   -- An active team match cannot be bypassed by leave, join, or pickup.
   payload := public.create_team_atomic(u6, 'Live Match Team A', 2);
@@ -235,15 +235,16 @@ BEGIN
   invite_f := payload->'team'->>'invite_code';
   PERFORM public.join_team_atomic(u8, invite_f);
 
-  payload := public.create_team_atomic(u7, 'Live Match Team B', 1);
+  payload := public.create_team_atomic(u7, 'Live Match Team B', 2);
   g := (payload->'team'->>'id')::UUID;
   invite_g := payload->'team'->>'invite_code';
+  PERFORM public.join_team_atomic(u5, invite_g);
 
   INSERT INTO public.matches(
     mode, status, difficulty, current_round, total_rounds, sequence,
     team_size, team_a_id, team_b_id
   )
-  VALUES('team', 'VS', 'normal', 0, 5, 0, 1, f, g)
+  VALUES('team', 'VS', 'normal', 0, 5, 0, 2, f, g)
   RETURNING id INTO match_id;
 
   INSERT INTO public.team_match_queue(team_id, owner_id, team_size, difficulty, status, match_id)
@@ -273,7 +274,7 @@ BEGIN
   -- Queue rows must match the live roster and owner.
   BEGIN
     INSERT INTO public.team_match_queue(team_id, owner_id, team_size, difficulty, status)
-    VALUES(g, u6, 2, 'normal', 'queued');
+    VALUES(g, u6, 1, 'normal', 'queued');
     RAISE EXCEPTION 'TEAM_QUEUE_ROSTER_MISMATCH_SHOULD_BE_REJECTED';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM <> 'TEAM_QUEUE_ROSTER_MISMATCH' THEN RAISE; END IF;
