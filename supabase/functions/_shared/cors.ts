@@ -121,7 +121,7 @@ async function persistOpsEvent(
   errorType?: string,
 ): Promise<void> {
   if (statusCode < 500 && durationMs < 2500) return;
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')?.replace(/\\/$/, '');
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')?.replace(/\/+$/, '');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!supabaseUrl || !serviceRoleKey) return;
 
