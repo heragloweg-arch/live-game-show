@@ -81,6 +81,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Node.js for local E2E
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.0"
+
       - name: Set up Supabase CLI v3
         uses: supabase/setup-cli@v1
         with:
@@ -93,8 +98,8 @@ jobs:
             exit 1
           fi
 
-      - name: Start isolated local Supabase stack
-        run: supabase start -x studio,edge-runtime,logflare,vector,imgproxy
+      - name: Start isolated local Supabase stack including Edge Runtime
+        run: supabase start -x studio,logflare,vector,imgproxy
 
       - name: Rebuild database from zero using repository migrations
         run: supabase db reset --local --no-seed
@@ -115,6 +120,51 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/game_logic_runtime.sql
+
+      - name: Create disposable local E2E users and export local-only credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          test "$API_URL" = "http://127.0.0.1:54321"
+          test -n "$ANON_KEY"
+          test -n "$SERVICE_ROLE_KEY"
+          password_a="$(openssl rand -hex 32)"
+          password_b="$(openssl rand -hex 32)"
+          password_outsider="$(openssl rand -hex 32)"
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          echo "::add-mask::$password_a"
+          echo "::add-mask::$password_b"
+          echo "::add-mask::$password_outsider"
+          create_user() {
+            local email="$1"
+            local password="$2"
+            curl --fail --silent --show-error \
+              -X POST "$API_URL/auth/v1/admin/users" \
+              -H "apikey: $SERVICE_ROLE_KEY" \
+              -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+              -H "Content-Type: application/json" \
+              --data-binary "$(jq -n --arg email "$email" --arg password "$password" '{email:$email,password:$password,email_confirm:true}')"
+          }
+          create_user "qaddaha-e2e-a@example.com" "$password_a" >/dev/null
+          create_user "qaddaha-e2e-b@example.com" "$password_b" >/dev/null
+          create_user "qaddaha-e2e-outsider@example.com" "$password_outsider" >/dev/null
+          {
+            echo "QADDAHA_E2E_TARGET=local"
+            echo "QADDAHA_STAGING_URL=$API_URL"
+            echo "QADDAHA_STAGING_ANON_KEY=$ANON_KEY"
+            echo "QADDAHA_E2E_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "QADDAHA_E2E_PLAYER_A_EMAIL=qaddaha-e2e-a@example.com"
+            echo "QADDAHA_E2E_PLAYER_A_PASSWORD=$password_a"
+            echo "QADDAHA_E2E_PLAYER_B_EMAIL=qaddaha-e2e-b@example.com"
+            echo "QADDAHA_E2E_PLAYER_B_PASSWORD=$password_b"
+            echo "QADDAHA_E2E_OUTSIDER_EMAIL=qaddaha-e2e-outsider@example.com"
+            echo "QADDAHA_E2E_OUTSIDER_PASSWORD=$password_outsider"
+            echo "QADDAHA_E2E_ALLOW_MUTATIONS=YES"
+          } >> "$GITHUB_ENV"
+
+      - name: Run authenticated local 1v1, room, role, retry and settlement E2E
+        run: npm run test:e2e:local
 
   supabase-edge-typecheck:
     name: Supabase Edge Function typecheck
