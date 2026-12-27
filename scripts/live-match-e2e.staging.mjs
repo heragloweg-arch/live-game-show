@@ -152,7 +152,7 @@ async function runRoomAuthorizationE2E(playerA, playerB, outsider) {
   const roomCode = `E2E${randomUUID().replaceAll('-', '').slice(0, 8).toUpperCase()}`;
   try {
     const created = await adminRequest('/rest/v1/rooms?select=id', {
-      body: { code: roomCode, host_id: playerA.userId, title: 'Disposable E2E room', status: 'waiting', max_participants: 4, difficulty: 'normal', round_limit: 1 },
+      body: { code: roomCode, host_id: playerA.userId, title: 'Disposable E2E room', status: 'waiting', max_participants: 4, difficulty: 'normal', round_limit: 10 },
       prefer: 'return=representation',
     });
     assert.ok([200, 201].includes(created.status), `room creation failed: ${JSON.stringify(created.data)}`);
