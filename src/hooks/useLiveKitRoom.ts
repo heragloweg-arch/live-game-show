@@ -22,11 +22,13 @@ export type VoiceStatus =
   | 'idle'
   | 'connecting'
   | 'connected'
+  | 'reconnecting'
   | 'disconnected'
   | 'error';
 
 export function useLiveKitRoom() {
   const roomRef = useRef<Room | null>(null);
+  const connectAttemptRef = useRef(0);
   const [status, setStatus] = useState<VoiceStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [participants, setParticipants] = useState<VoiceParticipant[]>([]);
@@ -56,23 +58,24 @@ export function useLiveKitRoom() {
 
   const connect = useCallback(
     async (roomId: string, canPublish = false) => {
+      const attemptId = ++connectAttemptRef.current;
+      let pendingRoom: Room | null = null;
       setError(null);
       setStatus('connecting');
 
       try {
+        // Invalidate and close any previous connection before switching rooms.
+        const previousRoom = roomRef.current;
+        roomRef.current = null;
+        if (previousRoom) await previousRoom.disconnect();
+
         const credentials = await fetchLiveKitToken(roomId, canPublish);
+        if (attemptId !== connectAttemptRef.current) return;
         setCreds(credentials);
 
-        // LiveKit is only needed after the player explicitly joins voice.
-        // Keeping this import inside connect prevents the 500KB+ SDK from
-        // competing with the first screen and route-level JavaScript.
+        // Load the SDK only after the player explicitly joins voice.
         const { Room: LiveKitRoom, RoomEvent, ConnectionState } = await import('livekit-client');
-
-        // Cleanup previous
-        if (roomRef.current) {
-          await roomRef.current.disconnect();
-          roomRef.current = null;
-        }
+        if (attemptId !== connectAttemptRef.current) return;
 
         const room = new LiveKitRoom({
           adaptiveStream: true,
@@ -83,36 +86,86 @@ export function useLiveKitRoom() {
             autoGainControl: true,
           },
         });
+        pendingRoom = room;
+        roomRef.current = room;
 
-        room.on(RoomEvent.ParticipantConnected, () => syncParticipants(room));
-        room.on(RoomEvent.ParticipantDisconnected, () => syncParticipants(room));
-        room.on(RoomEvent.ActiveSpeakersChanged, () => syncParticipants(room));
-        room.on(RoomEvent.TrackMuted, () => syncParticipants(room));
-        room.on(RoomEvent.TrackUnmuted, () => syncParticipants(room));
-        room.on(RoomEvent.LocalTrackPublished, () => syncParticipants(room));
-        room.on(RoomEvent.LocalTrackUnpublished, () => syncParticipants(room));
+        const isCurrentAttempt = () =>
+          attemptId === connectAttemptRef.current && roomRef.current === room;
+
+        room.on(RoomEvent.ParticipantConnected, () => {
+          if (isCurrentAttempt()) syncParticipants(room);
+        });
+        room.on(RoomEvent.ParticipantDisconnected, () => {
+          if (isCurrentAttempt()) syncParticipants(room);
+        });
+        room.on(RoomEvent.ActiveSpeakersChanged, () => {
+          if (isCurrentAttempt()) syncParticipants(room);
+        });
+        room.on(RoomEvent.TrackMuted, () => {
+          if (isCurrentAttempt()) syncParticipants(room);
+        });
+        room.on(RoomEvent.TrackUnmuted, () => {
+          if (isCurrentAttempt()) syncParticipants(room);
+        });
+        room.on(RoomEvent.LocalTrackPublished, () => {
+          if (isCurrentAttempt()) syncParticipants(room);
+        });
+        room.on(RoomEvent.LocalTrackUnpublished, () => {
+          if (isCurrentAttempt()) syncParticipants(room);
+        });
+        room.on(RoomEvent.Reconnecting, () => {
+          if (!isCurrentAttempt()) return;
+          setStatus('reconnecting');
+          setError(null);
+        });
+        room.on(RoomEvent.Reconnected, () => {
+          if (!isCurrentAttempt()) return;
+          setStatus('connected');
+          setError(null);
+          syncParticipants(room);
+        });
         room.on(RoomEvent.Disconnected, () => {
+          if (!isCurrentAttempt()) return;
           setStatus('disconnected');
           setParticipants([]);
         });
         room.on(RoomEvent.ConnectionStateChanged, (state) => {
+          if (!isCurrentAttempt()) return;
           if (state === ConnectionState.Connected) setStatus('connected');
+          if (state === ConnectionState.Reconnecting) setStatus('reconnecting');
           if (state === ConnectionState.Disconnected) setStatus('disconnected');
         });
 
         await room.connect(credentials.url, credentials.token);
+        if (!isCurrentAttempt()) {
+          await room.disconnect();
+          return;
+        }
 
-        // Start with mic muted for safety
+        // Start with microphone muted for safety.
         await room.localParticipant.setMicrophoneEnabled(false);
+        if (!isCurrentAttempt()) {
+          await room.disconnect();
+          return;
+        }
         setIsMuted(true);
-
-        roomRef.current = room;
         setStatus('connected');
         syncParticipants(room);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        setError(msg);
-        setStatus('error');
+        if (pendingRoom) {
+          if (roomRef.current === pendingRoom) roomRef.current = null;
+          try {
+            await pendingRoom.disconnect();
+          } catch {
+            // Preserve the original connection failure.
+          }
+        }
+        if (attemptId === connectAttemptRef.current) {
+          const msg = e instanceof Error ? e.message : String(e);
+          setError(msg);
+          setStatus('error');
+          setParticipants([]);
+        }
         throw e;
       }
     },
@@ -142,19 +195,23 @@ export function useLiveKitRoom() {
   );
 
   const disconnect = useCallback(async () => {
-    if (roomRef.current) {
-      await roomRef.current.disconnect();
-      roomRef.current = null;
-    }
+    connectAttemptRef.current += 1;
+    const room = roomRef.current;
+    roomRef.current = null;
+    if (room) await room.disconnect();
     setStatus('idle');
     setParticipants([]);
     setCreds(null);
     setIsMuted(true);
+    setError(null);
   }, []);
 
   useEffect(() => {
     return () => {
-      roomRef.current?.disconnect();
+      connectAttemptRef.current += 1;
+      const room = roomRef.current;
+      roomRef.current = null;
+      void room?.disconnect();
     };
   }, []);
 
@@ -169,5 +226,6 @@ export function useLiveKitRoom() {
     toggleMute,
     setMuted,
     isConnected: status === 'connected',
+    isReconnecting: status === 'reconnecting',
   };
 }
