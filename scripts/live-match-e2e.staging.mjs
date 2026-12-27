@@ -212,12 +212,20 @@ async function runRoomAuthorizationE2E(playerA, playerB, outsider) {
     await expectStatus(reveal, 200, 'host reveal');
     const close = await fn('room', playerA, { action: 'close_round', roomId, roomRoundId });
     await expectStatus(close, 200, 'host close_round');
-    const lateAnswer = await fn('room', playerB, {
+    const lateAnswer = await fn('room', playerA, {
       action: 'submit_answer', roomId, roomRoundId, requestId: `e2e-room-late-${randomUUID()}`,
       answer: 'late-answer',
     });
-    assert.notEqual(lateAnswer.status, 200, 'closed room round accepted a new answer');
-    log('room host/member/outsider/blocked authorization and answer idempotency passed', { roomId, roomRoundId });
+    assert.notEqual(lateAnswer.status, 200, 'closed room round accepted a new participant answer');
+
+    // Existing request retries remain idempotent after close; they must not create a new answer.
+    const closedRetry = await fn('room', playerB, {
+      action: 'submit_answer', roomId, roomRoundId, requestId,
+      answer: 'different-payload-after-close',
+    });
+    await expectStatus(closedRetry, 200, 'closed round idempotent retry');
+    assert.equal(closedRetry.data?.result?.duplicate, true, 'closed round retry did not return the existing answer');
+    log('room host/member/outsider/blocked authorization, closed-round rejection and idempotency passed', { roomId, roomRoundId });
   } finally {
     if (blockCreated) {
       await adminRequest(`/rest/v1/user_blocks?blocker_id=eq.${playerB.userId}&blocked_id=eq.${playerA.userId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
