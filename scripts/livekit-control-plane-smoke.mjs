@@ -67,8 +67,8 @@ try {
     emptyTimeout: 60,
     maxParticipants: 2,
   });
-  if (room.name !== roomName) throw new Error('LiveKit returned a different room name');
   created = true;
+  if (room.name !== roomName) throw new Error('LiveKit returned a different room name');
 
   const listed = await twirp(serverUrl, 'ListRooms', token, { names: [roomName] });
   if (!Array.isArray(listed.rooms) || !listed.rooms.some((entry) => entry.name === roomName)) {
