@@ -777,6 +777,361 @@ BEFORE INSERT ON public.tournament_teams
 FOR EACH ROW
 EXECUTE FUNCTION private.guard_tournament_team_registration();
 
+-- Serialize matchmaking and tournament registration with all roster mutations.
+CREATE OR REPLACE FUNCTION public.queue_team_match_atomic(
+  p_user_id UUID,
+  p_team_id UUID,
+  p_difficulty TEXT DEFAULT 'normal'
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $function$
+DECLARE
+  v_team public.teams%ROWTYPE;
+  v_opponent_queue public.team_match_queue%ROWTYPE;
+  v_opponent public.teams%ROWTYPE;
+  v_size INTEGER;
+  v_opponent_size INTEGER;
+  v_challenges UUID[];
+  v_match_id UUID;
+  v_existing_match UUID;
+  v_difficulty public.difficulty_level;
+BEGIN
+  IF p_user_id IS NULL OR p_team_id IS NULL THEN
+    RAISE EXCEPTION 'TEAM_QUEUE_ARGUMENT_REQUIRED';
+  END IF;
+  IF COALESCE(p_difficulty, '') NOT IN ('easy', 'normal', 'hard') THEN
+    RAISE EXCEPTION 'INVALID_DIFFICULTY';
+  END IF;
+
+  v_difficulty := p_difficulty::public.difficulty_level;
+  PERFORM pg_advisory_xact_lock(hashtextextended('qaddaha:team-membership', 0));
+  PERFORM pg_advisory_xact_lock(hashtextextended('qaddaha:team-matchmaking', 0));
+
+  SELECT * INTO v_team
+  FROM public.teams
+  WHERE id = p_team_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'TEAM_NOT_FOUND'; END IF;
+
+  IF v_team.owner_id <> p_user_id OR NOT EXISTS (
+    SELECT 1 FROM public.team_members
+    WHERE team_id = p_team_id AND user_id = p_user_id AND role = 'owner'
+  ) THEN
+    RAISE EXCEPTION 'TEAM_OWNER_REQUIRED';
+  END IF;
+
+  SELECT count(*)::INTEGER INTO v_size
+  FROM public.team_members
+  WHERE team_id = p_team_id;
+  IF v_size < 1 OR v_size > 5 THEN RAISE EXCEPTION 'INVALID_TEAM_SIZE'; END IF;
+
+  SELECT queue.match_id INTO v_existing_match
+  FROM public.team_match_queue AS queue
+  WHERE queue.team_id = p_team_id
+    AND queue.status = 'matched'
+    AND queue.match_id IS NOT NULL;
+
+  IF v_existing_match IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.matches
+    WHERE id = v_existing_match
+      AND status IN ('VS', 'ROUND_STARTING', 'ROUND_ACTIVE')
+  ) THEN
+    RETURN jsonb_build_object(
+      'status', 'matched',
+      'matchId', v_existing_match,
+      'alreadyMatched', TRUE
+    );
+  END IF;
+
+  INSERT INTO public.team_match_queue(
+    team_id, owner_id, team_size, difficulty, status, match_id, joined_at
+  )
+  VALUES(p_team_id, p_user_id, v_size, v_difficulty, 'queued', NULL, now())
+  ON CONFLICT(team_id) DO UPDATE
+  SET owner_id = EXCLUDED.owner_id,
+      team_size = EXCLUDED.team_size,
+      difficulty = EXCLUDED.difficulty,
+      status = 'queued',
+      match_id = NULL,
+      joined_at = CASE
+        WHEN public.team_match_queue.status = 'queued'
+        THEN public.team_match_queue.joined_at
+        ELSE now()
+      END;
+
+  SELECT queue.* INTO v_opponent_queue
+  FROM public.team_match_queue AS queue
+  WHERE queue.team_id <> p_team_id
+    AND queue.status = 'queued'
+    AND queue.team_size = v_size
+    AND queue.difficulty = v_difficulty
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.team_members AS a
+      JOIN public.team_members AS b ON TRUE
+      JOIN public.user_blocks AS blocked
+        ON (blocked.blocker_id = a.user_id AND blocked.blocked_id = b.user_id)
+        OR (blocked.blocker_id = b.user_id AND blocked.blocked_id = a.user_id)
+      WHERE a.team_id = p_team_id AND b.team_id = queue.team_id
+    )
+  ORDER BY queue.joined_at ASC
+  FOR UPDATE OF queue SKIP LOCKED
+  LIMIT 1;
+
+  IF v_opponent_queue.team_id IS NULL THEN
+    RETURN jsonb_build_object('status', 'queued', 'teamSize', v_size);
+  END IF;
+
+  SELECT * INTO v_opponent
+  FROM public.teams
+  WHERE id = v_opponent_queue.team_id
+  FOR UPDATE;
+
+  SELECT count(*)::INTEGER INTO v_opponent_size
+  FROM public.team_members
+  WHERE team_id = v_opponent_queue.team_id;
+
+  IF v_opponent_size <> v_size OR v_opponent_size < 1 OR v_opponent_size > 5 THEN
+    UPDATE public.team_match_queue
+    SET status = 'cancelled', match_id = NULL
+    WHERE team_id = v_opponent_queue.team_id;
+    RETURN jsonb_build_object(
+      'status', 'queued',
+      'reason', 'OPPONENT_TEAM_SIZE_CHANGED'
+    );
+  END IF;
+
+  SELECT array_agg(candidate.id ORDER BY candidate.pick_order)
+  INTO v_challenges
+  FROM (
+    SELECT challenge.id,
+           row_number() OVER (ORDER BY random()) AS pick_order
+    FROM public.challenges AS challenge
+    WHERE challenge.active = TRUE
+      AND challenge.qa_status = 'approved'
+      AND challenge.difficulty = v_difficulty
+      AND (
+        EXISTS (
+          SELECT 1 FROM public.challenge_answers answer
+          WHERE answer.challenge_id = challenge.id
+        )
+        OR EXISTS (
+          SELECT 1
+          FROM public.challenge_choices choice
+          WHERE choice.challenge_id = challenge.id
+          GROUP BY choice.challenge_id
+          HAVING count(*) >= 2 AND bool_or(choice.is_correct = TRUE)
+        )
+        OR (
+          challenge.letter_pool IS NOT NULL
+          AND cardinality(challenge.letter_pool) > 0
+          AND challenge.max_length IS NOT NULL
+          AND challenge.max_length BETWEEN 1 AND cardinality(challenge.letter_pool)
+        )
+      )
+    LIMIT 5
+  ) AS candidate;
+
+  IF COALESCE(cardinality(v_challenges), 0) <> 5 THEN
+    RETURN jsonb_build_object(
+      'status', 'queued',
+      'reason', 'NOT_ENOUGH_PLAYABLE_CHALLENGES'
+    );
+  END IF;
+
+  INSERT INTO public.matches(
+    mode, status, difficulty, current_round, total_rounds, sequence,
+    server_now, started_at, team_size, team_a_id, team_b_id
+  )
+  VALUES(
+    'team', 'VS', v_difficulty, 1, 5, 1,
+    now(), now(), v_size, p_team_id, v_opponent_queue.team_id
+  )
+  RETURNING id INTO v_match_id;
+
+  INSERT INTO public.match_participants(
+    match_id, user_id, side, score, username, avatar_url, is_ai, state
+  )
+  SELECT
+    v_match_id, member.user_id, 'team_a', 0,
+    COALESCE(profile.display_name, profile.username, 'A'),
+    profile.avatar_url, FALSE, 'active'
+  FROM public.team_members AS member
+  JOIN public.profiles AS profile ON profile.id = member.user_id
+  WHERE member.team_id = p_team_id;
+
+  INSERT INTO public.match_participants(
+    match_id, user_id, side, score, username, avatar_url, is_ai, state
+  )
+  SELECT
+    v_match_id, member.user_id, 'team_b', 0,
+    COALESCE(profile.display_name, profile.username, 'B'),
+    profile.avatar_url, FALSE, 'active'
+  FROM public.team_members AS member
+  JOIN public.profiles AS profile ON profile.id = member.user_id
+  WHERE member.team_id = v_opponent_queue.team_id;
+
+  INSERT INTO public.rounds(match_id, round_number, challenge_id, status, sequence)
+  SELECT v_match_id, slot_number, v_challenges[slot_number], 'pending', 0
+  FROM generate_series(1, 5) AS slots(slot_number);
+
+  UPDATE public.team_match_queue
+  SET status = 'matched', match_id = v_match_id
+  WHERE team_id IN (p_team_id, v_opponent_queue.team_id);
+
+  RETURN jsonb_build_object(
+    'status', 'matched',
+    'matchId', v_match_id,
+    'opponentTeamId', v_opponent_queue.team_id
+  );
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.join_tournament_team_atomic(
+  p_tournament_id UUID,
+  p_team_id UUID,
+  p_user_id UUID
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $function$
+DECLARE
+  v_tournament public.tournaments%ROWTYPE;
+  v_team public.teams%ROWTYPE;
+  v_entry public.tournament_teams%ROWTYPE;
+  v_count INTEGER;
+  v_members INTEGER;
+  v_member RECORD;
+  v_profile public.profiles%ROWTYPE;
+  v_new_balance INTEGER;
+BEGIN
+  IF p_tournament_id IS NULL OR p_team_id IS NULL OR p_user_id IS NULL THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_ARGUMENT_REQUIRED';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended('qaddaha:team-membership', 0));
+
+  SELECT * INTO v_tournament
+  FROM public.tournaments
+  WHERE id = p_tournament_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'TOURNAMENT_NOT_FOUND'; END IF;
+  IF v_tournament.competition_mode <> 'team_league' THEN
+    RAISE EXCEPTION 'NOT_TEAM_TOURNAMENT';
+  END IF;
+  IF v_tournament.status <> 'registration' THEN
+    RAISE EXCEPTION 'REGISTRATION_CLOSED';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.team_members
+    WHERE team_id = p_team_id AND user_id = p_user_id AND role = 'owner'
+  ) THEN
+    RAISE EXCEPTION 'TEAM_OWNER_REQUIRED';
+  END IF;
+
+  SELECT * INTO v_team
+  FROM public.teams
+  WHERE id = p_team_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'TEAM_NOT_FOUND'; END IF;
+
+  SELECT count(*)::INTEGER INTO v_members
+  FROM public.team_members
+  WHERE team_id = p_team_id;
+  IF v_members < 1 OR v_members > 5 OR v_members > v_team.max_members THEN
+    RAISE EXCEPTION 'TEAM_SIZE_INVALID';
+  END IF;
+
+  SELECT * INTO v_entry
+  FROM public.tournament_teams
+  WHERE tournament_id = p_tournament_id AND team_id = p_team_id;
+  IF FOUND THEN
+    RETURN jsonb_build_object(
+      'ok', TRUE,
+      'alreadyJoined', TRUE,
+      'tournamentTeamId', v_entry.id
+    );
+  END IF;
+
+  SELECT count(*)::INTEGER INTO v_count
+  FROM public.tournament_teams
+  WHERE tournament_id = p_tournament_id;
+  IF v_count >= v_tournament.max_players THEN RAISE EXCEPTION 'TOURNAMENT_FULL'; END IF;
+
+  -- Lock and validate the entire roster before any debit or snapshot insert.
+  FOR v_member IN
+    SELECT member.user_id, profile.display_name, profile.avatar_url
+    FROM public.team_members AS member
+    JOIN public.profiles AS profile ON profile.id = member.user_id
+    WHERE member.team_id = p_team_id
+    ORDER BY member.joined_at, member.user_id
+  LOOP
+    SELECT * INTO v_profile
+    FROM public.profiles
+    WHERE id = v_member.user_id
+    FOR UPDATE;
+
+    IF COALESCE(v_profile.coins, 0) < v_tournament.entry_coins THEN
+      RAISE EXCEPTION 'INSUFFICIENT_COINS';
+    END IF;
+  END LOOP;
+
+  INSERT INTO public.tournament_teams(tournament_id, team_id, name, member_count)
+  VALUES(p_tournament_id, p_team_id, v_team.name, v_members)
+  RETURNING * INTO v_entry;
+
+  FOR v_member IN
+    SELECT member.user_id, profile.display_name, profile.avatar_url
+    FROM public.team_members AS member
+    JOIN public.profiles AS profile ON profile.id = member.user_id
+    WHERE member.team_id = p_team_id
+    ORDER BY member.joined_at, member.user_id
+  LOOP
+    UPDATE public.profiles
+    SET coins = coins - v_tournament.entry_coins,
+        updated_at = now()
+    WHERE id = v_member.user_id
+    RETURNING coins INTO v_new_balance;
+
+    INSERT INTO public.tournament_team_members(
+      tournament_team_id, user_id, display_name, avatar_url
+    )
+    VALUES(
+      v_entry.id,
+      v_member.user_id,
+      COALESCE(v_member.display_name, 'لاعب'),
+      v_member.avatar_url
+    );
+
+    IF v_tournament.entry_coins > 0 THEN
+      INSERT INTO public.wallet_ledger(
+        user_id, amount, type, reference_id, balance_after
+      )
+      VALUES(
+        v_member.user_id,
+        -v_tournament.entry_coins,
+        'tournament_entry',
+        p_tournament_id::TEXT || ':team:' || p_team_id::TEXT,
+        v_new_balance
+      );
+    END IF;
+  END LOOP;
+
+  RETURN jsonb_build_object(
+    'ok', TRUE,
+    'alreadyJoined', FALSE,
+    'tournamentTeamId', v_entry.id,
+    'memberCount', v_members
+  );
+END;
+$function$;
+
 REVOKE ALL ON FUNCTION private.team_leave_locked(UUID, UUID) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.guard_team_match_queue_tournament() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.guard_tournament_team_registration() FROM PUBLIC, anon, authenticated, service_role;
@@ -786,11 +1141,15 @@ REVOKE ALL ON FUNCTION public.leave_team_atomic(UUID) FROM PUBLIC, anon, authent
 REVOKE ALL ON FUNCTION public.set_team_capacity_atomic(UUID, INTEGER) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.join_team_atomic(UUID, TEXT) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.join_team_pickup_atomic(UUID, INTEGER, TEXT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.queue_team_match_atomic(UUID, UUID, TEXT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.join_tournament_team_atomic(UUID, UUID, UUID) FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION public.create_team_atomic(UUID, TEXT, INTEGER) TO service_role;
 GRANT EXECUTE ON FUNCTION public.leave_team_atomic(UUID) TO service_role;
 GRANT EXECUTE ON FUNCTION public.set_team_capacity_atomic(UUID, INTEGER) TO service_role;
 GRANT EXECUTE ON FUNCTION public.join_team_atomic(UUID, TEXT) TO service_role;
 GRANT EXECUTE ON FUNCTION public.join_team_pickup_atomic(UUID, INTEGER, TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.queue_team_match_atomic(UUID, UUID, TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.join_tournament_team_atomic(UUID, UUID, UUID) TO service_role;
 
 COMMIT;
