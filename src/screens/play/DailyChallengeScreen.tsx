@@ -54,10 +54,47 @@ export function DailyChallengeScreen() {
     setShowHintAdCard(false);
     setHintMessage(null);
     getDailyHintState(slot.id)
-      .then((state) => { if (!cancelled) setHintState(state); })
+      .then((state) => {
+        if (!cancelled) {
+          setHintState(state);
+          if (state.adPending) setHintMessage('طلب الإعلان السابق قيد التحقق الآمن من AdMob…');
+          else if (state.adUnlocked) setHintMessage('تم التحقق من الإعلان. اضغط المساعدة لكشف الحرف التالي.');
+        }
+      })
       .catch((e) => { if (!cancelled) setHintMessage(e instanceof Error ? e.message : 'تعذر تحميل حالة المساعدة'); });
     return () => { cancelled = true; };
   }, [slot?.id]);
+
+  useEffect(() => {
+    if (!slot || !hintState.adPending || hintBusy) return;
+    let cancelled = false;
+    let attempts = 0;
+    let timer: number | undefined;
+    const poll = async () => {
+      attempts += 1;
+      try {
+        const state = await getDailyHintState(slot.id);
+        if (cancelled) return;
+        setHintState(state);
+        if (state.adUnlocked) {
+          setHintMessage('تم التحقق من الإعلان. اضغط المساعدة لكشف الحرف التالي.');
+          return;
+        }
+        if (state.adPending && attempts < 15) {
+          timer = window.setTimeout(() => void poll(), 2000);
+          return;
+        }
+        if (!state.adPending) setHintMessage('انتهت مهلة طلب الإعلان دون تأكيد. يمكنك متابعة الإجابة.');
+      } catch {
+        if (!cancelled && attempts < 15) timer = window.setTimeout(() => void poll(), 2000);
+      }
+    };
+    timer = window.setTimeout(() => void poll(), 2000);
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [slot?.id, hintState.adPending, hintBusy]);
 
   const requestHint = async () => {
     if (!slot || hintBusy || result || completed.has(slot.id)) return;
@@ -102,8 +139,8 @@ export function DailyChallengeScreen() {
       }
 
       setHintMessage('اكتملت المشاهدة. ننتظر تأكيد AdMob الآمن لفتح الحرف الإضافي…');
-      for (let attempt = 0; attempt < 30; attempt += 1) {
-        await new Promise((resolve) => window.setTimeout(resolve, 1000));
+      for (let attempt = 0; attempt < 15; attempt += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 2000));
         const state = await getDailyHintState(slot.id);
         setHintState(state);
         if (state.adUnlocked) {
