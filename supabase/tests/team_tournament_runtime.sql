@@ -51,6 +51,7 @@ DECLARE
   entry_a UUID;
   entry_b UUID;
   v_winner_entry UUID;
+  v_winner_team UUID;
   fixture_id UUID;
   v_match_id UUID;
   payload JSONB;
@@ -109,6 +110,9 @@ BEGIN
     WHEN EXISTS (SELECT 1 FROM public.tournament_team_members WHERE tournament_team_id = entry_a AND user_id = u1) THEN entry_a
     ELSE entry_b
   END;
+  SELECT team_id INTO v_winner_team
+  FROM public.tournament_teams
+  WHERE id = v_winner_entry AND tournament_id = v_tournament_id;
 
   payload := public.start_tournament_team_match(fixture_id, u1);
   v_match_id := (payload->>'matchId')::UUID;
@@ -160,7 +164,7 @@ BEGIN
     SELECT 1 FROM public.tournaments
     WHERE id = v_tournament_id
       AND status = 'completed'
-      AND champion_team_id = v_winner_entry
+      AND champion_team_id = v_winner_team
   ) THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_CHAMPION_NOT_RECORDED';
   END IF;
