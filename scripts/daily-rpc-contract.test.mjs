@@ -52,3 +52,48 @@ test('Account deletion clears NO ACTION tournament-team references before owner 
   assert.match(accountDeleteMigration, /DELETE FROM public\.profiles WHERE id=p_user_id/);
   assert.match(accountDeleteMigration, /REVOKE ALL ON FUNCTION public\.delete_account_data_atomic[\s\S]*FROM PUBLIC,anon,authenticated/);
 });
+
+const releaseAndHintsMigration = await readFile(
+  new URL('../supabase/migrations/20261227190000_daily_content_release_and_hints.sql', import.meta.url),
+  'utf8'
+);
+const dailyFunction = await readFile(
+  new URL('../supabase/functions/daily/index.ts', import.meta.url),
+  'utf8'
+);
+const dailyScreen = await readFile(
+  new URL('../src/screens/play/DailyChallengeScreen.tsx', import.meta.url),
+  'utf8'
+);
+
+test('Human-reviewed bank release preserves only playable approved answers and five-question sheets', () => {
+  assert.match(releaseAndHintsMigration, /v_approved <> 910/);
+  assert.match(releaseAndHintsMigration, /approve_challenge_content/);
+  assert.match(releaseAndHintsMigration, /UPDATE public\.solo_leaf_challenges[\s\S]*stage_number = 74[\s\S]*round_number = 4/);
+  assert.match(releaseAndHintsMigration, /v_rows <> 500 OR v_stages <> 100/);
+  assert.match(releaseAndHintsMigration, /v_bad_stages <> 0/);
+  assert.match(releaseAndHintsMigration, /v_missing_answers <> 0/);
+  assert.match(releaseAndHintsMigration, /v_duplicate_prompts <> 0/);
+});
+
+test('Daily pack is fixed to three unique, reviewed questions with server-only answer keys', () => {
+  assert.match(releaseAndHintsMigration, /CREATE OR REPLACE FUNCTION public\.ensure_daily_pack_atomic/);
+  assert.match(releaseAndHintsMigration, /LIMIT 3/);
+  assert.match(releaseAndHintsMigration, /DAILY_PACK_NOT_PLAYABLE/);
+  assert.match(releaseAndHintsMigration, /'maxLength', c\.max_length/);
+  assert.doesNotMatch(releaseAndHintsMigration, /'accepted_answer'\s*,\s*a\.accepted_answer/);
+  assert.match(dailyFunction, /ensure_daily_pack_atomic/);
+  assert.match(dailyFunction, /opened\.slots\.length !== 3/);
+});
+
+test('Daily help reveals the ordered first letter free and gates the second behind AdMob SSV', () => {
+  assert.match(releaseAndHintsMigration, /CREATE OR REPLACE FUNCTION public\.daily_pack_hint_atomic/);
+  assert.match(releaseAndHintsMigration, /'requires_ad'/);
+  assert.match(releaseAndHintsMigration, /CREATE OR REPLACE FUNCTION public\.prepare_daily_hint_ad_ssv_atomic/);
+  assert.match(releaseAndHintsMigration, /daily_slot_id/);
+  assert.match(releaseAndHintsMigration, /DAILY_HINT_SSV_STATE_MISMATCH/);
+  assert.match(dailyFunction, /action === 'hint_state' \|\| action === 'reveal_hint'/);
+  assert.match(dailyScreen, /showAd\('rewarded_extra_coins'/);
+  assert.match(dailyScreen, /إلغاء ومتابعة الإجابة/);
+  assert.match(dailyScreen, /showBuiltInHint=\{false\}/);
+});
