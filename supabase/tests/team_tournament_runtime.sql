@@ -52,7 +52,7 @@ DECLARE
   entry_b UUID;
   v_winner_entry UUID;
   fixture_id UUID;
-  match_id UUID;
+  v_match_id UUID;
   payload JSONB;
   total_ledger INTEGER;
   coins_a INTEGER;
@@ -111,26 +111,26 @@ BEGIN
   END;
 
   payload := public.start_tournament_team_match(fixture_id, u1);
-  match_id := (payload->>'matchId')::UUID;
-  IF match_id IS NULL OR (payload->>'teamSize')::INTEGER <> 2 THEN
+  v_match_id := (payload->>'matchId')::UUID;
+  IF v_match_id IS NULL OR (payload->>'teamSize')::INTEGER <> 2 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_START_FAILED: %', payload;
   END IF;
 
   payload := public.start_tournament_team_match(fixture_id, u1);
   IF (payload->>'alreadyStarted')::BOOLEAN IS DISTINCT FROM TRUE
-     OR (payload->>'matchId')::UUID <> match_id THEN
+     OR (payload->>'matchId')::UUID <> v_match_id THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_RETRY_NOT_IDEMPOTENT';
   END IF;
 
-  IF (SELECT team_size FROM public.matches WHERE id = match_id) <> 2
-     OR (SELECT count(*) FROM public.match_participants AS participant WHERE participant.match_id = match_id) <> 4
-     OR (SELECT count(*) FROM public.rounds AS round WHERE round.match_id = match_id) <> 10 THEN
+  IF (SELECT team_size FROM public.matches WHERE id = v_match_id) <> 2
+     OR (SELECT count(*) FROM public.match_participants AS participant WHERE participant.match_id = v_match_id) <> 4
+     OR (SELECT count(*) FROM public.rounds AS round WHERE round.match_id = v_match_id) <> 10 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_ROSTER_OR_ROUNDS_INVALID';
   END IF;
 
   UPDATE public.matches
   SET status = 'MATCH_FINISHED'
-  WHERE id = match_id;
+  WHERE id = v_match_id;
 
   BEGIN
     PERFORM public.report_tournament_team_result(fixture_id, u1, v_winner_entry, TRUE);
