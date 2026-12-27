@@ -23,7 +23,11 @@ export interface DailyChallengeView {
   prompt: string;
   difficulty: string;
   time_limit_ms?: number;
+  timeLimitMs?: number;
   letter_pool?: string[];
+  letterPool?: string[];
+  max_length?: number;
+  maxLength?: number;
   choices?: { choice_id?: string; id?: string; label: string }[];
 }
 export interface DailyState {
@@ -69,5 +73,20 @@ export function submitDailyPackSlot(slotId: string, answer: string, responseTime
 }
 export function getTodayDaily(): Promise<DailyState> { return invoke<DailyState>({ action: 'get_today' }); }
 export function submitDailyAnswer(answer: string, responseTimeMs?: number) { return invoke<{ correct: boolean; points: number; coinGain: number; xpGain: number; streak: DailyState['streak']; alreadyCompleted?: boolean }>({ action: 'submit', answer, responseTimeMs }); }
+export interface DailyHintState {
+  status: 'state' | 'hint' | 'requires_ad' | 'limit_reached' | 'completed' | 'unavailable';
+  hintCount: number;
+  revealed: string;
+  letter?: string;
+  position?: number;
+  adUnlocked?: boolean;
+  adPending?: boolean;
+}
+export function getDailyHintState(slotId: string): Promise<DailyHintState> {
+  return invoke<DailyHintState>({ action: 'hint_state', slotId });
+}
+export function revealDailyHint(slotId: string): Promise<DailyHintState> {
+  return invoke<DailyHintState>({ action: 'reveal_hint', slotId });
+}
 export function getStreak() { return invoke<{ streak: DailyState['streak'] }>({ action: 'get_streak' }); }
 export function completeOnboarding() { return invoke<{ ok: boolean }>({ action: 'complete_onboarding' }); }
