@@ -80,7 +80,7 @@ export function DailyChallengeScreen() {
           setHintMessage('تم التحقق من الإعلان. اضغط المساعدة لكشف الحرف التالي.');
           return;
         }
-        if (state.adPending && attempts < 15) {
+        if (state.adPending && attempts < 10) {
           timer = window.setTimeout(() => void poll(), 2000);
           return;
         }
@@ -139,8 +139,8 @@ export function DailyChallengeScreen() {
       }
 
       setHintMessage('اكتملت المشاهدة. ننتظر تأكيد AdMob الآمن لفتح الحرف الإضافي…');
-      for (let attempt = 0; attempt < 15; attempt += 1) {
-        await new Promise((resolve) => window.setTimeout(resolve, 2000));
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 3000));
         const state = await getDailyHintState(slot.id);
         setHintState(state);
         if (state.adUnlocked) {
