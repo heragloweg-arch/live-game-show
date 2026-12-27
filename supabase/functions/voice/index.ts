@@ -10,70 +10,11 @@
  * POST { action: 'host_heartbeat', roomId }
  */
 
-import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { corsHeaders, handleCors, serveWithCors } from '../_shared/cors.ts';
 import { readJsonWithLimit } from '../_shared/webhookGuard.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
-
-// ─── LiveKit JWT (HS256) without heavy SDK ─────────────────
-async function hmacSha256(secret: string, data: string): Promise<ArrayBuffer> {
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  return crypto.subtle.sign('HMAC', key, enc.encode(data));
-}
-
-function base64url(input: ArrayBuffer | string): string {
-  const bytes =
-    typeof input === 'string' ? new TextEncoder().encode(input) : new Uint8Array(input);
-  let str = '';
-  for (const b of bytes) str += String.fromCharCode(b);
-  return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-async function mintLiveKitToken(opts: {
-  apiKey: string;
-  apiSecret: string;
-  identity: string;
-  name: string;
-  roomName: string;
-  canPublish: boolean;
-  canSubscribe: boolean;
-  ttlSeconds?: number;
-}): Promise<string> {
-  const now = Math.floor(Date.now() / 1000);
-  const exp = now + (opts.ttlSeconds ?? 3600);
-
-  const header = { alg: 'HS256', typ: 'JWT' };
-  const videoGrant: Record<string, unknown> = {
-    roomJoin: true,
-    room: opts.roomName,
-    canPublish: opts.canPublish,
-    canSubscribe: opts.canSubscribe,
-    canPublishData: true,
-  };
-
-  const payload = {
-    iss: opts.apiKey,
-    sub: opts.identity,
-    name: opts.name,
-    nbf: now,
-    exp,
-    video: videoGrant,
-    metadata: JSON.stringify({ role: opts.canPublish ? 'host' : 'participant' }),
-  };
-
-  const h = base64url(JSON.stringify(header));
-  const p = base64url(JSON.stringify(payload));
-  const sig = base64url(await hmacSha256(opts.apiSecret, `${h}.${p}`));
-  return `${h}.${p}.${sig}`;
-}
+import { mintLiveKitToken } from '../_shared/livekitToken.ts';
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
