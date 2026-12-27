@@ -54,7 +54,7 @@ test('Account deletion clears NO ACTION tournament-team references before owner 
 });
 
 const releaseAndHintsMigration = await readFile(
-  new URL('../supabase/migrations/20261227190000_daily_content_release_and_hints.sql', import.meta.url),
+  new URL('../supabase/migrations/20261227185708_20261227190000_daily_content_release_and_hints.sql', import.meta.url),
   'utf8'
 );
 const dailyFunction = await readFile(
