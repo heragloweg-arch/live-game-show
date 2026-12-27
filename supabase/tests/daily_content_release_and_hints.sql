@@ -2,6 +2,9 @@
 -- deterministic three-question Daily pack, and verified second-hint unlock.
 BEGIN;
 
+-- Match the service-role JWT context used by the server-side economy/SSV functions.
+SELECT set_config('request.jwt.claim.role', 'service_role', true);
+
 DO $question_release$
 DECLARE
   v_approved INTEGER;
