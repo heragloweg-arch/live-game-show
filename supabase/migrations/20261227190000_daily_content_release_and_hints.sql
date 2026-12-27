@@ -405,12 +405,9 @@ BEGIN
     RAISE EXCEPTION 'DAILY_ANSWER_KEY_UNAVAILABLE';
   END IF;
 
-  v_compact_answer := regexp_replace(
-    translate(v_answer, 'ـًٌٍَُِّْٰ', ''),
-    '[[:space:][:punct:][:cntrl:]]',
-    '',
-    'g'
-  );
+  -- Match the same normalization used when max_length and letter_pool were built:
+  -- remove whitespace only, preserving every answer glyph in its original order.
+  v_compact_answer := regexp_replace(v_answer, '[[:space:]]', '', 'g');
 
   IF char_length(v_compact_answer) <> v_max_length OR v_max_length < 2 THEN
     RAISE EXCEPTION 'DAILY_ANSWER_HINT_CONTRACT_INVALID';
