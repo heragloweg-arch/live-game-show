@@ -148,6 +148,19 @@ serveWithCors(async (req) => {
       if (!mem) return json({ status: 'idle' });
       const { data: q } = await supabase.from('team_match_queue').select('*').eq('team_id', mem.team_id).maybeSingle();
       if (!q) return json({ status: 'idle' });
+      if (q.status === 'matched') {
+        const { data: match } = q.match_id
+          ? await supabase.from('matches').select('status').eq('id', q.match_id).maybeSingle()
+          : { data: null };
+        if (match && ['VS', 'ROUND_STARTING', 'ROUND_ACTIVE'].includes(match.status)) {
+          return json({ status: 'matched', matchId: q.match_id, teamSize: q.team_size });
+        }
+        await supabase.from('team_match_queue').delete()
+          .eq('team_id', mem.team_id)
+          .eq('status', 'matched')
+          .eq('match_id', q.match_id);
+        return json({ status: 'idle' });
+      }
       return json({ status: q.status, matchId: q.match_id, teamSize: q.team_size });
     }
 
@@ -157,7 +170,20 @@ serveWithCors(async (req) => {
       if (mem.role !== 'owner') return json({ error: 'قائد الفريق فقط يمكنه إلغاء الطابور.' }, 403);
       const { data: queue } = await supabase.from('team_match_queue').select('status').eq('team_id', mem.team_id).maybeSingle();
       if (!queue) return json({ status: 'idle' });
-      if (queue.status === 'matched') return json({ error: 'تم العثور على مباراة بالفعل؛ لا يمكن إلغاء المطابقة.' }, 409);
+      if (queue.status === 'matched') {
+        const { data: match } = queue.match_id
+          ? await supabase.from('matches').select('status').eq('id', queue.match_id).maybeSingle()
+          : { data: null };
+        if (match && ['VS', 'ROUND_STARTING', 'ROUND_ACTIVE'].includes(match.status)) {
+          return json({ error: 'تم العثور على مباراة بالفعل؛ لا يمكن إلغاء المطابقة.' }, 409);
+        }
+        const { error } = await supabase.from('team_match_queue').delete()
+          .eq('team_id', mem.team_id)
+          .eq('status', 'matched')
+          .eq('match_id', queue.match_id);
+        if (error) return json({ error: 'تعذر تنظيف حالة المطابقة القديمة.' }, 503);
+        return json({ status: 'cancelled' });
+      }
       const { error } = await supabase.from('team_match_queue').delete().eq('team_id', mem.team_id).eq('status', 'queued');
       if (error) return json({ error: 'تعذر إلغاء الطابور.' }, 503);
       return json({ status: 'cancelled' });
