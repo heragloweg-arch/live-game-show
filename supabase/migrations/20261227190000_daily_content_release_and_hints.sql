@@ -509,6 +509,20 @@ BEGIN
 
   PERFORM pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':' || p_daily_slot_id::text, 0));
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.daily_pack_slots s
+    JOIN public.daily_packs p ON p.id = s.pack_id
+    WHERE s.id = p_daily_slot_id
+      AND p.active = true
+      AND p.pack_date = (now() AT TIME ZONE 'Asia/Riyadh')::date
+  ) OR EXISTS (
+    SELECT 1 FROM public.daily_pack_completions
+    WHERE user_id = p_user_id AND slot_id = p_daily_slot_id
+  ) THEN
+    RAISE EXCEPTION 'DAILY_HINT_AD_NOT_ELIGIBLE';
+  END IF;
+
   SELECT * INTO v_state
   FROM public.daily_pack_hint_states
   WHERE user_id = p_user_id AND slot_id = p_daily_slot_id
