@@ -28,6 +28,7 @@ export interface RewardContext {
   matchId?: string;
   journeyBranch?: number;
   journeyLeaf?: number;
+  dailySlotId?: string;
 }
 
 const STORAGE_PREFIX = 'qaddaha_ad_';
