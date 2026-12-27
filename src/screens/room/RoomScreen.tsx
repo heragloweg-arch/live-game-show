@@ -229,6 +229,11 @@ export function RoomScreen() {
               <Wifi className="h-3.5 w-3.5 text-zatona-400" />
               <span className="text-zatona-400">الصوت متصل</span>
             </>
+          ) : voice.isReconnecting ? (
+            <>
+              <Wifi className="h-3.5 w-3.5 animate-pulse text-amber-300" />
+              <span className="text-amber-300">جارٍ استعادة الاتصال...</span>
+            </>
           ) : (
             <>
               <WifiOff className="h-3.5 w-3.5" />
