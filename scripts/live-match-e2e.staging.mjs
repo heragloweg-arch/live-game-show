@@ -3,7 +3,7 @@
  * Qaddaha live 1v1 E2E runner.
  *
  * SAFETY: This runner mutates data and settles match rewards. It is deliberately
- * restricted to a separately provisioned Supabase Staging project and
+ * restricted to a explicitly selected local stack or separately provisioned Supabase Staging project and
  * dedicated disposable test accounts. It refuses the known production ref.
  *
  * Required:
@@ -11,7 +11,7 @@
  *   QADDAHA_STAGING_ANON_KEY
  *   QADDAHA_E2E_PLAYER_A_EMAIL / QADDAHA_E2E_PLAYER_A_PASSWORD
  *   QADDAHA_E2E_PLAYER_B_EMAIL / QADDAHA_E2E_PLAYER_B_PASSWORD
- *   QADDAHA_E2E_OUTSIDER_EMAIL / QADDAHA_E2E_OUTSIDER_PASSWORD (optional)
+ *   QADDAHA_E2E_OUTSIDER_EMAIL / QADDAHA_E2E_OUTSIDER_PASSWORD
  *   QADDAHA_E2E_ALLOW_MUTATIONS=YES
  *
  * Run: npm run test:e2e:staging
@@ -226,6 +226,57 @@ async function runRoomAuthorizationE2E(playerA, playerB, outsider) {
   }
 }
 
+async function runDailyPackE2E(actor) {
+  const opened = await fn('daily', actor, { action: 'get_pack' });
+  await expectStatus(opened, 200, 'daily pack open');
+  const slots = opened.data?.slots ?? [];
+  assert.equal(slots.length, 3, `daily loop must expose exactly three playable slots; got ${slots.length}`);
+  assert.ok(slots.every((slot) => slot.id && slot.challenge?.id), 'daily pack contains a malformed slot');
+
+  let lastResult;
+  for (const slot of slots) {
+    const request = {
+      action: 'submit_slot',
+      slotId: slot.id,
+      answer: `qaddaha-e2e-incorrect-${randomUUID()}`,
+      responseTimeMs: 5000,
+    };
+    const submitted = await fn('daily', actor, request);
+    await expectStatus(submitted, 200, `daily slot ${slot.slot_number} completion`);
+    assert.equal(submitted.data?.alreadyCompleted, false, 'first daily slot completion was marked duplicate');
+    lastResult = submitted;
+
+    const retry = await fn('daily', actor, request);
+    await expectStatus(retry, 200, `daily slot ${slot.slot_number} idempotent retry`);
+    assert.equal(retry.data?.alreadyCompleted, true, 'daily slot retry was not idempotent');
+  }
+  assert.equal(lastResult?.data?.packComplete, true, 'three-slot daily loop did not complete the pack');
+
+  const streak = await fn('daily', actor, { action: 'get_streak' });
+  await expectStatus(streak, 200, 'daily streak read');
+
+  const sessionId = `qaddaha-e2e-${randomUUID().replaceAll('-', '')}`;
+  const appOpen = await adminRequest('/rest/v1/rpc/record_app_open_atomic', {
+    body: { p_user_id: actor.userId, p_session_id: sessionId },
+  });
+  assert.equal(appOpen.status, 200, `server app-open record failed: ${JSON.stringify(appOpen.data)}`);
+  assert.equal(appOpen.data?.recorded, true, 'first app-open session was not recorded');
+  const duplicateOpen = await adminRequest('/rest/v1/rpc/record_app_open_atomic', {
+    body: { p_user_id: actor.userId, p_session_id: sessionId },
+  });
+  assert.equal(duplicateOpen.status, 200);
+  assert.equal(duplicateOpen.data?.duplicate, true, 'same app-open session was not deduplicated');
+  const throttledOpen = await adminRequest('/rest/v1/rpc/record_app_open_atomic', {
+    body: { p_user_id: actor.userId, p_session_id: `qaddaha-e2e-${randomUUID().replaceAll('-', '')}` },
+  });
+  assert.equal(throttledOpen.status, 200);
+  assert.equal(throttledOpen.data?.throttled, true, 'app-open rate throttle was not enforced');
+  log('three-slot daily loop, retry safety, streak read and server app-open retention passed', {
+    slots: slots.length,
+    streak: streak.data?.streak ?? null,
+  });
+}
+
 async function main() {
   const playerA = await login(env('QADDAHA_E2E_PLAYER_A_EMAIL'), env('QADDAHA_E2E_PLAYER_A_PASSWORD'), 'playerA');
   const playerB = await login(env('QADDAHA_E2E_PLAYER_B_EMAIL'), env('QADDAHA_E2E_PLAYER_B_PASSWORD'), 'playerB');
@@ -337,6 +388,7 @@ async function main() {
     finished = true;
     log('1v1 E2E completed; concurrent settlement produced one ledger award per human', { matchId, rounds: roundCount });
     await runRoomAuthorizationE2E(playerA, playerB, outsider);
+    await runDailyPackE2E(playerA);
   } finally {
     if (matchId && !finished) {
       // Best-effort cleanup is limited to the two dedicated Staging test users.
