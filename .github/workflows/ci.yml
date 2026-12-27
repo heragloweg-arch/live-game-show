@@ -132,6 +132,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/team_lifecycle_integrity.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/team_tournament_runtime.sql
 
       - name: Create disposable local E2E users and export local-only credentials
         shell: bash
