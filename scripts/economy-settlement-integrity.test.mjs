@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(path, 'utf8');
 const settlement = read('supabase/migrations/20261225195156_atomic_match_settlement_ledger_integrity.sql');
-const lockOrderMigration = read('supabase/migrations/20261227124000_settlement_reward_lock_order.sql');
+const lockOrderMigration = read('supabase/migrations/20261227110315_settlement_reward_lock_order.sql');
 const match = read('supabase/functions/match/index.ts');
 const economy = read('supabase/functions/economy/index.ts');
 
