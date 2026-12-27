@@ -40,7 +40,7 @@ Deno.test('server span keeps trace context, strips query strings and sanitizes r
   }
 
   const unsafe = createServerTrace(new Request('https://project.supabase.co/functions/v1/team', {
-    headers: { 'x-request-id': 'bad\r\ninjection' },
+    headers: { 'x-request-id': 'bad id' },
   }));
   if (unsafe.requestId !== unsafe.traceId) throw new Error('unsafe request id was not replaced');
 });
