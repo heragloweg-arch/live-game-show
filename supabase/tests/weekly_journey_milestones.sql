@@ -67,8 +67,8 @@ BEGIN
      OR jsonb_array_length(v_state->'milestones') <> 3
      OR EXISTS (
        SELECT 1
-       FROM jsonb_array_elements(v_state->'days') AS day
-       WHERE COALESCE((day->>'complete')::BOOLEAN, FALSE) IS NOT TRUE
+       FROM jsonb_array_elements(v_state->'days') AS day_row(day)
+       WHERE COALESCE((day_row.day->>'complete')::BOOLEAN, FALSE) IS NOT TRUE
      ) THEN
     RAISE EXCEPTION 'WEEKLY_JOURNEY_STATE_CONTRACT_FAILED: %', v_state;
   END IF;
