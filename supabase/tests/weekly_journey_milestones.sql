@@ -34,7 +34,7 @@ DECLARE
 BEGIN
   INSERT INTO public.daily_packs (pack_date, title, theme, bonus_coins, bonus_xp, active)
   SELECT v_week + day_offset, 'Weekly Journey Test', 'test', 0, 0, TRUE
-  FROM generate_series(0, 6) AS day_offset
+  FROM generate_series(0, 6) AS offsets(day_offset)
   ON CONFLICT (pack_date) DO NOTHING;
 
   WITH numbered_challenges AS (
