@@ -46,12 +46,12 @@ BEGIN
   )
   INSERT INTO public.daily_pack_slots (pack_id, slot_number, challenge_id)
   SELECT pack.id,
-         slot_number,
+         slots.slot_number,
          challenge.id
   FROM public.daily_packs AS pack
-  CROSS JOIN generate_series(1, 3) AS slot_number
+  CROSS JOIN generate_series(1, 3) AS slots(slot_number)
   JOIN numbered_challenges AS challenge
-    ON challenge.rn = ((pack.pack_date - v_week) * 3 + slot_number)
+    ON challenge.rn = ((pack.pack_date - v_week) * 3 + slots.slot_number)
   WHERE pack.pack_date BETWEEN v_week AND v_week + 6;
 
   INSERT INTO public.daily_pack_completions (user_id, pack_id, slot_id, outcome, points)
@@ -131,6 +131,7 @@ DECLARE
   v_user UUID := '00000000-0000-4000-8000-000000000072';
   v_first_day DATE := DATE '2000-02-07';
   v_pack_id UUID;
+  v_slot_id UUID;
   v_slot RECORD;
   v_result JSONB;
   v_current INTEGER;
@@ -151,12 +152,12 @@ BEGIN
   )
   INSERT INTO public.daily_pack_slots (pack_id, slot_number, challenge_id)
   SELECT pack.id,
-         slot_number,
+         slots.slot_number,
          challenge.id
   FROM public.daily_packs AS pack
-  CROSS JOIN generate_series(1, 3) AS slot_number
+  CROSS JOIN generate_series(1, 3) AS slots(slot_number)
   JOIN numbered_challenges AS challenge
-    ON challenge.rn = ((pack.pack_date - v_first_day) * 3 + slot_number)
+    ON challenge.rn = ((pack.pack_date - v_first_day) * 3 + slots.slot_number)
   WHERE pack.pack_date BETWEEN v_first_day AND v_first_day + 1;
 
   FOR v_slot IN
@@ -194,12 +195,12 @@ BEGIN
   FROM public.daily_packs
   WHERE pack_date = v_first_day + 1;
 
-  SELECT id INTO v_slot.id
+  SELECT id INTO v_slot_id
   FROM public.daily_pack_slots
   WHERE pack_id = v_pack_id AND slot_number = 3;
 
   v_result := public.complete_daily_pack_slot_atomic(
-    v_user, v_pack_id, v_slot.id, 'wrong', 0
+    v_user, v_pack_id, v_slot_id, 'wrong', 0
   );
 
   IF COALESCE((v_result->>'alreadyCompleted')::BOOLEAN, FALSE) IS NOT TRUE THEN
