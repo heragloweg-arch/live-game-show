@@ -16,7 +16,8 @@ WHERE NOT EXISTS (
     SELECT 1 FROM public.matches match
     WHERE match.team_a_id = orphan.id OR match.team_b_id = orphan.id
   )
-  AND NOT EXISTS (SELECT 1 FROM public.tournament_teams entry WHERE entry.team_id = orphan.id);
+  AND NOT EXISTS (SELECT 1 FROM public.tournament_teams entry WHERE entry.team_id = orphan.id)
+  AND NOT EXISTS (SELECT 1 FROM public.tournaments tournament WHERE tournament.champion_team_id = orphan.id);
 
 DO $team_integrity$
 BEGIN
@@ -198,6 +199,9 @@ BEGIN
         ) OR EXISTS (
           SELECT 1 FROM public.tournament_teams
           WHERE team_id = v_team_id
+        ) OR EXISTS (
+          SELECT 1 FROM public.tournaments
+          WHERE champion_team_id = v_team_id
         ) THEN
           RAISE EXCEPTION 'TEAM_HISTORY_LOCKED';
         END IF;
