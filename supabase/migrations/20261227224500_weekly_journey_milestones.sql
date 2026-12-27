@@ -245,6 +245,9 @@ BEGIN
 
   v_week_start := date_trunc('week', p_as_of_date::TIMESTAMP)::DATE;
   v_week_end := v_week_start + 6;
+  IF p_as_of_date < v_week_start OR p_as_of_date > v_week_end THEN
+    RAISE EXCEPTION 'WEEKLY_JOURNEY_DATE_OUT_OF_RANGE';
+  END IF;
 
   SELECT count(*)::INTEGER
   INTO v_completed_days
