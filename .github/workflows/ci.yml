@@ -135,6 +135,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/team_tournament_runtime.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/edge_observability_and_alerts.sql
 
       - name: Create disposable local E2E users and export local-only credentials
         shell: bash
@@ -212,3 +215,5 @@ jobs:
 
       - name: Run answer validation regression tests
         run: deno test supabase/functions/_shared/answerValidator_test.ts
+      - name: Test W3C trace propagation and OTLP exporter payloads
+        run: deno test supabase/functions/_shared/observability_test.ts
