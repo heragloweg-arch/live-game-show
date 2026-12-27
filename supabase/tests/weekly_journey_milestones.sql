@@ -2,6 +2,9 @@
 -- Synthetic historical dates keep the suite stable on every weekday.
 BEGIN;
 
+-- Match the verified Edge service-role JWT context used by production RPC calls.
+SELECT set_config('request.jwt.claim.role', 'service_role', TRUE);
+
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   created_at, updated_at, raw_user_meta_data
