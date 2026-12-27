@@ -76,6 +76,13 @@ test('Human-reviewed bank release preserves only playable approved answers and f
   assert.match(releaseAndHintsMigration, /v_duplicate_prompts <> 0/);
 });
 
+test('Solo runtime loads the immutable five-question paper assigned to each stage', () => {
+  assert.match(releaseAndHintsMigration, /CREATE OR REPLACE FUNCTION public\.create_solo_match_atomic/);
+  assert.match(releaseAndHintsMigration, /FROM public\.solo_leaf_challenges sl[\s\S]*sl\.stage_number = v_stage[\s\S]*sl\.round_number = v_round/);
+  assert.match(releaseAndHintsMigration, /v_plan := array_append\(v_plan, v_actual_difficulty\)/);
+  assert.match(dailyFunction, /ensure_daily_pack_atomic/);
+});
+
 test('Daily pack is fixed to three unique, reviewed questions with server-only answer keys', () => {
   assert.match(releaseAndHintsMigration, /CREATE OR REPLACE FUNCTION public\.ensure_daily_pack_atomic/);
   assert.match(releaseAndHintsMigration, /LIMIT 3/);
