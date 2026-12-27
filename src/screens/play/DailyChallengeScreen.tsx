@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Flame, Sparkles, Trophy, PlayCircle, Loader2 } from 'lucide-react';
+import { ArrowRight, CalendarDays, CheckCircle2, Flame, Gift, Sparkles, Trophy, PlayCircle, Loader2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { getDailyPack, submitDailyPackSlot, getDailyHintState, revealDailyHint, type DailyHintState, type DailyPackState } from '../../services/daily/dailyApi';
+import { getWeeklyJourney, claimWeeklyJourneyReward, type WeeklyJourneyState } from '../../services/daily/weeklyJourneyApi';
 import { useAuthStore } from '../../store/authStore';
 import { cn } from '../../utils/cn';
 import { track } from '../../services/analytics/events';
@@ -33,6 +34,10 @@ export function DailyChallengeScreen() {
   const [showHintAdCard, setShowHintAdCard] = useState(false);
   const [hintBusy, setHintBusy] = useState(false);
   const [hintMessage, setHintMessage] = useState<string | null>(null);
+  const [weekly, setWeekly] = useState<WeeklyJourneyState | null>(null);
+  const [weeklyLoading, setWeeklyLoading] = useState(true);
+  const [weeklyBusy, setWeeklyBusy] = useState<number | null>(null);
+  const [weeklyMessage, setWeeklyMessage] = useState<string | null>(null);
 
   useEffect(() => {
     getDailyPack()
@@ -42,6 +47,15 @@ export function DailyChallengeScreen() {
       })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    getWeeklyJourney()
+      .then((state) => { if (!cancelled) setWeekly(state); })
+      .catch((e) => { if (!cancelled) setWeeklyMessage(e instanceof Error ? e.message : 'تعذر تحميل رحلة الأسبوع'); })
+      .finally(() => { if (!cancelled) setWeeklyLoading(false); });
+    return () => { cancelled = true; };
   }, []);
 
   const slot = pack?.slots[activeSlot];
@@ -181,6 +195,32 @@ export function DailyChallengeScreen() {
     resetSlot(index);
   };
 
+  const refreshWeekly = async () => {
+    const state = await getWeeklyJourney();
+    setWeekly(state);
+    return state;
+  };
+
+  const claimWeeklyReward = async (milestoneDays: 3 | 5 | 7) => {
+    if (weeklyBusy !== null) return;
+    setWeeklyBusy(milestoneDays);
+    setWeeklyMessage(null);
+    try {
+      const claim = await claimWeeklyJourneyReward(milestoneDays);
+      await refreshWeekly();
+      await refreshProfile();
+      setWeeklyMessage(
+        claim.alreadyClaimed
+          ? 'تم استلام هذه المكافأة الأسبوعية بالفعل.'
+          : `استلمت ${claim.coinsAwarded} عملة و${claim.xpAwarded} نقطة خبرة.`,
+      );
+    } catch (e) {
+      setWeeklyMessage(e instanceof Error ? e.message : 'تعذر استلام المكافأة الأسبوعية');
+    } finally {
+      setWeeklyBusy(null);
+    }
+  };
+
   const submit = async (submittedValue: string) => {
     if (!slot || !submittedValue || submitting || result) return;
     setSubmitting(true);
@@ -189,7 +229,10 @@ export function DailyChallengeScreen() {
       const res = await submitDailyPackSlot(slot.id, submittedValue, Date.now() - startedAt);
       if (!res.alreadyCompleted) {
         track('daily_slot_complete', { slotId: slot.id, correct: res.correct, points: res.points, packComplete: !!res.packComplete });
-        if (res.packComplete) track('daily_pack_complete', { packId: slot.pack_id, coinGain: res.coinGain, xpGain: res.xpGain, streak: res.streak.current_streak });
+        if (res.packComplete) {
+          track('daily_pack_complete', { packId: slot.pack_id, coinGain: res.coinGain, xpGain: res.xpGain, streak: res.streak.current_streak });
+          void refreshWeekly().catch((e) => setWeeklyMessage(e instanceof Error ? e.message : 'تعذر تحديث رحلة الأسبوع'));
+        }
         setResult({ correct: res.correct, coinGain: res.coinGain ?? 0, xpGain: res.xpGain ?? 0 });
         if (res.packComplete) {
           playSound(res.correct ? 'forest_complete' : 'forest_timeout');
@@ -236,6 +279,69 @@ export function DailyChallengeScreen() {
         <div className="streak-chip flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/15 px-3 py-1.5 text-sm font-bold text-orange-400"><Flame className="h-4 w-4" />{pack.streak.current_streak}</div>
       </header>
       {error && <div className="relative z-10 mb-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
+      {weeklyLoading && <p className="relative z-10 mb-4 text-center text-xs text-white/45">جارٍ تحميل رحلة الأسبوع…</p>}
+      {weekly && (
+        <section className="q-card relative z-10 mb-5 overflow-hidden p-4" aria-label="رحلة الأسبوع والمكافآت">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-orange-500/15 p-2 text-orange-300"><CalendarDays className="h-5 w-5" /></div>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-display text-lg font-bold">رحلة الأسبوع</h2>
+              <p className="text-xs text-white/50">أكمل تحدي اليوم بالكامل لاحتساب يوم جديد</p>
+            </div>
+            <div className="text-left">
+              <p className="text-xl font-black text-orange-300">{weekly.completedDays}/7</p>
+              <p className="text-[10px] text-white/45">أيام مكتملة</p>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-7 gap-1.5">
+            {weekly.days.map((day) => (
+              <div key={day.date} className={cn(
+                'flex min-w-0 flex-col items-center gap-1 rounded-xl border px-1 py-2 text-center',
+                day.complete ? 'border-emerald-400/35 bg-emerald-500/10' : 'border-white/10 bg-white/[0.03]',
+              )} title={day.date}>
+                <span className="text-[10px] text-white/45">
+                  {new Date(`${day.date}T12:00:00Z`).toLocaleDateString('ar-EG', { weekday: 'short', timeZone: 'Asia/Riyadh' })}
+                </span>
+                {day.complete
+                  ? <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+                  : <span className="text-[10px] font-bold text-white/60">{day.completedSlots}/3</span>}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 space-y-2">
+            {weekly.milestones.map((milestone) => (
+              <div key={milestone.days} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="rounded-lg bg-amber-400/10 p-2 text-amber-300"><Gift className="h-4 w-4" /></div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold">{milestone.days} أيام مكتملة</p>
+                  <p className="text-[11px] text-white/50">+{milestone.rewardCoins} عملة · +{milestone.rewardXp} XP</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!milestone.canClaim || weeklyBusy !== null}
+                  onClick={() => void claimWeeklyReward(milestone.days)}
+                  className={cn(
+                    'q-btn min-w-24 rounded-lg px-3 py-2 text-xs font-bold',
+                    milestone.claimed
+                      ? 'border border-emerald-400/20 bg-emerald-500/10 text-emerald-300'
+                      : milestone.canClaim
+                        ? 'bg-gradient-to-l from-amber-400 to-orange-500 text-white'
+                        : 'border border-white/10 bg-white/5 text-white/35',
+                  )}
+                >
+                  {weeklyBusy === milestone.days ? 'جارٍ الاستلام…' : milestone.claimed ? 'تم الاستلام' : milestone.canClaim ? 'استلام' : `متبقي ${milestone.remainingDays}`}
+                </button>
+              </div>
+            ))}
+          </div>
+          {weeklyMessage && <p className="mt-3 text-center text-xs text-amber-100/80" role="status">{weeklyMessage}</p>}
+        </section>
+      )}
+      {!weeklyLoading && !weekly && weeklyMessage && (
+        <p className="relative z-10 mb-4 text-center text-xs text-amber-100/70" role="status">{weeklyMessage}</p>
+      )}
       <div className="daily-slot-rail relative z-10 mb-5 grid grid-cols-3 gap-2">
         {pack.slots.map((item, index) => <button key={item.id} type="button" disabled={submitting || Boolean(result)} onClick={() => moveToSlot(index)} className={cn('q-btn', 'q-card flex flex-col items-center gap-1 p-3 text-xs disabled:cursor-not-allowed disabled:opacity-60', index === activeSlot && 'border-orange-400/60 bg-orange-500/10')}><span className="text-white/45">المحطة {item.slot_number}</span>{completed.has(item.id) ? <CheckCircle2 className="h-5 w-5 text-green-400" /> : <Sparkles className="h-5 w-5 text-orange-400" />}</button>)}
       </div>
