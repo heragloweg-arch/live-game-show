@@ -102,12 +102,7 @@ BEGIN
     RAISE EXCEPTION 'Daily pack must contain exactly three slots, got %', v_slots;
   END IF;
 
-  SELECT s.id, regexp_replace(
-    translate(a.accepted_answer, 'ـًٌٍَُِّْٰ', ''),
-    '[[:space:][:punct:][:cntrl:]]',
-    '',
-    'g'
-  )
+  SELECT s.id, regexp_replace(a.accepted_answer, '[[:space:]]', '', 'g')
   INTO v_slot_id, v_answer
   FROM public.daily_pack_slots s
   JOIN public.challenges c ON c.id = s.challenge_id
