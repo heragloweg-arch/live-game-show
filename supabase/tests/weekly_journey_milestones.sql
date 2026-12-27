@@ -238,6 +238,13 @@ BEGIN
     RAISE EXCEPTION 'WEEKLY_JOURNEY_SERVER_TABLES_MUST_NOT_HAVE_CLIENT_POLICIES';
   END IF;
 
+  IF has_table_privilege('anon', 'public.weekly_journey_claims', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.weekly_journey_claims', 'SELECT')
+     OR has_table_privilege('service_role', 'public.weekly_journey_claims', 'INSERT')
+     OR has_table_privilege('service_role', 'public.weekly_journey_milestone_config', 'SELECT') THEN
+    RAISE EXCEPTION 'WEEKLY_JOURNEY_TABLE_PRIVILEGES_INVALID';
+  END IF;
+
   IF has_function_privilege('anon', 'public.get_weekly_journey_state(uuid)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.get_weekly_journey_state(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.claim_weekly_journey_reward(uuid,smallint)', 'EXECUTE')
