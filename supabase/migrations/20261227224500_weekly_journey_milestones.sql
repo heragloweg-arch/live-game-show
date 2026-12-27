@@ -42,10 +42,8 @@ ALTER TABLE public.weekly_journey_milestone_config ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.weekly_journey_claims ENABLE ROW LEVEL SECURITY;
 
 -- Both tables are server-owned. No client policies or client table privileges.
-REVOKE ALL ON TABLE public.weekly_journey_milestone_config FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON TABLE public.weekly_journey_claims FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON TABLE public.weekly_journey_milestone_config TO service_role;
-GRANT SELECT, INSERT ON TABLE public.weekly_journey_claims TO service_role;
+REVOKE ALL ON TABLE public.weekly_journey_milestone_config FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE public.weekly_journey_claims FROM PUBLIC, anon, authenticated, service_role;
 
 COMMENT ON TABLE public.weekly_journey_milestone_config IS
   'Server-owned weekly Daily Journey reward schedule; milestones are 3, 5, and 7 fully completed Daily packs.';
