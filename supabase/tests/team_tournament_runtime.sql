@@ -47,9 +47,10 @@ DECLARE
   team_b UUID;
   invite_a TEXT;
   invite_b TEXT;
-  tournament_id UUID;
+  v_tournament_id UUID;
   entry_a UUID;
   entry_b UUID;
+  v_winner_entry UUID;
   fixture_id UUID;
   match_id UUID;
   payload JSONB;
@@ -76,11 +77,11 @@ BEGIN
     'Team Runtime E2E', 'rollback-only end-to-end fixture',
     'registration', 8, 0, 5000, 10, 'normal', u1, 'round_robin', 'team_league'
   )
-  RETURNING id INTO tournament_id;
+  RETURNING id INTO v_tournament_id;
 
-  payload := public.join_tournament_team_atomic(tournament_id, team_a, u1);
+  payload := public.join_tournament_team_atomic(v_tournament_id, team_a, u1);
   entry_a := (payload->>'tournamentTeamId')::UUID;
-  payload := public.join_tournament_team_atomic(tournament_id, team_b, u3);
+  payload := public.join_tournament_team_atomic(v_tournament_id, team_b, u3);
   entry_b := (payload->>'tournamentTeamId')::UUID;
 
   IF (SELECT count(*) FROM public.tournament_team_members WHERE tournament_team_id = entry_a) <> 2
@@ -88,21 +89,26 @@ BEGIN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_ROSTER_SNAPSHOT_FAILED';
   END IF;
 
-  payload := public.generate_team_round_robin(tournament_id);
+  payload := public.generate_team_round_robin(v_tournament_id);
   IF (payload->>'generated')::INTEGER <> 1 THEN
     RAISE EXCEPTION 'TEAM_ROUND_ROBIN_GENERATION_FAILED: %', payload;
   END IF;
 
-  payload := public.generate_team_round_robin(tournament_id);
+  payload := public.generate_team_round_robin(v_tournament_id);
   IF (payload->>'alreadyGenerated')::BOOLEAN IS DISTINCT FROM TRUE
-     OR (SELECT count(*) FROM public.tournament_matches WHERE tournament_id = tournament_id) <> 1 THEN
+     OR (SELECT count(*) FROM public.tournament_matches AS tm WHERE tm.tournament_id = v_tournament_id) <> 1 THEN
     RAISE EXCEPTION 'TEAM_ROUND_ROBIN_RETRY_NOT_IDEMPOTENT';
   END IF;
 
   SELECT id, team_a_id, team_b_id
   INTO fixture_id, entry_a, entry_b
-  FROM public.tournament_matches
-  WHERE tournament_id = tournament_id;
+  FROM public.tournament_matches AS tm
+  WHERE tm.tournament_id = v_tournament_id;
+
+  v_winner_entry := CASE
+    WHEN EXISTS (SELECT 1 FROM public.tournament_team_members WHERE tournament_team_id = entry_a AND user_id = u1) THEN entry_a
+    ELSE entry_b
+  END;
 
   payload := public.start_tournament_team_match(fixture_id, u1);
   match_id := (payload->>'matchId')::UUID;
@@ -117,8 +123,8 @@ BEGIN
   END IF;
 
   IF (SELECT team_size FROM public.matches WHERE id = match_id) <> 2
-     OR (SELECT count(*) FROM public.match_participants WHERE match_id = match_id) <> 4
-     OR (SELECT count(*) FROM public.rounds WHERE match_id = match_id) <> 10 THEN
+     OR (SELECT count(*) FROM public.match_participants AS participant WHERE participant.match_id = match_id) <> 4
+     OR (SELECT count(*) FROM public.rounds AS round WHERE round.match_id = match_id) <> 10 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_ROSTER_OR_ROUNDS_INVALID';
   END IF;
 
@@ -127,7 +133,7 @@ BEGIN
   WHERE id = match_id;
 
   BEGIN
-    PERFORM public.report_tournament_team_result(fixture_id, u1, entry_a, TRUE);
+    PERFORM public.report_tournament_team_result(fixture_id, u1, v_winner_entry, TRUE);
     RAISE EXCEPTION 'DRAW_WITH_WINNER_SHOULD_BE_REJECTED';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM <> 'DRAW_WINNER_CONFLICT' THEN RAISE; END IF;
@@ -140,26 +146,26 @@ BEGIN
     IF SQLERRM <> 'WINNER_TEAM_REQUIRED' THEN RAISE; END IF;
   END;
 
-  payload := public.report_tournament_team_result(fixture_id, u1, entry_a, FALSE);
+  payload := public.report_tournament_team_result(fixture_id, u1, v_winner_entry, FALSE);
   IF (payload->>'pending')::INTEGER <> 0 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_RESULT_DID_NOT_COMPLETE';
   END IF;
 
-  payload := public.report_tournament_team_result(fixture_id, u1, entry_a, FALSE);
+  payload := public.report_tournament_team_result(fixture_id, u1, v_winner_entry, FALSE);
   IF (payload->>'already')::BOOLEAN IS DISTINCT FROM TRUE THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_RESULT_RETRY_NOT_IDEMPOTENT';
   END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM public.tournaments
-    WHERE id = tournament_id
+    WHERE id = v_tournament_id
       AND status = 'completed'
-      AND champion_team_id = entry_a
+      AND champion_team_id = v_winner_entry
   ) THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_CHAMPION_NOT_RECORDED';
   END IF;
 
-  payload := public.distribute_team_tournament_prizes(tournament_id);
+  payload := public.distribute_team_tournament_prizes(v_tournament_id);
   IF (payload->>'rewardPerMember')::INTEGER <> 2500
      OR (payload->>'totalPaid')::INTEGER <> 5000
      OR (payload->>'retainedPool')::INTEGER <> 0 THEN
@@ -176,10 +182,10 @@ BEGIN
 
   SELECT count(*)::INTEGER INTO total_ledger
   FROM public.wallet_ledger
-  WHERE reference_id LIKE tournament_id::TEXT || ':team:%';
+  WHERE reference_id LIKE v_tournament_id::TEXT || ':team:%';
   IF total_ledger <> 2 THEN RAISE EXCEPTION 'TEAM_TOURNAMENT_LEDGER_COUNT_INVALID'; END IF;
 
-  payload := public.distribute_team_tournament_prizes(tournament_id);
+  payload := public.distribute_team_tournament_prizes(v_tournament_id);
   IF (payload->>'already')::BOOLEAN IS DISTINCT FROM TRUE THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_PRIZE_RETRY_NOT_IDEMPOTENT';
   END IF;
@@ -187,7 +193,7 @@ BEGIN
   IF (SELECT coins FROM public.profiles WHERE id = u1) <> 2500
      OR (SELECT coins FROM public.profiles WHERE id = u2) <> 2500
      OR (SELECT count(*) FROM public.wallet_ledger
-         WHERE reference_id LIKE tournament_id::TEXT || ':team:%') <> 2 THEN
+         WHERE reference_id LIKE v_tournament_id::TEXT || ':team:%') <> 2 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_RETRY_DUPLICATED_REWARD';
   END IF;
 END;
