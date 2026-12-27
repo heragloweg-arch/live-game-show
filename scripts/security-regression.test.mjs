@@ -14,6 +14,7 @@ const matchScreen = readFileSync('src/screens/match/MatchScreen.tsx', 'utf8');
 const retentionMigration = readFileSync('supabase/migrations/20261027000001_retention_rematch_latency.sql', 'utf8');
 const soloProjection = readFileSync('src/services/game/soloJourneyProgress.ts', 'utf8');
 const soloCoupleMigration = readFileSync('supabase/migrations/20261027132337_atomic_solo_couple_match_create.sql', 'utf8');
+const dailyReleaseMigration = readFileSync('supabase/migrations/20261227190000_daily_content_release_and_hints.sql', 'utf8');
 const subscription = readFileSync('supabase/functions/subscription/index.ts', 'utf8');
 const team = readFileSync('supabase/functions/team/index.ts', 'utf8');
 const couple = readFileSync('supabase/functions/couple/index.ts', 'utf8');
@@ -31,12 +32,16 @@ test('Daily refuses non-atomic completion fallback', () => {
   assert.doesNotMatch(daily, /from\('daily_completions'\)\.insert/);
 });
 
-test('Daily challenge pools only select approved content', () => {
-  const approvedChallengePools = [...daily.matchAll(/from\('challenges'\)[\s\S]{0,240}?\.eq\('qa_status', 'approved'\)/g)];
-  assert.equal(approvedChallengePools.length, 2);
+test('Daily challenge reads only the server-created three-question approved pack', () => {
+  assert.match(daily, /ensure_daily_pack_atomic/);
+  assert.match(daily, /open_daily_pack/);
+  assert.match(daily, /opened\.slots\.length !== 3/);
   assert.match(daily, /challenge\.active', true/);
   assert.match(daily, /challenge\.qa_status', 'approved'/);
-  assert.match(daily, /challenges!inner\(id,type,subtype,prompt,difficulty,time_limit_ms,letter_pool,active,qa_status\)/);
+  assert.match(dailyReleaseMigration, /c\.active = true[\s\S]*c\.qa_status = 'approved'/);
+  assert.match(dailyReleaseMigration, /FROM public\.challenge_answers a/);
+  assert.match(dailyReleaseMigration, /'maxLength', c\.max_length/);
+  assert.doesNotMatch(daily, /from\('challenges'\)[\s\S]{0,240}?\.eq\('qa_status', 'approved'\)/);
 });
 
 test('Daily auto-advances after every server result without a manual next button', () => {
