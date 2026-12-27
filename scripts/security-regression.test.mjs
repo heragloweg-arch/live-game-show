@@ -41,7 +41,9 @@ test('Daily challenge reads only the server-created three-question approved pack
   assert.match(dailyReleaseMigration, /c\.active = true[\s\S]*c\.qa_status = 'approved'/);
   assert.match(dailyReleaseMigration, /FROM public\.challenge_answers a/);
   assert.match(dailyReleaseMigration, /'maxLength', c\.max_length/);
-  assert.doesNotMatch(daily, /from\('challenges'\)[\s\S]{0,240}?\.eq\('qa_status', 'approved'\)/);
+  const packReadPath = daily.slice(daily.indexOf("if (action === 'get_pack')"), daily.indexOf("if (action === 'submit_slot')"));
+  assert.ok(packReadPath.length > 0, 'Daily pack read handler must exist');
+  assert.doesNotMatch(packReadPath, /from\('challenges'\)/);
 });
 
 test('Daily auto-advances after every server result without a manual next button', () => {
