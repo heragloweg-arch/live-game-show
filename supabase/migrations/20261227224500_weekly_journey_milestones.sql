@@ -1,5 +1,5 @@
 -- Server-authoritative weekly Daily Journey milestones.
--- A day counts only after the user's three-slot Daily pack has been claimed.
+-- A day counts only after all three unique slots in the Daily pack are completed.
 BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS private;
