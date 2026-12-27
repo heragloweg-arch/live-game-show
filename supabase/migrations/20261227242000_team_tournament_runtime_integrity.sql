@@ -387,7 +387,7 @@ BEGIN
     AND status <> 'completed';
 
   IF v_pending = 0 THEN
-    SELECT id INTO v_champion
+    SELECT team_id INTO v_champion
     FROM public.tournament_teams
     WHERE tournament_id = v_m.tournament_id
     ORDER BY
@@ -448,7 +448,7 @@ BEGIN
 
   SELECT * INTO v_entry
   FROM public.tournament_teams
-  WHERE id = v_t.champion_team_id
+  WHERE team_id = v_t.champion_team_id
     AND tournament_id = p_tournament_id
   FOR SHARE;
   IF NOT FOUND THEN RAISE EXCEPTION 'CHAMPION_TEAM_NOT_IN_TOURNAMENT'; END IF;
