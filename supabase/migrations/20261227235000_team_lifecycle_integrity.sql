@@ -138,11 +138,8 @@ BEGIN
     END IF;
 
     IF EXISTS (
-      SELECT 1
-      FROM public.team_match_queue AS queue
-      JOIN public.matches AS match ON match.id = queue.match_id
-      WHERE queue.team_id = v_team_id
-        AND queue.status = 'matched'
+      SELECT 1 FROM public.matches AS match
+      WHERE (match.team_a_id = v_team_id OR match.team_b_id = v_team_id)
         AND match.status::TEXT IN ('VS', 'ROUND_STARTING', 'ROUND_ACTIVE')
     ) THEN
       RAISE EXCEPTION 'TEAM_MATCH_ACTIVE';
@@ -429,10 +426,8 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'TEAM_NOT_FOUND'; END IF;
 
   IF EXISTS (
-    SELECT 1 FROM public.team_match_queue queue
-    JOIN public.matches match ON match.id = queue.match_id
-    WHERE queue.team_id = v_team.id
-      AND queue.status = 'matched'
+    SELECT 1 FROM public.matches match
+    WHERE (match.team_a_id = v_team.id OR match.team_b_id = v_team.id)
       AND match.status::TEXT IN ('VS', 'ROUND_STARTING', 'ROUND_ACTIVE')
   ) THEN
     RAISE EXCEPTION 'TEAM_MATCH_ACTIVE';
@@ -554,10 +549,9 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM public.team_members member
-    JOIN public.team_match_queue queue ON queue.team_id = member.team_id
-    JOIN public.matches match ON match.id = queue.match_id
+    JOIN public.matches match
+      ON match.team_a_id = member.team_id OR match.team_b_id = member.team_id
     WHERE member.user_id = p_user_id
-      AND queue.status = 'matched'
       AND match.status::TEXT IN ('VS', 'ROUND_STARTING', 'ROUND_ACTIVE')
   ) THEN
     RAISE EXCEPTION 'TEAM_MATCH_ACTIVE';
@@ -616,10 +610,9 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM public.team_members member
-    JOIN public.team_match_queue queue ON queue.team_id = member.team_id
-    JOIN public.matches match ON match.id = queue.match_id
+    JOIN public.matches match
+      ON match.team_a_id = member.team_id OR match.team_b_id = member.team_id
     WHERE member.user_id = ANY(v_batch)
-      AND queue.status = 'matched'
       AND match.status::TEXT IN ('VS', 'ROUND_STARTING', 'ROUND_ACTIVE')
   ) THEN
     RAISE EXCEPTION 'TEAM_MATCH_ACTIVE';
@@ -667,6 +660,7 @@ DECLARE
   v_owner UUID;
   v_member_count INTEGER;
 BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('qaddaha:team-membership', 0));
   IF NEW.status = 'queued' THEN
     SELECT team.owner_id,
            (SELECT count(*)::INTEGER FROM public.team_members member WHERE member.team_id = team.id)
@@ -715,6 +709,7 @@ DECLARE
   v_tournament_status TEXT;
   v_member_count INTEGER;
 BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('qaddaha:team-membership', 0));
   SELECT status::TEXT INTO v_tournament_status
   FROM public.tournaments
   WHERE id = NEW.tournament_id
