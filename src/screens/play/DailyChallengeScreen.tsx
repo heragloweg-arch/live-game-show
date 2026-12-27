@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Flame, Sparkles, Trophy } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Flame, Sparkles, Trophy, PlayCircle, Loader2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { getDailyPack, submitDailyPackSlot, type DailyPackState } from '../../services/daily/dailyApi';
+import { getDailyPack, submitDailyPackSlot, getDailyHintState, revealDailyHint, type DailyHintState, type DailyPackState } from '../../services/daily/dailyApi';
 import { useAuthStore } from '../../store/authStore';
 import { cn } from '../../utils/cn';
 import { track } from '../../services/analytics/events';
 import { RewardedCoinsCTA } from '../../components/ads/RewardedCoinsCTA';
+import { showAd } from '../../services/ads/adMob';
 import { AnswerHint } from '../../components/game/AnswerHint';
 import { UnifiedAnswerInput } from '../../components/game/UnifiedAnswerInput';
 import { hasPlayableAnswerContract } from '../../utils/challengeContract';
@@ -28,6 +29,10 @@ export function DailyChallengeScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState(() => Date.now());
+  const [hintState, setHintState] = useState<DailyHintState>({ status: 'state', hintCount: 0, revealed: '' });
+  const [showHintAdCard, setShowHintAdCard] = useState(false);
+  const [hintBusy, setHintBusy] = useState(false);
+  const [hintMessage, setHintMessage] = useState<string | null>(null);
 
   useEffect(() => {
     getDailyPack()
@@ -42,6 +47,85 @@ export function DailyChallengeScreen() {
   const slot = pack?.slots[activeSlot];
   const completed = new Set(pack?.completed.map((x) => x.slot_id));
 
+  useEffect(() => {
+    if (!slot) return;
+    let cancelled = false;
+    setHintState({ status: 'state', hintCount: 0, revealed: '' });
+    setShowHintAdCard(false);
+    setHintMessage(null);
+    getDailyHintState(slot.id)
+      .then((state) => { if (!cancelled) setHintState(state); })
+      .catch((e) => { if (!cancelled) setHintMessage(e instanceof Error ? e.message : 'تعذر تحميل حالة المساعدة'); });
+    return () => { cancelled = true; };
+  }, [slot?.id]);
+
+  const requestHint = async () => {
+    if (!slot || hintBusy || result || completed.has(slot.id)) return;
+    setHintBusy(true);
+    setHintMessage(null);
+    try {
+      const next = await revealDailyHint(slot.id);
+      setHintState(next);
+      if (next.status === 'requires_ad') {
+        setShowHintAdCard(true);
+      } else if (next.status === 'hint') {
+        setShowHintAdCard(false);
+        setHintMessage(next.position === 1 ? 'تم كشف أول حرف صحيح من الإجابة.' : 'تم كشف الحرف الثاني بعد التحقق من الإعلان.');
+      } else if (next.status === 'limit_reached') {
+        setShowHintAdCard(false);
+        setHintMessage('استخدمت المساعدة المتاحة لهذا السؤال.');
+      } else if (next.status === 'completed') {
+        setShowHintAdCard(false);
+      }
+    } catch (e) {
+      setHintMessage(e instanceof Error ? e.message : 'تعذر تنفيذ المساعدة');
+    } finally {
+      setHintBusy(false);
+    }
+  };
+
+  const watchHintAd = async () => {
+    if (!slot || hintBusy) return;
+    setHintBusy(true);
+    setHintMessage(null);
+    try {
+      const adResult = await showAd('rewarded_extra_coins', { rewardContext: { dailySlotId: slot.id } });
+      if (adResult !== 'reward_pending' && adResult !== 'rewarded') {
+        setHintMessage(
+          adResult === 'disabled' || adResult === 'skipped'
+            ? 'مشاهدة الإعلانات غير متاحة على هذا الجهاز حالياً. يمكنك متابعة الإجابة.'
+            : adResult === 'capped'
+              ? 'وصلت إلى الحد اليومي للإعلانات. يمكنك متابعة الإجابة.'
+              : 'لم يكتمل الإعلان. يمكنك متابعة الإجابة.',
+        );
+        return;
+      }
+
+      setHintMessage('اكتملت المشاهدة. ننتظر تأكيد AdMob الآمن لفتح الحرف الإضافي…');
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 1000));
+        const state = await getDailyHintState(slot.id);
+        setHintState(state);
+        if (state.adUnlocked) {
+          const unlocked = await revealDailyHint(slot.id);
+          setHintState(unlocked);
+          if (unlocked.status === 'hint' && unlocked.position === 2) {
+            setShowHintAdCard(false);
+            setHintMessage('تم كشف الحرف الثاني، وأضيفت مكافأة الإعلان بعد التحقق.');
+            void refreshProfile();
+            return;
+          }
+        }
+        if (!state.adPending && !state.adUnlocked) break;
+      }
+      setHintMessage('لم يصل تأكيد الإعلان بعد. لن نكشف حرفاً قبل التحقق؛ يمكنك متابعة الإجابة والمحاولة لاحقاً.');
+    } catch (e) {
+      setHintMessage(e instanceof Error ? e.message : 'تعذر إكمال مشاهدة الإعلان');
+    } finally {
+      setHintBusy(false);
+    }
+  };
+
   const resetSlot = (index: number) => {
     setActiveSlot(index);
     setStartedAt(Date.now());
@@ -50,6 +134,9 @@ export function DailyChallengeScreen() {
     setSelected(null);
     setPackComplete(false);
     setPerfectPack(false);
+    setHintState({ status: 'state', hintCount: 0, revealed: '' });
+    setShowHintAdCard(false);
+    setHintMessage(null);
   };
 
   const moveToSlot = (index: number) => {
@@ -129,7 +216,33 @@ export function DailyChallengeScreen() {
           {!packComplete && activeSlot < pack.slots.length - 1 && result && <p className="mt-5 text-center text-xs text-white/45" role="status">سيتم الانتقال إلى المحطة التالية تلقائيًا…</p>}
         </div> : hasPlayableAnswerContract(slot.challenge) ? <>
           <div className="mb-4 flex items-center justify-center gap-2 text-xs text-white/45"><Trophy className="h-4 w-4 text-gold-400" />+{slot.bonus_coins} عملة · +{slot.bonus_xp} XP</div>
-          <UnifiedAnswerInput challenge={slot.challenge} value={answer} selectedChoice={selected} disabled={submitting} onChange={setAnswer} onChoiceChange={setSelected} onSubmit={(value) => void submit(value)} />
+          <UnifiedAnswerInput
+            challenge={slot.challenge}
+            value={answer}
+            selectedChoice={selected}
+            disabled={submitting || hintBusy}
+            onChange={setAnswer}
+            onChoiceChange={setSelected}
+            onSubmit={(value) => void submit(value)}
+            showBuiltInHint={false}
+            revealedLetters={Array.from(hintState.revealed || '')}
+            onRequestHint={() => void requestHint()}
+            hintDisabled={hintBusy || hintState.hintCount >= 2 || Boolean(hintState.adPending)}
+          />
+          {showHintAdCard && (
+            <div className="mt-4 rounded-2xl border border-amber-300/35 bg-gradient-to-br from-amber-500/15 to-orange-500/10 p-4" role="dialog" aria-label="فتح مساعدة إضافية">
+              <p className="text-sm font-bold text-amber-100">تريد كشف حرف إضافي؟</p>
+              <p className="mt-1 text-xs leading-relaxed text-white/70">شاهد إعلانًا مكافئًا واحدًا. بعد تأكيد AdMob ستظهر الحرف التالي بالترتيب، وستحصل أيضًا على 20 عملة. أو ألغِ وتابع الإجابة دون مشاهدة إعلان.</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => void watchHintAd()} disabled={hintBusy} className="q-btn flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-amber-400 to-orange-500 px-3 py-2 text-xs font-black text-white disabled:opacity-50">
+                  {hintBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlayCircle className="h-4 w-4" />}
+                  {hintBusy ? 'جارٍ التحقق…' : 'مشاهدة إعلان'}
+                </button>
+                <button type="button" onClick={() => setShowHintAdCard(false)} disabled={hintBusy} className="q-btn min-h-11 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white/80 disabled:opacity-50">إلغاء ومتابعة الإجابة</button>
+              </div>
+            </div>
+          )}
+          {hintMessage && <p className="mt-3 text-center text-xs text-amber-100/80" role="status">{hintMessage}</p>}
           {submitting && <p className="mt-3 text-center text-xs text-white/45">جاري التحقق من السيرفر…</p>}
         </> : null}
       </div>}
