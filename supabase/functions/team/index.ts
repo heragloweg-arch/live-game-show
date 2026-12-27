@@ -14,20 +14,6 @@ function json(data: unknown, status = 200) {
   });
 }
 
-function code6() {
-  const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const limit = Math.floor(0x1_0000_0000 / c.length) * c.length;
-  let s = '';
-  while (s.length < 6) {
-    const values = new Uint32Array(6 - s.length);
-    crypto.getRandomValues(values);
-    for (const value of values) {
-      if (value < limit) s += c[value % c.length];
-      if (s.length === 6) break;
-    }
-  }
-  return s;
-}
 
 serveWithCors(async (req) => {
   const cors = handleCors(req);
@@ -62,15 +48,22 @@ serveWithCors(async (req) => {
     if (action === 'create') {
       const name = String(body.name || 'فريق قدها').slice(0, 40);
       const maxMembers = Math.min(5, Math.max(1, Number(body.maxMembers) || 5));
-      const { data: team, error } = await supabase.from('teams').insert({
-        name,
-        invite_code: code6(),
-        owner_id: user.id,
-        max_members: maxMembers,
-      }).select().single();
-      if (error) return json({ error: 'تعذر إتمام العملية حالياً.', code: 'DATABASE_ERROR' }, 500);
-      await supabase.from('team_members').insert({ team_id: team.id, user_id: user.id, role: 'owner' });
-      return json({ team });
+      const { data, error } = await supabase.rpc('create_team_atomic', {
+        p_user_id: user.id,
+        p_name: name,
+        p_max_members: maxMembers,
+      });
+      if (error) {
+        if (error.message.includes('USER_ALREADY_IN_TEAM')) {
+          return json({ error: 'أنت عضو أو مالك في فريق بالفعل. اترك الفريق الحالي أولاً.', code: 'USER_ALREADY_IN_TEAM' }, 409);
+        }
+        if (error.message.includes('INVALID_TEAM_CAPACITY')) {
+          return json({ error: 'حجم الفريق يجب أن يكون بين عضو واحد وخمسة أعضاء.', code: 'INVALID_TEAM_CAPACITY' }, 400);
+        }
+        console.error('[team] atomic create failed', error);
+        return json({ error: 'تعذر إنشاء الفريق بأمان. حاول مرة أخرى.', code: 'TEAM_CREATE_FAILED' }, 503);
+      }
+      return json({ team: data?.team });
     }
 
     if (action === 'join') {
@@ -83,23 +76,43 @@ serveWithCors(async (req) => {
       if (error) {
         if (error.message.includes('TEAM_NOT_FOUND')) return json({ error: 'رمز غير صالح' }, 404);
         if (error.message.includes('TEAM_FULL')) return json({ error: 'الفريق ممتلئ' }, 409);
+        if (error.message.includes('USER_ALREADY_IN_TEAM')) return json({ error: 'أنت عضو في الفريق بالفعل.' }, 409);
+        if (error.message.includes('TEAM_MATCH_ACTIVE')) return json({ error: 'لا يمكن تغيير أعضاء الفريق أثناء مباراة نشطة.' }, 409);
+        if (error.message.includes('TEAM_TOURNAMENT_LOCKED')) return json({ error: 'قائمة الفريق مثبتة بسبب بطولة جارية أو مكافآت لم تُسوَّ بعد.' }, 409);
+        if (error.message.includes('TEAM_HISTORY_LOCKED')) return json({ error: 'لا يمكن حذف فريق له سجل منافسات قبل تعيين عضو آخر مالكاً.' }, 409);
         return json({ error: 'تعذر الانضمام إلى الفريق بأمان.' }, 503);
       }
       return json({ team: data?.team, alreadyJoined: data?.alreadyJoined === true });
     }
 
     if (action === 'leave') {
-      await supabase.from('team_match_queue').delete().eq('owner_id', user.id);
-      await supabase.from('team_members').delete().eq('user_id', user.id);
-      return json({ ok: true });
+      const { data, error } = await supabase.rpc('leave_team_atomic', {
+        p_user_id: user.id,
+      });
+      if (error) {
+        if (error.message.includes('TEAM_MATCH_ACTIVE')) return json({ error: 'لا يمكنك مغادرة الفريق أثناء مباراة نشطة.' }, 409);
+        if (error.message.includes('TEAM_TOURNAMENT_LOCKED')) return json({ error: 'لا يمكنك مغادرة الفريق أثناء بطولة جارية أو قبل تسوية جوائزها.' }, 409);
+        if (error.message.includes('TEAM_HISTORY_LOCKED')) return json({ error: 'يحتوي الفريق على سجل مباريات؛ عيّن عضواً آخر مالكاً قبل المغادرة.' }, 409);
+        console.error('[team] atomic leave failed', error);
+        return json({ error: 'تعذر مغادرة الفريق بأمان.' }, 503);
+      }
+      return json(data ?? { ok: true });
     }
 
     if (action === 'set_size') {
       const size = Math.min(5, Math.max(1, Number(body.maxMembers) || 5));
-      const { data: mem } = await supabase.from('team_members').select('team_id, role').eq('user_id', user.id).maybeSingle();
-      if (!mem || mem.role !== 'owner') return json({ error: 'المالك فقط' }, 403);
-      await supabase.from('teams').update({ max_members: size }).eq('id', mem.team_id);
-      return json({ ok: true, maxMembers: size });
+      const { data, error } = await supabase.rpc('set_team_capacity_atomic', {
+        p_user_id: user.id,
+        p_max_members: size,
+      });
+      if (error) {
+        if (error.message.includes('TEAM_OWNER_REQUIRED')) return json({ error: 'المالك فقط يمكنه تعديل سعة الفريق.' }, 403);
+        if (error.message.includes('TEAM_CAPACITY_BELOW_ROSTER')) return json({ error: 'لا يمكن تقليل السعة عن عدد الأعضاء الحالي.' }, 409);
+        if (error.message.includes('TEAM_TOURNAMENT_LOCKED')) return json({ error: 'لا يمكن تعديل السعة أثناء بطولة جارية أو قبل تسوية جوائزها.' }, 409);
+        console.error('[team] atomic capacity update failed', error);
+        return json({ error: 'تعذر تعديل سعة الفريق بأمان.' }, 503);
+      }
+      return json(data);
     }
 
     if (action === 'queue') {
@@ -113,8 +126,14 @@ serveWithCors(async (req) => {
         p_team_id: mem.team_id,
         p_difficulty: difficulty,
       });
-      if (error || !data || !['queued', 'matched'].includes(data.status)) {
-        console.error('[team] atomic queue failed', error ?? data);
+      if (error) {
+        if (error.message.includes('TEAM_TOURNAMENT_LOCKED')) return json({ error: 'الفريق مسجل في بطولة ولا يمكن إدخاله في طابور آخر الآن.' }, 409);
+        if (error.message.includes('TEAM_QUEUE_ROSTER_MISMATCH')) return json({ error: 'تغيرت قائمة الفريق؛ حدّث بيانات الفريق ثم أعد المحاولة.' }, 409);
+        console.error('[team] atomic queue failed', error);
+        return json({ error: 'تعذر إتمام مطابقة الفريق بأمان. حاول مرة أخرى.' }, 503);
+      }
+      if (!data || !['queued', 'matched'].includes(data.status)) {
+        console.error('[team] unexpected atomic queue response', data);
         return json({ error: 'تعذر إتمام مطابقة الفريق بأمان. حاول مرة أخرى.' }, 503);
       }
       if (data.status === 'matched') return json({ status: 'matched', matchId: data.matchId, alreadyMatched: !!data.alreadyMatched });
@@ -133,8 +152,11 @@ serveWithCors(async (req) => {
     }
 
     if (action === 'cancel_queue') {
-      const { data: mem } = await supabase.from('team_members').select('team_id').eq('user_id', user.id).maybeSingle();
-      if (mem) await supabase.from('team_match_queue').delete().eq('team_id', mem.team_id);
+      const { data: mem } = await supabase.from('team_members').select('team_id, role').eq('user_id', user.id).maybeSingle();
+      if (!mem) return json({ status: 'idle' });
+      if (mem.role !== 'owner') return json({ error: 'قائد الفريق فقط يمكنه إلغاء الطابور.' }, 403);
+      const { error } = await supabase.from('team_match_queue').delete().eq('team_id', mem.team_id);
+      if (error) return json({ error: 'تعذر إلغاء الطابور.' }, 503);
       return json({ status: 'cancelled' });
     }
 
@@ -150,6 +172,12 @@ serveWithCors(async (req) => {
       if (error) {
         if (error.message?.includes('TEAM_OWNER_CANNOT_PICKUP')) {
           return json({ error: 'انقل ملكية فريقك الحالي أو اتركه قبل الدخول إلى التجميع السريع.' }, 409);
+        }
+        if (error.message?.includes('TEAM_TOURNAMENT_LOCKED')) {
+          return json({ error: 'لا يمكن تغيير عضويتك أثناء بطولة جارية أو قبل تسوية جوائزها.' }, 409);
+        }
+        if (error.message?.includes('TEAM_MATCH_ACTIVE')) {
+          return json({ error: 'لا يمكن تغيير عضويتك أثناء مباراة فريق نشطة.' }, 409);
         }
         console.error('[team] atomic pickup failed', error);
         return json({ error: 'تعذر تجميع الفريق بأمان. حاول مرة أخرى.' }, 503);
