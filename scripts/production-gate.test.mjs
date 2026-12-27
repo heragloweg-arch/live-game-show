@@ -271,3 +271,26 @@ test('Qaddaha visual system covers every production screen and interactive compo
     if (/<button\b/.test(source)) assert.match(source, /\bq-btn\b/, `${path} has a button without q-btn`);
   }
 });
+
+
+test('Edge observability propagates W3C trace context and persists only slow/error summaries', () => {
+  const cors = readFileSync('supabase/functions/_shared/cors.ts', 'utf8');
+  const observability = readFileSync('supabase/functions/_shared/observability.ts', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261227243000_edge_observability_and_alerts.sql', 'utf8');
+  const sqlTest = readFileSync('supabase/tests/edge_observability_and_alerts.sql', 'utf8');
+  assert.match(cors, /createServerTrace/);
+  assert.match(cors, /responseTraceparent/);
+  assert.match(cors, /OTEL_EXPORTER_OTLP_ENDPOINT/);
+  assert.match(cors, /record_ops_http_event/);
+  assert.match(cors, /durationMs < 2500/);
+  assert.match(observability, /parseTraceparent/);
+  assert.match(observability, /buildOtlpTracePayload/);
+  assert.match(observability, /service\.name/);
+  assert.match(observability, /http\.response\.status_code/);
+  assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /qaddaha-ops-alert-evaluation/);
+  assert.match(migration, /interval ''7 days''/);
+  assert.match(sqlTest, /OPS_ALERTS_NOT_OPENED/);
+  assert.match(sqlTest, /OPS_ALERTS_NOT_RESOLVED/);
+  assert.match(sqlTest, /OPS_TABLE_CLIENT_PRIVILEGES_MUST_REMAIN_REVOKED/);
+});
