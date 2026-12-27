@@ -52,6 +52,176 @@ COMMENT ON TABLE public.weekly_journey_milestone_config IS
 COMMENT ON TABLE public.weekly_journey_claims IS
   'Idempotent server-owned claims for weekly Daily Journey milestones, one claim per user/week/milestone.';
 
+-- Completing the third unique slot advances the streak exactly once.
+-- Keep the existing per-correct-slot reward behavior unchanged.
+CREATE OR REPLACE FUNCTION public.complete_daily_pack_slot_atomic(
+  p_user_id UUID,
+  p_pack_id UUID,
+  p_slot_id UUID,
+  p_outcome TEXT,
+  p_points INTEGER
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $function$
+DECLARE
+  v_pack public.daily_packs%ROWTYPE;
+  v_slot public.daily_pack_slots%ROWTYPE;
+  v_challenge public.challenges%ROWTYPE;
+  v_inserted UUID;
+  v_count INTEGER;
+  v_correct_count INTEGER;
+  v_slot_coins INTEGER := 0;
+  v_slot_xp INTEGER := 0;
+  v_balance INTEGER;
+  v_streak INTEGER := 0;
+  v_previous_day DATE;
+  v_longest_streak INTEGER := 0;
+BEGIN
+  IF p_user_id IS NULL OR p_pack_id IS NULL OR p_slot_id IS NULL THEN
+    RAISE EXCEPTION 'INVALID_DAILY_PACK_ARGUMENT';
+  END IF;
+  IF p_outcome NOT IN ('correct', 'wrong', 'timeout', 'invalid') THEN
+    RAISE EXCEPTION 'INVALID_DAILY_PACK_OUTCOME';
+  END IF;
+  IF COALESCE(p_points, -1) < 0 OR p_points > 10000 THEN
+    RAISE EXCEPTION 'INVALID_DAILY_PACK_POINTS';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended('qaddaha:daily-pack:' || p_user_id::TEXT || ':' || p_pack_id::TEXT, 0)
+  );
+
+  SELECT * INTO v_pack
+  FROM public.daily_packs
+  WHERE id = p_pack_id AND active = TRUE
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'DAILY_PACK_NOT_FOUND';
+  END IF;
+
+  SELECT * INTO v_slot
+  FROM public.daily_pack_slots
+  WHERE id = p_slot_id AND pack_id = p_pack_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'DAILY_PACK_SLOT_MISMATCH';
+  END IF;
+
+  SELECT * INTO v_challenge
+  FROM public.challenges
+  WHERE id = v_slot.challenge_id AND active = TRUE AND qa_status = 'approved';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'DAILY_PACK_CHALLENGE_NOT_APPROVED';
+  END IF;
+
+  INSERT INTO public.daily_pack_completions(user_id, pack_id, slot_id, outcome, points)
+  VALUES(p_user_id, p_pack_id, p_slot_id, p_outcome::public.answer_outcome, p_points)
+  ON CONFLICT(user_id, slot_id) DO NOTHING
+  RETURNING id INTO v_inserted;
+
+  IF v_inserted IS NULL THEN
+    RETURN jsonb_build_object(
+      'ok', TRUE,
+      'alreadyCompleted', TRUE,
+      'coinGain', 0,
+      'xpGain', 0
+    );
+  END IF;
+
+  IF p_outcome = 'correct' THEN
+    v_slot_coins := COALESCE(NULLIF(v_slot.bonus_coins, 0), 50);
+    v_slot_xp := COALESCE(NULLIF(v_slot.bonus_xp, 0), 20);
+
+    UPDATE public.profiles
+    SET coins = COALESCE(coins, 0) + v_slot_coins,
+        xp = COALESCE(xp, 0) + v_slot_xp,
+        updated_at = now()
+    WHERE id = p_user_id
+    RETURNING coins INTO v_balance;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'DAILY_PACK_PROFILE_NOT_FOUND';
+    END IF;
+
+    INSERT INTO public.wallet_ledger(user_id, amount, type, reference_id, balance_after)
+    VALUES(p_user_id, v_slot_coins, 'daily_slot_correct', p_slot_id::TEXT, v_balance);
+  END IF;
+
+  SELECT count(*)::INTEGER
+  INTO v_count
+  FROM public.daily_pack_completions
+  WHERE user_id = p_user_id AND pack_id = p_pack_id;
+
+  SELECT count(*)::INTEGER
+  INTO v_correct_count
+  FROM public.daily_pack_completions
+  WHERE user_id = p_user_id
+    AND pack_id = p_pack_id
+    AND outcome = 'correct';
+
+  IF v_count >= 3 THEN
+    -- Serialize streak writes across different pack IDs for the same user.
+    PERFORM pg_advisory_xact_lock(
+      hashtextextended('qaddaha:daily-streak:' || p_user_id::TEXT, 0)
+    );
+
+    SELECT current_streak, last_daily_date, longest_streak
+    INTO v_streak, v_previous_day, v_longest_streak
+    FROM public.user_streaks
+    WHERE user_id = p_user_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      INSERT INTO public.user_streaks(
+        user_id, current_streak, longest_streak, last_daily_date, updated_at
+      )
+      VALUES(p_user_id, 1, 1, v_pack.pack_date, now());
+      v_streak := 1;
+      v_longest_streak := 1;
+    ELSIF v_previous_day = v_pack.pack_date THEN
+      v_streak := COALESCE(v_streak, 0);
+      v_longest_streak := COALESCE(v_longest_streak, v_streak);
+    ELSIF v_previous_day IS NULL OR v_previous_day < v_pack.pack_date THEN
+      IF v_previous_day = v_pack.pack_date - 1 THEN
+        v_streak := COALESCE(v_streak, 0) + 1;
+      ELSE
+        v_streak := 1;
+      END IF;
+      v_longest_streak := GREATEST(COALESCE(v_longest_streak, 0), v_streak);
+
+      UPDATE public.user_streaks
+      SET current_streak = v_streak,
+          longest_streak = v_longest_streak,
+          last_daily_date = v_pack.pack_date,
+          updated_at = now()
+      WHERE user_id = p_user_id;
+    ELSE
+      -- A late completion for an older pack must never roll the current streak back.
+      v_streak := COALESCE(v_streak, 0);
+      v_longest_streak := COALESCE(v_longest_streak, v_streak);
+    END IF;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'ok', TRUE,
+    'completed', v_count,
+    'correctCount', v_correct_count,
+    'packComplete', v_count >= 3,
+    'coinGain', v_slot_coins,
+    'xpGain', v_slot_xp,
+    'perfectPack', v_count >= 3 AND v_correct_count >= 3,
+    'streak', v_streak
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.complete_daily_pack_slot_atomic(UUID, UUID, UUID, TEXT, INTEGER)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.complete_daily_pack_slot_atomic(UUID, UUID, UUID, TEXT, INTEGER)
+  TO service_role;
+
 CREATE OR REPLACE FUNCTION private.weekly_journey_state_for_date(
   p_user_id UUID,
   p_as_of_date DATE
@@ -76,12 +246,18 @@ BEGIN
   v_week_start := date_trunc('week', p_as_of_date::TIMESTAMP)::DATE;
   v_week_end := v_week_start + 6;
 
-  SELECT count(DISTINCT dp.pack_date)::INTEGER
+  SELECT count(*)::INTEGER
   INTO v_completed_days
-  FROM public.daily_pack_claims AS claim
-  JOIN public.daily_packs AS dp ON dp.id = claim.pack_id
-  WHERE claim.user_id = p_user_id
-    AND dp.pack_date BETWEEN v_week_start AND p_as_of_date;
+  FROM (
+    SELECT dp.pack_date
+    FROM public.daily_packs AS dp
+    JOIN public.daily_pack_completions AS completion
+      ON completion.pack_id = dp.id
+    WHERE completion.user_id = p_user_id
+      AND dp.pack_date BETWEEN v_week_start AND p_as_of_date
+    GROUP BY dp.pack_date
+    HAVING count(DISTINCT completion.slot_id) >= 3
+  ) AS completed_days;
 
   SELECT COALESCE(us.current_streak, 0)
   INTO v_current_streak
@@ -104,10 +280,12 @@ BEGIN
         'complete', EXISTS (
           SELECT 1
           FROM public.daily_packs AS pack
-          JOIN public.daily_pack_claims AS claim
-            ON claim.pack_id = pack.id
+          JOIN public.daily_pack_completions AS completion
+            ON completion.pack_id = pack.id
           WHERE pack.pack_date = day_row.day_date
-            AND claim.user_id = p_user_id
+            AND completion.user_id = p_user_id
+          GROUP BY pack.id
+          HAVING count(DISTINCT completion.slot_id) >= 3
         )
       )
       ORDER BY day_row.day_date
@@ -174,7 +352,7 @@ DECLARE
   v_reference TEXT;
 BEGIN
   IF p_user_id IS NULL OR p_week_start IS NULL OR p_as_of_date IS NULL
-     OR p_milestone_days NOT IN (3, 5, 7)
+     OR p_milestone_days IS NULL OR p_milestone_days NOT IN (3, 5, 7)
      OR p_week_start <> date_trunc('week', p_as_of_date::TIMESTAMP)::DATE
      OR p_as_of_date > p_week_start + 6 THEN
     RAISE EXCEPTION 'WEEKLY_MILESTONE_INVALID';
@@ -218,12 +396,18 @@ BEGIN
     RAISE EXCEPTION 'WEEKLY_MILESTONE_NOT_CONFIGURED';
   END IF;
 
-  SELECT count(DISTINCT dp.pack_date)::INTEGER
+  SELECT count(*)::INTEGER
   INTO v_completed_days
-  FROM public.daily_pack_claims AS claim
-  JOIN public.daily_packs AS dp ON dp.id = claim.pack_id
-  WHERE claim.user_id = p_user_id
-    AND dp.pack_date BETWEEN p_week_start AND p_as_of_date;
+  FROM (
+    SELECT dp.pack_date
+    FROM public.daily_packs AS dp
+    JOIN public.daily_pack_completions AS completion
+      ON completion.pack_id = dp.id
+    WHERE completion.user_id = p_user_id
+      AND dp.pack_date BETWEEN p_week_start AND p_as_of_date
+    GROUP BY dp.pack_date
+    HAVING count(DISTINCT completion.slot_id) >= 3
+  ) AS completed_days;
 
   IF v_completed_days < p_milestone_days THEN
     RAISE EXCEPTION 'WEEKLY_MILESTONE_NOT_REACHED';
