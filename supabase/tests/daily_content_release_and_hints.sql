@@ -86,7 +86,25 @@ DECLARE
   v_request UUID := '00000000-0000-4000-8000-000000000062';
   v_coins INTEGER;
   v_slots INTEGER;
+  v_solo_result JSONB;
+  v_solo_match UUID;
+  v_sheet_matches INTEGER;
 BEGIN
+  v_solo_result := public.create_solo_match_atomic(v_user, 1, 1, 'mixed');
+  v_solo_match := (v_solo_result->>'matchId')::uuid;
+  SELECT count(*) INTO v_sheet_matches
+  FROM public.rounds r
+  JOIN public.solo_leaf_challenges sl
+    ON sl.stage_number = 1
+   AND sl.round_number = r.round_number
+   AND sl.challenge_id = r.challenge_id
+  WHERE r.match_id = v_solo_match;
+
+  IF v_sheet_matches <> 5 OR (v_solo_result->>'questionCount')::integer <> 5 THEN
+    RAISE EXCEPTION 'Solo runtime did not load the fixed five-question sheet: %, matched rounds %',
+      v_solo_result, v_sheet_matches;
+  END IF;
+
   v_pack_id := public.ensure_daily_pack_atomic(v_day);
   v_retry_pack_id := public.ensure_daily_pack_atomic(v_day);
 
