@@ -180,6 +180,30 @@ serveWithCors(async (req) => {
         return json({ error: 'A valid reward request ID is required' }, 400);
       }
       if (placement !== 'rewarded_extra_coins') return json({ error: 'Unsupported ad reward placement' }, 400);
+      const dailySlotId = body.dailySlotId ? String(body.dailySlotId) : null;
+      if (dailySlotId) {
+        if (boostGroupId || matchId || journeyBranch != null || journeyLeaf != null || boostSlot != null) {
+          return json({ error: 'Conflicting rewarded-ad context' }, 400);
+        }
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(dailySlotId)) {
+          return json({ error: 'A valid Daily slot ID is required' }, 400);
+        }
+        const { data, error } = await supabase.rpc('prepare_daily_hint_ad_ssv_atomic', {
+          p_user_id: user.id,
+          p_request_id: requestId,
+          p_daily_slot_id: dailySlotId,
+        });
+        if (error) {
+          const capped = /daily ad reward limit/i.test(error.message);
+          const pending = /DAILY_HINT_AD_PENDING/i.test(error.message);
+          return json({
+            error: capped ? 'Daily ad reward limit reached' : pending ? 'A Daily hint ad is already awaiting verification' : 'Unable to prepare Daily hint reward',
+            code: capped ? 'CAPPED' : pending ? 'DAILY_HINT_AD_PENDING' : 'DAILY_HINT_AD_PREPARE_FAILED',
+          }, capped ? 429 : pending ? 409 : 400);
+        }
+        return json({ ...(data ?? {}), userId: user.id });
+      }
+
       const rpcArgs: Record<string, unknown> = {
         p_user_id: user.id,
         p_request_id: requestId,
