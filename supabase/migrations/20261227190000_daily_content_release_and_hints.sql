@@ -423,6 +423,20 @@ BEGIN
   FOR UPDATE;
 
   IF p_action = 'state' THEN
+    IF v_state.ad_request_id IS NOT NULL AND NOT EXISTS (
+      SELECT 1
+      FROM public.ad_reward_pending pending
+      WHERE pending.request_id = v_state.ad_request_id
+        AND pending.user_id = p_user_id
+        AND pending.status = 'pending'
+        AND pending.expires_at > now()
+    ) THEN
+      UPDATE public.daily_pack_hint_states
+      SET ad_request_id = NULL, updated_at = now()
+      WHERE user_id = p_user_id AND slot_id = p_slot_id;
+      v_state.ad_request_id := NULL;
+    END IF;
+
     RETURN jsonb_build_object(
       'status', 'state',
       'hintCount', v_state.hint_count,
