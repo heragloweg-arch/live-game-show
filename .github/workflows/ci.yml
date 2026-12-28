@@ -152,6 +152,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/edge_observability_and_alerts.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/sprint2_permissions.sql
 
       - name: Create disposable local E2E users and export local-only credentials
         shell: bash
