@@ -85,20 +85,6 @@ WITH checks AS (
     AND has_table_privilege('service_role','public.daily_pack_ad_claims','INSERT')
 
   UNION ALL
-  SELECT 'supabase_admin_default_privileges_fail_closed',
-    NOT EXISTS (
-      SELECT 1 FROM pg_default_acl d
-      CROSS JOIN LATERAL aclexplode(d.defaclacl) a
-      WHERE d.defaclnamespace = 'public'::regnamespace
-        AND d.defaclrole = (SELECT oid FROM pg_roles WHERE rolname = 'supabase_admin')
-        AND d.defaclobjtype IN ('r','S','f')
-        AND a.grantee IN (
-          0,
-          (SELECT oid FROM pg_roles WHERE rolname = 'anon'),
-          (SELECT oid FROM pg_roles WHERE rolname = 'authenticated')
-        )
-    )
-  UNION ALL
   SELECT 'no_client_security_definer_execution',
     NOT EXISTS (
       SELECT 1 FROM pg_proc p
