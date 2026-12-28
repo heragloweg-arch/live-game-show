@@ -18,6 +18,26 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
 
+-- These write paths are now exclusively mediated by authenticated Edge Functions
+-- using service_role. Keeping the old direct-client policies would permit
+-- bypassing server-side validation, billing, rate limits or moderation.
+DROP POLICY IF EXISTS creator_challenges_own ON public.creator_challenges;
+DROP POLICY IF EXISTS team_queue_own ON public.team_match_queue;
+DROP POLICY IF EXISTS team_pickup_own ON public.team_pickup_queue;
+DROP POLICY IF EXISTS mm_delete ON public.matchmaking_queue;
+DROP POLICY IF EXISTS mm_insert ON public.matchmaking_queue;
+DROP POLICY IF EXISTS mm_select ON public.matchmaking_queue;
+DROP POLICY IF EXISTS daily_completions_insert ON public.daily_completions;
+DROP POLICY IF EXISTS rooms_insert ON public.rooms;
+DROP POLICY IF EXISTS tournament_entries_insert ON public.tournament_entries;
+DROP POLICY IF EXISTS retention_opens_insert ON public.retention_opens;
+DROP POLICY IF EXISTS retention_opens_select ON public.retention_opens;
+
+-- Keep profile editing column-scoped. Table-level UPDATE would let users
+-- change coins, XP, subscription, moderation and ownership fields.
+REVOKE INSERT (id, username, display_name), UPDATE (username, display_name, avatar_url)
+  ON TABLE public.profiles FROM PUBLIC, anon, authenticated;
+
 -- Remove historical blanket ACLs. RLS policies below are the only source
 -- from which client table privileges are re-derived.
 REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public
@@ -82,6 +102,12 @@ BEGIN
           AND (v_role::NAME = ANY(p.roles) OR 'public'::NAME = ANY(p.roles))
       );
 
+      -- Profiles are the only table with intentional column-level client writes.
+      IF v_table.relname = 'profiles' THEN
+        v_insert := FALSE;
+        v_update := FALSE;
+      END IF;
+
       IF v_select THEN
         EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I', v_table.relname, v_role);
       END IF;
@@ -98,6 +124,10 @@ BEGIN
   END LOOP;
 END;
 $client_grants$;
+
+-- Reapply only the identity fields allowed by the established profile contract.
+GRANT INSERT (id, username, display_name) ON TABLE public.profiles TO authenticated;
+GRANT UPDATE (username, display_name, avatar_url) ON TABLE public.profiles TO authenticated;
 
 -- This invoker view remains constrained by profiles RLS. Public profile
 -- discovery is otherwise mediated by the service-role-only Edge Function.
@@ -186,6 +216,50 @@ BEGIN
       )
   ) THEN
     RAISE EXCEPTION 'CLIENT_TABLE_GRANT_WITHOUT_MATCHING_RLS_POLICY';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_class AS c
+    JOIN pg_namespace AS n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname IN ('creator_challenges', 'team_match_queue', 'team_pickup_queue', 'matchmaking_queue', 'retention_opens')
+      AND (
+        EXISTS (SELECT 1 FROM pg_policies AS p WHERE p.schemaname = 'public' AND p.tablename = c.relname)
+        OR has_table_privilege('anon', c.oid, 'SELECT')
+        OR has_table_privilege('anon', c.oid, 'INSERT')
+        OR has_table_privilege('anon', c.oid, 'UPDATE')
+        OR has_table_privilege('anon', c.oid, 'DELETE')
+        OR has_table_privilege('authenticated', c.oid, 'SELECT')
+        OR has_table_privilege('authenticated', c.oid, 'INSERT')
+        OR has_table_privilege('authenticated', c.oid, 'UPDATE')
+        OR has_table_privilege('authenticated', c.oid, 'DELETE')
+      )
+  ) THEN
+    RAISE EXCEPTION 'SERVER_OWNED_TABLE_HAS_CLIENT_POLICY_OR_PRIVILEGE';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'public.daily_completions', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.rooms', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.tournament_entries', 'INSERT') THEN
+    RAISE EXCEPTION 'SERVER_VALIDATED_INSERT_PATH_IS_CLIENT_WRITABLE';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'public.profiles', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.profiles', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.profiles', 'id', 'INSERT')
+     OR NOT has_column_privilege('authenticated', 'public.profiles', 'username', 'INSERT')
+     OR NOT has_column_privilege('authenticated', 'public.profiles', 'display_name', 'INSERT')
+     OR NOT has_column_privilege('authenticated', 'public.profiles', 'username', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.profiles', 'display_name', 'UPDATE')
+     OR NOT has_column_privilege('authenticated', 'public.profiles', 'avatar_url', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.profiles', 'coins', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.profiles', 'xp', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.profiles', 'wins', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.profiles', 'subscription_plan', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.profiles', 'is_owner', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.profiles', 'is_creator', 'UPDATE') THEN
+    RAISE EXCEPTION 'PROFILE_CLIENT_COLUMN_PRIVILEGES_NOT_RESTRICTED';
   END IF;
 
   IF EXISTS (
