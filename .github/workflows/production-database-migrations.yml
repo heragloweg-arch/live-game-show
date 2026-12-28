@@ -28,6 +28,7 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      QADDAHA_BACKUP_ENCRYPTION_KEY: ${{ secrets.QADDAHA_BACKUP_ENCRYPTION_KEY }}
       SUPABASE_PROJECT_ID: jwhrbadnirwjyinplbmn
     steps:
       - name: Checkout main
@@ -43,6 +44,8 @@ jobs:
           test "$SUPABASE_PROJECT_ID" = "jwhrbadnirwjyinplbmn"
           test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Missing SUPABASE_ACCESS_TOKEN repository secret"; exit 1; }
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD repository secret"; exit 1; }
+          test -n "$QADDAHA_BACKUP_ENCRYPTION_KEY" || { echo "::error::Missing QADDAHA_BACKUP_ENCRYPTION_KEY repository secret"; exit 1; }
+          echo "::add-mask::$QADDAHA_BACKUP_ENCRYPTION_KEY"
           grep -Fq 'id = "jwhrbadnirwjyinplbmn"' supabase/config.toml
           echo "Target verified: Qaddaha production project jwhrbadnirwjyinplbmn"
 
@@ -85,7 +88,7 @@ jobs:
             exit 1
           fi
 
-      - name: Create pre-migration schema, data, and custom-role dumps
+      - name: Create and encrypt pre-migration application database dumps
         shell: bash
         run: |
           set -euo pipefail
@@ -95,16 +98,38 @@ jobs:
           test -s /tmp/qaddaha-production-schema-before.sql
           test -s /tmp/qaddaha-production-data-before.sql
 
-      - name: Store restricted pre-migration backup artifact
+          for source in /tmp/qaddaha-production-schema-before.sql /tmp/qaddaha-production-data-before.sql; do
+            encrypted="${source}.gpg"
+            verified="${source}.verified"
+            gpg --batch --yes --symmetric --cipher-algo AES256 --pinentry-mode loopback \
+              --passphrase "$QADDAHA_BACKUP_ENCRYPTION_KEY" --output "$encrypted" "$source"
+            gpg --batch --yes --pinentry-mode loopback --passphrase "$QADDAHA_BACKUP_ENCRYPTION_KEY" \
+              --decrypt "$encrypted" > "$verified"
+            cmp "$source" "$verified"
+            rm -f "$verified"
+          done
+
+          if [ -s /tmp/qaddaha-production-roles-before.sql ]; then
+            gpg --batch --yes --symmetric --cipher-algo AES256 --pinentry-mode loopback \
+              --passphrase "$QADDAHA_BACKUP_ENCRYPTION_KEY" \
+              --output /tmp/qaddaha-production-roles-before.sql.gpg \
+              /tmp/qaddaha-production-roles-before.sql
+          fi
+
+          shred -u /tmp/qaddaha-production-schema-before.sql /tmp/qaddaha-production-data-before.sql
+          rm -f /tmp/qaddaha-production-roles-before.sql
+          echo "::notice::Only encrypted application-schema/data dumps are retained. Supabase-managed auth/storage schemas are excluded by the CLI dump."
+
+      - name: Store encrypted pre-migration backup artifact
         uses: actions/upload-artifact@v4
         with:
-          name: qaddaha-production-pre-migration-backup-${{ github.run_id }}
+          name: qaddaha-production-encrypted-pre-migration-backup-${{ github.run_id }}
           path: |
-            /tmp/qaddaha-production-schema-before.sql
-            /tmp/qaddaha-production-data-before.sql
-            /tmp/qaddaha-production-roles-before.sql
-          if-no-files-found: error
-          retention-days: 1
+            /tmp/qaddaha-production-schema-before.sql.gpg
+            /tmp/qaddaha-production-data-before.sql.gpg
+            /tmp/qaddaha-production-roles-before.sql.gpg
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Preview the exact production migration plan
         run: supabase db push --dry-run --remote
