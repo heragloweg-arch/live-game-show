@@ -1,10 +1,14 @@
 import { mintLiveKitToken } from './livekitToken.ts';
 
-function decodeBase64Url(value: string): Uint8Array {
+function decodeBase64Url(value: string): ArrayBuffer {
   const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
   const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
   const binary = atob(padded);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes.buffer;
 }
 
 Deno.test('LiveKit JWT signature and room grants are cryptographically valid', async () => {
@@ -66,7 +70,7 @@ Deno.test('LiveKit token signer rejects missing credentials, unsafe identities a
 
   for (const options of [
     { ...base, apiSecret: '' },
-    { ...base, identity: 'bad\nidentity' },
+    { ...base, identity: 'bad\\nidentity' },
     { ...base, roomName: '' },
     { ...base, ttlSeconds: 3601 },
     { ...base, ttlSeconds: 30 },
