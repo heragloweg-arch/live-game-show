@@ -88,6 +88,9 @@ jobs:
     name: Clean-room Supabase migration rebuild and permission assertions
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # GitHub-hosted runners may already reserve Supabase's default 54322 port.
+    env:
+      SUPABASE_DB_PORT: 55432
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -122,31 +125,31 @@ jobs:
 
       - name: Run database security and integrity assertions
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/sprint2_permissions.sql
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/game_logic_integrity.sql
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/game_logic_runtime.sql
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/rate_limit_cleanup_schedule.sql
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/daily_content_release_and_hints.sql
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/weekly_journey_milestones.sql
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/team_lifecycle_integrity.sql
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/team_tournament_runtime.sql
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/edge_observability_and_alerts.sql
 
