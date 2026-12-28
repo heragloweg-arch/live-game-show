@@ -73,7 +73,7 @@ jobs:
               if ($1 == "" && length($2) == 14 && $2 ~ /^[0-9]+$/) print $2
             }
           ' /tmp/qaddaha-migrations-before.txt | sort)"
-          expected="$(printf '%s\n' 20261227224500 20261227235000 20261227242000 20261227243000 | sort)"
+          expected="$(printf '%s\n' 20261227224500 20261227235000 20261227242000 20261227243000 20261228191429 | sort)"
           if [ "$pending" != "$expected" ] || [ -n "$remote_only" ]; then
             echo "::error::Migration drift detected. Refusing to change production."
             echo "Expected pending versions:"
