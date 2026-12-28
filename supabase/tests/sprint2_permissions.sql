@@ -147,6 +147,46 @@ WITH checks AS (
         AND p.oid <> 'public.normalize_question_answer(text)'::regprocedure
     )
   UNION ALL
+  SELECT 'profiles_client_writes_are_column_scoped',
+    NOT has_table_privilege('authenticated', 'public.profiles', 'INSERT')
+    AND NOT has_table_privilege('authenticated', 'public.profiles', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.profiles', 'id', 'INSERT')
+    AND has_column_privilege('authenticated', 'public.profiles', 'username', 'INSERT')
+    AND has_column_privilege('authenticated', 'public.profiles', 'display_name', 'INSERT')
+    AND has_column_privilege('authenticated', 'public.profiles', 'username', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.profiles', 'display_name', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.profiles', 'avatar_url', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.profiles', 'coins', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.profiles', 'xp', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.profiles', 'wins', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.profiles', 'subscription_plan', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.profiles', 'is_owner', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.profiles', 'is_creator', 'UPDATE')
+  UNION ALL
+  SELECT 'server_owned_tables_are_not_client_accessible',
+    NOT EXISTS (
+      SELECT 1 FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public'
+        AND c.relname IN ('creator_challenges','team_match_queue','team_pickup_queue','matchmaking_queue','retention_opens')
+        AND (
+          EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname='public' AND p.tablename=c.relname)
+          OR has_table_privilege('anon',c.oid,'SELECT')
+          OR has_table_privilege('anon',c.oid,'INSERT')
+          OR has_table_privilege('anon',c.oid,'UPDATE')
+          OR has_table_privilege('anon',c.oid,'DELETE')
+          OR has_table_privilege('authenticated',c.oid,'SELECT')
+          OR has_table_privilege('authenticated',c.oid,'INSERT')
+          OR has_table_privilege('authenticated',c.oid,'UPDATE')
+          OR has_table_privilege('authenticated',c.oid,'DELETE')
+        )
+    )
+  UNION ALL
+  SELECT 'client_cannot_bypass_server_validated_inserts',
+    NOT has_table_privilege('authenticated','public.daily_completions','INSERT')
+    AND NOT has_table_privilege('authenticated','public.rooms','INSERT')
+    AND NOT has_table_privilege('authenticated','public.tournament_entries','INSERT')
+  UNION ALL
   SELECT 'service_role_retains_backend_table_access',
     has_table_privilege('service_role', 'public.profiles', 'SELECT')
     AND has_table_privilege('service_role', 'public.profiles', 'UPDATE')
