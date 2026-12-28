@@ -83,6 +83,76 @@ WITH checks AS (
     AND NOT has_table_privilege('authenticated','public.daily_pack_ad_claims','SELECT')
     AND NOT has_table_privilege('authenticated','public.daily_pack_ad_claims','INSERT')
     AND has_table_privilege('service_role','public.daily_pack_ad_claims','INSERT')
+
+  UNION ALL
+  SELECT 'supabase_admin_default_privileges_fail_closed',
+    NOT EXISTS (
+      SELECT 1 FROM pg_default_acl d
+      CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+      WHERE d.defaclnamespace = 'public'::regnamespace
+        AND d.defaclrole = (SELECT oid FROM pg_roles WHERE rolname = 'supabase_admin')
+        AND d.defaclobjtype IN ('r','S','f')
+        AND a.grantee IN (
+          0,
+          (SELECT oid FROM pg_roles WHERE rolname = 'anon'),
+          (SELECT oid FROM pg_roles WHERE rolname = 'authenticated')
+        )
+    )
+  UNION ALL
+  SELECT 'no_client_security_definer_execution',
+    NOT EXISTS (
+      SELECT 1 FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public' AND p.prosecdef
+        AND (
+          has_function_privilege('anon', p.oid, 'EXECUTE')
+          OR has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        )
+    )
+  UNION ALL
+  SELECT 'anon_has_no_public_table_privileges',
+    NOT EXISTS (
+      SELECT 1 FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relkind IN ('r','p')
+        AND (
+          has_table_privilege('anon', c.oid, 'SELECT')
+          OR has_table_privilege('anon', c.oid, 'INSERT')
+          OR has_table_privilege('anon', c.oid, 'UPDATE')
+          OR has_table_privilege('anon', c.oid, 'DELETE')
+        )
+    )
+  UNION ALL
+  SELECT 'public_profiles_is_invoker_and_read_only',
+    EXISTS (
+      SELECT 1 FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relname = 'public_profiles'
+        AND c.relkind = 'v'
+        AND c.reloptions @> ARRAY['security_invoker=true']
+        AND has_table_privilege('authenticated', c.oid, 'SELECT')
+        AND NOT has_table_privilege('authenticated', c.oid, 'UPDATE')
+        AND NOT has_table_privilege('anon', c.oid, 'SELECT')
+    )
+  UNION ALL
+  SELECT 'only_reviewed_normalizer_is_client_callable',
+    has_function_privilege('anon', 'public.normalize_question_answer(text)', 'EXECUTE')
+    AND has_function_privilege('authenticated', 'public.normalize_question_answer(text)', 'EXECUTE')
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE n.nspname = 'public'
+        AND (has_function_privilege('anon', p.oid, 'EXECUTE')
+          OR has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+        AND p.oid <> 'public.normalize_question_answer(text)'::regprocedure
+    )
+  UNION ALL
+  SELECT 'service_role_retains_backend_table_access',
+    has_table_privilege('service_role', 'public.profiles', 'SELECT')
+    AND has_table_privilege('service_role', 'public.profiles', 'UPDATE')
+    AND has_table_privilege('service_role', 'public.wallet_ledger', 'SELECT')
+    AND has_table_privilege('service_role', 'public.wallet_ledger', 'INSERT')
+
   UNION ALL
   SELECT 'production_challenge_seed_ids_are_reproducible',
     (SELECT count(*) FROM public.challenges WHERE id IN (
