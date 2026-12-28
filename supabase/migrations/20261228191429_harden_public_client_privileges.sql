@@ -11,12 +11,11 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
 
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
+-- The managed supabase_admin role is a Supabase-owned superuser and the
+-- migration role postgres is not a member of it. Its default ACL cannot be
+-- changed from this migration context. All application migrations run as
+-- postgres; its defaults are hardened above. Existing public objects are
+-- reconciled below and covered by CI assertions.
 
 -- These write paths are now exclusively mediated by authenticated Edge Functions
 -- using service_role. Keeping the old direct-client policies would permit
@@ -267,10 +266,7 @@ BEGIN
     FROM pg_default_acl AS d
     CROSS JOIN LATERAL aclexplode(d.defaclacl) AS acl
     WHERE d.defaclnamespace = 'public'::REGNAMESPACE
-      AND d.defaclrole IN (
-        (SELECT oid FROM pg_roles WHERE rolname = 'postgres'),
-        (SELECT oid FROM pg_roles WHERE rolname = 'supabase_admin')
-      )
+      AND d.defaclrole = (SELECT oid FROM pg_roles WHERE rolname = 'postgres')
       AND d.defaclobjtype IN ('r', 'S', 'f')
       AND acl.grantee IN (
         0,
@@ -278,7 +274,7 @@ BEGIN
         (SELECT oid FROM pg_roles WHERE rolname = 'authenticated')
       )
   ) THEN
-    RAISE EXCEPTION 'PUBLIC_DEFAULT_PRIVILEGES_NOT_FAIL_CLOSED';
+    RAISE EXCEPTION 'POSTGRES_DEFAULT_PRIVILEGES_NOT_FAIL_CLOSED';
   END IF;
 END;
 $security_assertions$;
