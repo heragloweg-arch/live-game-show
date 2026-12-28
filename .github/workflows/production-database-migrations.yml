@@ -57,7 +57,7 @@ jobs:
       - name: Link the exact production project
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
 
-      - name: Verify migration ledger has exactly the four reviewed pending migrations
+      - name: Verify migration ledger has exactly the five reviewed pending migrations
         shell: bash
         run: |
           set -euo pipefail
