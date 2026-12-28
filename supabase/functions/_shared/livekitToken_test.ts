@@ -70,7 +70,7 @@ Deno.test('LiveKit token signer rejects missing credentials, unsafe identities a
 
   const invalidCases = [
     ['missing secret', { ...base, apiSecret: '' }],
-    ['control character in identity', { ...base, identity: 'bad\\nidentity' }],
+    ['control character in identity', { ...base, identity: 'bad\nidentity' }],
     ['empty room', { ...base, roomName: '' }],
     ['TTL above maximum', { ...base, ttlSeconds: 3601 }],
     ['TTL below minimum', { ...base, ttlSeconds: 30 }],
