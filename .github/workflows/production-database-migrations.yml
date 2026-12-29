@@ -62,35 +62,33 @@ jobs:
         run: |
           set -euo pipefail
           supabase migration list --remote | tee /tmp/qaddaha-migrations-before.txt
-          # Supabase CLI table cells may be quoted in CI logs. Strip all non-digits
-          # from the two version columns before classifying local-only/remote-only rows.
-          pending="$(awk -F'│' '
-            NF >= 3 {
-              local_version=$1; remote_version=$2
-              gsub(/[^0-9]/, "", local_version)
-              gsub(/[^0-9]/, "", remote_version)
-              if (length(local_version) == 14 && remote_version == "") print local_version
-            }
-          ' /tmp/qaddaha-migrations-before.txt | sort)"
-          remote_only="$(awk -F'│' '
-            NF >= 3 {
-              local_version=$1; remote_version=$2
-              gsub(/[^0-9]/, "", local_version)
-              gsub(/[^0-9]/, "", remote_version)
-              if (local_version == "" && length(remote_version) == 14) print remote_version
-            }
-          ' /tmp/qaddaha-migrations-before.txt | sort)"
-          expected="$(printf '%s\n' 20261227224500 20261227235000 20261227242000 20261227243000 20261228191429 | sort)"
-          if [ "$pending" != "$expected" ] || [ -n "$remote_only" ]; then
-            echo "::error::Migration drift detected. Refusing to change production."
-            echo "Expected pending versions:"
-            printf '%s\n' "$expected"
-            echo "Actual pending versions:"
-            printf '%s\n' "$pending"
-            echo "Remote-only versions:"
-            printf '%s\n' "$remote_only"
-            exit 1
-          fi
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          expected = {
+              "20261227224500", "20261227235000", "20261227242000",
+              "20261227243000", "20261228191429",
+          }
+          pending, remote_only = set(), set()
+          for line in Path("/tmp/qaddaha-migrations-before.txt").read_text().splitlines():
+              # CLI output differs by renderer: ASCII pipes or Unicode box-drawing pipes.
+              cells = re.split(r"[|│┃]", line)
+              if len(cells) < 3:
+                  continue
+              local = re.findall(r"(?<![0-9])[0-9]{14}(?![0-9])", cells[0])
+              remote = re.findall(r"(?<![0-9])[0-9]{14}(?![0-9])", cells[1])
+              if len(local) == 1 and not remote:
+                  pending.add(local[0])
+              elif not local and len(remote) == 1:
+                  remote_only.add(remote[0])
+
+          print("Expected pending versions:", *sorted(expected), sep="\\n")
+          print("Actual pending versions:", *sorted(pending), sep="\\n")
+          print("Remote-only versions:", *sorted(remote_only), sep="\\n")
+          if pending != expected or remote_only:
+              raise SystemExit("::error::Migration drift detected. Refusing to change production.")
+          PY
 
       - name: Create and encrypt pre-migration application database dumps
         shell: bash
@@ -146,30 +144,27 @@ jobs:
         run: |
           set -euo pipefail
           supabase migration list --remote | tee /tmp/qaddaha-migrations-after.txt
-          pending="$(awk -F'│' '
-            NF >= 3 {
-              local_version=$1; remote_version=$2
-              gsub(/[^0-9]/, "", local_version)
-              gsub(/[^0-9]/, "", remote_version)
-              if (length(local_version) == 14 && remote_version == "") print local_version
-            }
-          ' /tmp/qaddaha-migrations-after.txt)"
-          remote_only="$(awk -F'│' '
-            NF >= 3 {
-              local_version=$1; remote_version=$2
-              gsub(/[^0-9]/, "", local_version)
-              gsub(/[^0-9]/, "", remote_version)
-              if (local_version == "" && length(remote_version) == 14) print remote_version
-            }
-          ' /tmp/qaddaha-migrations-after.txt)"
-          if [ -n "$pending" ]; then
-            echo "::error::Local migrations remain unapplied after production push."
-            printf '%s\n' "$pending"
-            exit 1
-          fi
-          if [ -n "$remote_only" ]; then
-            echo "::error::Remote-only migration versions remain; ledger is not synchronized."
-            printf '%s\n' "$remote_only"
-            exit 1
-          fi
-          echo "Production migration ledger is synchronized with main."
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          pending, remote_only = set(), set()
+          for line in Path("/tmp/qaddaha-migrations-after.txt").read_text().splitlines():
+              cells = re.split(r"[|│┃]", line)
+              if len(cells) < 3:
+                  continue
+              local = re.findall(r"(?<![0-9])[0-9]{14}(?![0-9])", cells[0])
+              remote = re.findall(r"(?<![0-9])[0-9]{14}(?![0-9])", cells[1])
+              if len(local) == 1 and not remote:
+                  pending.add(local[0])
+              elif not local and len(remote) == 1:
+                  remote_only.add(remote[0])
+
+          if pending:
+              print("Unapplied local migrations:", *sorted(pending), sep="\\n")
+              raise SystemExit("::error::Local migrations remain unapplied after production push.")
+          if remote_only:
+              print("Remote-only migrations:", *sorted(remote_only), sep="\\n")
+              raise SystemExit("::error::Remote-only migration versions remain.")
+          print("Production migration ledger is synchronized with main.")
+          PY
