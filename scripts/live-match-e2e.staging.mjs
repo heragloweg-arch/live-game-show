@@ -395,8 +395,9 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
       teamAId, teamBId, tournamentId, matchId,
     });
   } finally {
-    if (matchId) await adminRequest(`/rest/v1/matches?id=eq.${matchId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+    // Remove the tournament first so its fixture FK no longer blocks disposable match cleanup.
     if (tournamentId) await adminRequest(`/rest/v1/tournaments?id=eq.${tournamentId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+    if (matchId) await adminRequest(`/rest/v1/matches?id=eq.${matchId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
     if (teamAId) await adminRequest(`/rest/v1/teams?id=eq.${teamAId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
     if (teamBId) await adminRequest(`/rest/v1/teams?id=eq.${teamBId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
   }
