@@ -285,6 +285,123 @@ async function runDailyPackE2E(actor) {
   });
 }
 
+async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
+  let teamAId;
+  let teamBId;
+  let tournamentId;
+  let matchId;
+  try {
+    const unauthenticated = await request('/functions/v1/team', { body: { action: 'my_team' } });
+    await expectStatus(unauthenticated, 401, 'team API rejects unauthenticated requests');
+
+    const createdA = await fn('team', playerA, { action: 'create', name: `E2E Team A ${randomUUID().slice(0, 6)}`, maxMembers: 1 });
+    await expectStatus(createdA, 200, 'team A create');
+    teamAId = createdA.data?.team?.id;
+    assert.ok(teamAId, 'team A create returned no id');
+
+    const createdB = await fn('team', playerB, { action: 'create', name: `E2E Team B ${randomUUID().slice(0, 6)}`, maxMembers: 1 });
+    await expectStatus(createdB, 200, 'team B create');
+    teamBId = createdB.data?.team?.id;
+    assert.ok(teamBId, 'team B create returned no id');
+
+    const teamAState = await fn('team', playerA, { action: 'my_team' });
+    const teamBState = await fn('team', playerB, { action: 'my_team' });
+    await expectStatus(teamAState, 200, 'team A membership read');
+    await expectStatus(teamBState, 200, 'team B membership read');
+    assert.equal(teamAState.data?.team?.id, teamAId);
+    assert.equal(teamBState.data?.team?.id, teamBId);
+
+    const createdTournament = await adminRequest('/rest/v1/tournaments?select=id', {
+      body: {
+        slug: `qaddaha-team-e2e-${randomUUID().slice(0, 10)}`,
+        title: 'Disposable Team Tournament API E2E',
+        description: 'Local rollback-safe API integration fixture',
+        status: 'registration',
+        max_players: 2,
+        entry_coins: 0,
+        prize_pool: 1000,
+        rounds_total: 10,
+        difficulty: 'normal',
+        created_by: playerA.userId,
+        format: 'round_robin',
+        competition_mode: 'team_league',
+      },
+      prefer: 'return=representation',
+    });
+    assert.ok([200, 201].includes(createdTournament.status), `team tournament fixture create failed: ${JSON.stringify(createdTournament.data)}`);
+    tournamentId = createdTournament.data?.[0]?.id;
+    assert.ok(tournamentId, 'team tournament fixture returned no id');
+
+    const joinA = await fn('tournament', playerA, { action: 'team_join', tournamentId, teamId: teamAId });
+    await expectStatus(joinA, 200, 'team A tournament registration');
+    const joinB = await fn('tournament', playerB, { action: 'team_join', tournamentId, teamId: teamBId });
+    await expectStatus(joinB, 200, 'team B tournament registration');
+    assert.ok(joinA.data?.tournamentTeamId && joinB.data?.tournamentTeamId, 'team registration omitted snapshot ids');
+
+    const forbiddenSchedule = await fn('tournament', outsider, { action: 'generate_team_schedule', tournamentId });
+    await expectStatus(forbiddenSchedule, 403, 'non-team-member cannot generate team schedule');
+
+    const generated = await fn('tournament', playerA, { action: 'generate_team_schedule', tournamentId });
+    await expectStatus(generated, 200, 'team schedule generation');
+    assert.equal(generated.data?.generated, 1, 'two-team league must create exactly one fixture');
+
+    const tournamentRead = await fn('tournament', playerA, { action: 'get', tournamentId });
+    await expectStatus(tournamentRead, 200, 'team tournament detail');
+    const fixture = (tournamentRead.data?.matches ?? [])[0];
+    assert.ok(fixture?.id, 'generated tournament fixture is missing');
+
+    const started = await fn('tournament', playerA, { action: 'start_team_match', tournamentMatchId: fixture.id });
+    await expectStatus(started, 200, 'team tournament match start');
+    matchId = started.data?.matchId;
+    assert.ok(matchId, 'team tournament match start returned no match id');
+    const startRetry = await fn('tournament', playerA, { action: 'start_team_match', tournamentMatchId: fixture.id });
+    await expectStatus(startRetry, 200, 'team tournament match start retry');
+    assert.equal(startRetry.data?.matchId, matchId, 'team tournament match retry created a second match');
+    assert.equal(startRetry.data?.alreadyStarted, true, 'team tournament match retry was not marked idempotent');
+
+    const finishedMatch = await adminRequest(`/rest/v1/matches?id=eq.${matchId}`, {
+      method: 'PATCH',
+      body: { status: 'MATCH_FINISHED' },
+      prefer: 'return=minimal',
+    });
+    assert.ok([200, 204].includes(finishedMatch.status), `could not finish disposable tournament match: ${JSON.stringify(finishedMatch.data)}`);
+
+    const result = await fn('tournament', playerA, {
+      action: 'report_team_result',
+      tournamentMatchId: fixture.id,
+      winnerTeamId: joinA.data.tournamentTeamId,
+      isDraw: false,
+    });
+    await expectStatus(result, 200, 'team tournament result report');
+    assert.equal(result.data?.pending, 0, 'single fixture league did not complete');
+    const resultRetry = await fn('tournament', playerA, {
+      action: 'report_team_result',
+      tournamentMatchId: fixture.id,
+      winnerTeamId: joinA.data.tournamentTeamId,
+      isDraw: false,
+    });
+    await expectStatus(resultRetry, 200, 'team tournament result retry');
+    assert.equal(resultRetry.data?.already, true, 'team tournament result retry was not idempotent');
+
+    const standings = await fn('tournament', playerA, { action: 'team_standings', tournamentId });
+    await expectStatus(standings, 200, 'team tournament standings');
+    assert.equal(standings.data?.standings?.find((row) => row.id === joinA.data.tournamentTeamId)?.points, 3);
+    assert.equal(standings.data?.standings?.find((row) => row.id === joinB.data.tournamentTeamId)?.points, 0);
+
+    const forbiddenPayout = await fn('tournament', playerA, { action: 'distribute_prizes', tournamentId });
+    await expectStatus(forbiddenPayout, 403, 'ordinary participant cannot distribute tournament prizes');
+
+    log('team and team-tournament API E2E passed: auth, membership, registration, schedule, match idempotency, result idempotency, standings and payout authorization', {
+      teamAId, teamBId, tournamentId, matchId,
+    });
+  } finally {
+    if (matchId) await adminRequest(`/rest/v1/matches?id=eq.${matchId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+    if (tournamentId) await adminRequest(`/rest/v1/tournaments?id=eq.${tournamentId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+    if (teamAId) await adminRequest(`/rest/v1/teams?id=eq.${teamAId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+    if (teamBId) await adminRequest(`/rest/v1/teams?id=eq.${teamBId}`, { method: 'DELETE', prefer: 'return=minimal' }).catch(() => {});
+  }
+}
+
 async function main() {
   const playerA = await login(env('QADDAHA_E2E_PLAYER_A_EMAIL'), env('QADDAHA_E2E_PLAYER_A_PASSWORD'), 'playerA');
   const playerB = await login(env('QADDAHA_E2E_PLAYER_B_EMAIL'), env('QADDAHA_E2E_PLAYER_B_PASSWORD'), 'playerB');
@@ -397,6 +514,7 @@ async function main() {
     log('1v1 E2E completed; concurrent settlement produced one ledger award per human', { matchId, rounds: roundCount });
     await runRoomAuthorizationE2E(playerA, playerB, outsider);
     await runDailyPackE2E(playerA);
+    await runTeamTournamentApiE2E(playerA, playerB, outsider);
   } finally {
     if (matchId && !finished) {
       // Best-effort cleanup is limited to the two dedicated Staging test users.
