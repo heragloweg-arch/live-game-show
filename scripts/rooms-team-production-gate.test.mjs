@@ -124,6 +124,12 @@ test('Team league schedule, match, result and prize settlement are retry-safe', 
   assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_PRIZE_POOL_CAP_FAILED/);
 });
 
+test('Public tournament details never expose private team invite codes', () => {
+  const detailBlock = tournament.slice(tournament.indexOf("if (action === 'get')"), tournament.indexOf("if (action === 'team_join')"));
+  assert.match(detailBlock, /team:teams\\(id, name\\)/);
+  assert.doesNotMatch(detailBlock, /invite_code/);
+});
+
 test('Tournament bracket generation has a serialized claim', () => {
   assert.match(tournamentBracketClaim, /CREATE OR REPLACE FUNCTION public\.claim_tournament_bracket_generation/);
   assert.match(tournamentBracketClaim, /SET search_path = pg_catalog, pg_temp/);
