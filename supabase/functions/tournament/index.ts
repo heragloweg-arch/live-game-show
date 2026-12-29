@@ -90,7 +90,7 @@ serveWithCors(async (req) => {
         .limit(500);
       let teams: any[] = [];
       if (t.competition_mode === 'team_league') {
-        const { data } = await supabase.from('tournament_teams').select('*, team:teams(id, name, invite_code)').eq('tournament_id', id).order('points', { ascending: false }).order('wins', { ascending: false }).limit(200);
+        const { data } = await supabase.from('tournament_teams').select('*, team:teams(id, name)').eq('tournament_id', id).order('points', { ascending: false }).order('wins', { ascending: false }).limit(200);
         teams = data ?? [];
       }
       return json({ tournament: t, entries: entries ?? [], teams, matches: matches ?? [] });
