@@ -62,18 +62,22 @@ jobs:
         run: |
           set -euo pipefail
           supabase migration list --remote | tee /tmp/qaddaha-migrations-before.txt
+          # Supabase CLI table cells may be quoted in CI logs. Strip all non-digits
+          # from the two version columns before classifying local-only/remote-only rows.
           pending="$(awk -F'│' '
             NF >= 3 {
-              gsub(/[[:space:]]/, "", $1)
-              gsub(/[[:space:]]/, "", $2)
-              if (length($1) == 14 && $1 ~ /^[0-9]+$/ && $2 == "") print $1
+              local_version=$1; remote_version=$2
+              gsub(/[^0-9]/, "", local_version)
+              gsub(/[^0-9]/, "", remote_version)
+              if (length(local_version) == 14 && remote_version == "") print local_version
             }
           ' /tmp/qaddaha-migrations-before.txt | sort)"
           remote_only="$(awk -F'│' '
             NF >= 3 {
-              gsub(/[[:space:]]/, "", $1)
-              gsub(/[[:space:]]/, "", $2)
-              if ($1 == "" && length($2) == 14 && $2 ~ /^[0-9]+$/) print $2
+              local_version=$1; remote_version=$2
+              gsub(/[^0-9]/, "", local_version)
+              gsub(/[^0-9]/, "", remote_version)
+              if (local_version == "" && length(remote_version) == 14) print remote_version
             }
           ' /tmp/qaddaha-migrations-before.txt | sort)"
           expected="$(printf '%s\n' 20261227224500 20261227235000 20261227242000 20261227243000 20261228191429 | sort)"
@@ -142,12 +146,30 @@ jobs:
         run: |
           set -euo pipefail
           supabase migration list --remote | tee /tmp/qaddaha-migrations-after.txt
-          if grep -E '^[[:space:]]*[0-9]{14}[[:space:]]*│[[:space:]]*│' /tmp/qaddaha-migrations-after.txt; then
+          pending="$(awk -F'│' '
+            NF >= 3 {
+              local_version=$1; remote_version=$2
+              gsub(/[^0-9]/, "", local_version)
+              gsub(/[^0-9]/, "", remote_version)
+              if (length(local_version) == 14 && remote_version == "") print local_version
+            }
+          ' /tmp/qaddaha-migrations-after.txt)"
+          remote_only="$(awk -F'│' '
+            NF >= 3 {
+              local_version=$1; remote_version=$2
+              gsub(/[^0-9]/, "", local_version)
+              gsub(/[^0-9]/, "", remote_version)
+              if (local_version == "" && length(remote_version) == 14) print remote_version
+            }
+          ' /tmp/qaddaha-migrations-after.txt)"
+          if [ -n "$pending" ]; then
             echo "::error::Local migrations remain unapplied after production push."
+            printf '%s\n' "$pending"
             exit 1
           fi
-          if grep -E '^[[:space:]]*│[[:space:]]*[0-9]{14}[[:space:]]*│' /tmp/qaddaha-migrations-after.txt; then
+          if [ -n "$remote_only" ]; then
             echo "::error::Remote-only migration versions remain; ledger is not synchronized."
+            printf '%s\n' "$remote_only"
             exit 1
           fi
           echo "Production migration ledger is synchronized with main."
