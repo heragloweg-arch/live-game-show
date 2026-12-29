@@ -126,7 +126,7 @@ test('Team league schedule, match, result and prize settlement are retry-safe', 
 
 test('Public tournament details never expose private team invite codes', () => {
   const detailBlock = tournament.slice(tournament.indexOf("if (action === 'get')"), tournament.indexOf("if (action === 'team_join')"));
-  assert.match(detailBlock, /team:teams\\(id, name\\)/);
+  assert.ok(detailBlock.includes(".select('*, team:teams(id, name)')"));
   assert.doesNotMatch(detailBlock, /invite_code/);
 });
 
