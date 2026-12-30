@@ -142,6 +142,11 @@ function soloDifficultyPlan(branch?: number, leaf?: number): Difficulty[] | unde
 async function pickChallenges(supabase: any, count: number, difficulty?: string, difficultyPlan?: Difficulty[]) {
   const challenges: any[] = [];
   const used = new Set<string>();
+  const usedPrompts = new Set<string>();
+  const normalizePrompt = (value: unknown) => String(value ?? '')
+    .normalize('NFKC')
+    .toLocaleLowerCase('ar')
+    .replace(/[\\s\\p{P}\\p{S}]+/gu, '');
   let previousSubtype: string | null = null;
   for (let i = 0; i < count; i++) {
     const requestedDifficulty = difficultyPlan?.[i] ?? difficulty;
@@ -156,7 +161,18 @@ async function pickChallenges(supabase: any, count: number, difficulty?: string,
       query = query.eq('difficulty', requestedDifficulty);
     }
     const { data } = await query.limit(240);
-    const unused = (data ?? []).filter((c: any) => !used.has(c.id));
+    const unused = (data ?? []).filter((c: any) => {
+      const promptKey = normalizePrompt(c.prompt);
+      const pool = Array.isArray(c.letter_pool) ? c.letter_pool : [];
+      const maxLength = Number(c.max_length);
+      return !used.has(c.id)
+        && promptKey.length > 0
+        && !usedPrompts.has(promptKey)
+        && pool.length > 0
+        && Number.isInteger(maxLength)
+        && maxLength >= 1
+        && maxLength <= pool.length;
+    });
     const pool = unused.filter((c: any) => c.subtype !== previousSubtype);
     const candidates = pool.length ? pool : unused;
     if (!candidates.length) continue;
@@ -169,6 +185,7 @@ async function pickChallenges(supabase: any, count: number, difficulty?: string,
       if (r <= 0) { pick = c; break; }
     }
     used.add(pick.id);
+    usedPrompts.add(normalizePrompt(pick.prompt));
     previousSubtype = pick.subtype;
     challenges.push({
       ...pick,
