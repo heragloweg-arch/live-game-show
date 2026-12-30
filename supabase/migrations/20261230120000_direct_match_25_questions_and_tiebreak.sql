@@ -48,9 +48,9 @@ BEGIN
   END IF;
 
   SELECT user_id INTO v_a FROM public.match_participants
-    WHERE match_id = p_match_id AND user_id IS NOT NULL ORDER BY created_at, user_id LIMIT 1;
+    WHERE match_id = p_match_id AND user_id IS NOT NULL ORDER BY user_id LIMIT 1;
   SELECT user_id INTO v_b FROM public.match_participants
-    WHERE match_id = p_match_id AND user_id IS NOT NULL AND user_id <> v_a ORDER BY created_at, user_id LIMIT 1;
+    WHERE match_id = p_match_id AND user_id IS NOT NULL AND user_id <> v_a ORDER BY user_id LIMIT 1;
   IF v_a IS NULL OR v_b IS NULL THEN
     RETURN QUERY SELECT false, 'INVALID_PARTICIPANTS', v_match.current_round, v_match.total_rounds;
     RETURN;
