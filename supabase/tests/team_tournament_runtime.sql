@@ -307,14 +307,13 @@ BEGIN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_CHAMPION_NOT_RECORDED';
   END IF;
 
-  IF (SELECT count(*) FROM public.profiles
-      WHERE id BETWEEN '00000000-0000-4000-8000-000000000121'::UUID
-                   AND '00000000-0000-4000-8000-000000000130'::UUID
-        AND xp = 3400) <> 10
-     OR (SELECT count(*) FROM public.profiles
-      WHERE id BETWEEN '00000000-0000-4000-8000-000000000131'::UUID
-                   AND '00000000-0000-4000-8000-000000000140'::UUID
-        AND xp = 900) <> 10 THEN
+  IF (SELECT count(*) FROM public.tournament_team_members member
+      JOIN public.profiles profile ON profile.id = member.user_id
+      WHERE member.tournament_team_id = v_winner_entry AND profile.xp = 3400) <> 10
+     OR (SELECT count(*) FROM public.tournament_team_members member
+         JOIN public.profiles profile ON profile.id = member.user_id
+         WHERE member.tournament_team_id = CASE WHEN v_winner_entry = entry_a THEN entry_b ELSE entry_a END
+           AND profile.xp = 900) <> 10 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_PRIZE_NOT_GRANTED_TO_ALL_TEN_CHAMPIONS';
   END IF;
 
@@ -329,10 +328,9 @@ BEGIN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_PRIZE_RETRY_NOT_IDEMPOTENT';
   END IF;
 
-  IF (SELECT count(*) FROM public.profiles
-      WHERE id BETWEEN '00000000-0000-4000-8000-000000000121'::UUID
-                   AND '00000000-0000-4000-8000-000000000130'::UUID
-        AND xp = 3400) <> 10
+  IF (SELECT count(*) FROM public.tournament_team_members member
+      JOIN public.profiles profile ON profile.id = member.user_id
+      WHERE member.tournament_team_id = v_winner_entry AND profile.xp = 3400) <> 10
      OR (SELECT count(*) FROM public.xp_events
          WHERE source = 'team_tournament_prize'
            AND reference_id LIKE v_tournament_id::TEXT || ':team:%') <> 10 THEN
