@@ -19,6 +19,7 @@ const LeaderboardScreen = lazy(() => import('./screens/home/LeaderboardScreen').
 const OnboardingScreen = lazy(() => import('./screens/onboarding/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })));
 const DailyChallengeScreen = lazy(() => import('./screens/play/DailyChallengeScreen').then((m) => ({ default: m.DailyChallengeScreen })));
 const PrivacyScreen = lazy(() => import('./screens/legal/PrivacyScreen').then((m) => ({ default: m.PrivacyScreen })));
+const AccountDeletionScreen = lazy(() => import('./screens/legal/AccountDeletionScreen').then((m) => ({ default: m.AccountDeletionScreen })));
 const TermsScreen = lazy(() => import('./screens/legal/TermsScreen').then((m) => ({ default: m.TermsScreen })));
 const MetricsScreen = lazy(() => import('./screens/home/MetricsScreen').then((m) => ({ default: m.MetricsScreen })));
 const TournamentListScreen = lazy(() => import('./screens/tournament/TournamentListScreen').then((m) => ({ default: m.TournamentListScreen })));
@@ -57,6 +58,7 @@ export default function App() {
               <Route path="/" element={<SplashScreen />} />
               <Route path="/auth" element={<AuthScreen />} />
               <Route path="/legal/privacy" element={<PrivacyScreen />} />
+              <Route path="/delete-account" element={<AccountDeletionScreen />} />
               <Route path="/legal/terms" element={<TermsScreen />} />
               <Route path="/overlay/:token" element={<OverlayScreen />} />
               <Route element={<ProtectedLayout />}>

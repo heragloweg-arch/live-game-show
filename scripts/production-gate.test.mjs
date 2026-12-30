@@ -379,3 +379,30 @@ test('direct-match E2E covers 15 regular questions plus one five-question tiebre
   assert.match(e2e, /roundCount, 20/);
 
 });
+
+
+test('Android AdMob release requires a production app ID and UMP consent before ad requests', () => {
+  const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
+  const gradle = readFileSync('android/app/build.gradle', 'utf8');
+  const ads = readFileSync('src/services/ads/adMob.ts', 'utf8');
+  const workflow = readFileSync('.github/workflows/android-release.yml', 'utf8');
+  assert.match(manifest, /com\\.google\\.android\\.gms\\.ads\\.APPLICATION_ID/);
+  assert.match(manifest, /\\$\\{ADMOB_APP_ID\\}/);
+  assert.match(gradle, /production ADMOB_APP_ID is required/);
+  assert.match(ads, /requestConsentInfo/);
+  assert.match(ads, /canRequestAds/);
+  assert.doesNotMatch(ads, /requestTrackingAuthorization:\\s*true/);
+  assert.match(workflow, /secrets\\.ADMOB_APP_ID/);
+  assert.match(workflow, /VITE_ADMOB_BANNER_ID/);
+  assert.match(workflow, /jarsigner -verify/);
+});
+
+test('public account deletion resource is linked from the privacy policy', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  const privacy = readFileSync('src/screens/legal/PrivacyScreen.tsx', 'utf8');
+  const deletion = readFileSync('src/screens/legal/AccountDeletionScreen.tsx', 'utf8');
+  assert.match(app, /path="\\/delete-account"/);
+  assert.match(privacy, /\\/delete-account/);
+  assert.match(deletion, /deleteAccount\\(\\)/);
+  assert.match(deletion, /تسجيل الدخول/);
+});

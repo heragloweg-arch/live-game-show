@@ -58,23 +58,54 @@ jobs:
       - name: Set up Android SDK 36
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - name: Validate release signing and AdMob configuration
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          VITE_ADMOB_BANNER_ID: ${{ secrets.VITE_ADMOB_BANNER_ID }}
+          VITE_ADMOB_INTERSTITIAL_ID: ${{ secrets.VITE_ADMOB_INTERSTITIAL_ID }}
+          VITE_ADMOB_REWARDED_ID: ${{ secrets.VITE_ADMOB_REWARDED_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64" >&2; exit 1; }
+          test -n "$RELEASE_KEYSTORE_PASSWORD" || { echo "Missing RELEASE_KEYSTORE_PASSWORD" >&2; exit 1; }
+          test -n "$RELEASE_KEY_ALIAS" || { echo "Missing RELEASE_KEY_ALIAS" >&2; exit 1; }
+          test -n "$RELEASE_KEY_PASSWORD" || { echo "Missing RELEASE_KEY_PASSWORD" >&2; exit 1; }
+          test -n "$ADMOB_APP_ID" || { echo "Missing ADMOB_APP_ID" >&2; exit 1; }
+          test -n "$VITE_ADMOB_BANNER_ID" || { echo "Missing VITE_ADMOB_BANNER_ID" >&2; exit 1; }
+          test -n "$VITE_ADMOB_INTERSTITIAL_ID" || { echo "Missing VITE_ADMOB_INTERSTITIAL_ID" >&2; exit 1; }
+          test -n "$VITE_ADMOB_REWARDED_ID" || { echo "Missing VITE_ADMOB_REWARDED_ID" >&2; exit 1; }
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps --no-audit --no-fund
 
       - name: Build web and sync Capacitor
+        env:
+          VITE_ADS_ENABLED: 'true'
+          VITE_ADS_SIMULATE: 'false'
+          VITE_ADMOB_TEST: 'false'
+          VITE_ADMOB_BANNER_ID: ${{ secrets.VITE_ADMOB_BANNER_ID }}
+          VITE_ADMOB_INTERSTITIAL_ID: ${{ secrets.VITE_ADMOB_INTERSTITIAL_ID }}
+          VITE_ADMOB_REWARDED_ID: ${{ secrets.VITE_ADMOB_REWARDED_ID }}
         run: npm run build && npx cap sync android
 
-      - name: Materialize signing key outside repository
+      - name: Materialize and validate signing key outside repository
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          test -n "$ANDROID_KEYSTORE_BASE64"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/qaddaha-release.jks"
           chmod 600 "$RUNNER_TEMP/qaddaha-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/qaddaha-release.jks" -storepass "$RELEASE_KEYSTORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" -noprompt >/dev/null
 
       - name: Build signed AAB
         working-directory: android
@@ -85,7 +116,18 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
         run: ./gradlew bundleRelease --no-daemon --stacktrace
+
+      - name: Verify AAB signature and certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB='android/app/build/outputs/bundle/release/app-release.aab'
+          test -f "$AAB"
+          jarsigner -verify -verbose -certs "$AAB" > "$RUNNER_TEMP/qaddaha-aab-signature.txt" 2>&1
+          grep -Fq 'jar verified.' "$RUNNER_TEMP/qaddaha-aab-signature.txt"
+          keytool -printcert -jarfile "$AAB" > "$RUNNER_TEMP/qaddaha-aab-certificate.txt"
 
       - name: Hash and upload AAB
         shell: bash
@@ -104,6 +146,7 @@ jobs:
             android/app/build/outputs/bundle/release/app-release.aab
             ${{ runner.temp }}/qaddaha-aab.sha256
             ${{ runner.temp }}/qaddaha-commit.txt
+            ${{ runner.temp }}/qaddaha-aab-certificate.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -133,7 +176,7 @@ jobs:
       - name: Set up Android SDK 36
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps --no-audit --no-fund

@@ -108,19 +108,42 @@ async function loadAdMob(): Promise<any | null> {
 }
 
 let initialized = false;
+let consentAllowsAds = false;
 
 export async function initAds(): Promise<void> {
   if (initialized || !adsGloballyEnabled()) return;
   const AdMob = await loadAdMob();
   if (!AdMob) return;
   try {
+    if (typeof AdMob.requestConsentInfo !== 'function' || typeof AdMob.showConsentForm !== 'function') {
+      consentAllowsAds = false;
+      track('ad_skipped', { reason: 'ump_consent_api_unavailable' });
+      return;
+    }
+
+    let consentInfo = await AdMob.requestConsentInfo();
+    if (
+      consentInfo?.isConsentFormAvailable &&
+      String(consentInfo.status).toUpperCase() === 'REQUIRED'
+    ) {
+      consentInfo = await AdMob.showConsentForm();
+    }
+
+    consentAllowsAds = consentInfo?.canRequestAds === true;
+    if (!consentAllowsAds) {
+      track('ad_skipped', { reason: 'ump_consent_not_granted' });
+      return;
+    }
+
+    // UMP handles any configured IDFA message/ATT prompt; do not request ATT independently here.
     await AdMob.initialize({
-      requestTrackingAuthorization: true,
       initializeForTesting: import.meta.env.VITE_ADMOB_TEST === 'true',
     });
     initialized = true;
   } catch (e) {
-    console.warn('[ads] init failed', e);
+    consentAllowsAds = false;
+    track('ad_failed', { reason: 'ump_or_sdk_initialization', message: String(e) });
+    console.warn('[ads] consent/init failed', e);
   }
 }
 
@@ -148,6 +171,11 @@ export async function showAd(
 
   const AdMob = await loadAdMob();
   if (AdMob && id) {
+    await initAds();
+    if (!initialized || !consentAllowsAds) {
+      track('ad_skipped', { placement, reason: 'consent_not_granted' });
+      return 'skipped';
+    }
     try {
       if (placement === 'home_banner') {
         await AdMob.showBanner({

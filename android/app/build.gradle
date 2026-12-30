@@ -12,6 +12,14 @@ android {
     if (configuredVersionCode < 1) throw new GradleException("ANDROID_VERSION_CODE must be a positive integer")
     def hasReleaseSigning = [releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword].every { it }
     def isReleaseTask = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+    def admobAppId = System.getenv("ADMOB_APP_ID")?.trim()
+    def testAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
+    if (admobAppId && !(admobAppId ==~ /ca-app-pub-[0-9]+~[0-9]+/)) {
+        throw new GradleException("ADMOB_APP_ID must be a valid AdMob application ID.")
+    }
+    if (isReleaseTask && (!admobAppId || admobAppId == testAdmobAppId)) {
+        throw new GradleException("A production ADMOB_APP_ID is required for Release builds.")
+    }
     if (!hasReleaseSigning && isReleaseTask) {
         throw new GradleException("Release signing is required. Set RELEASE_KEYSTORE_PATH, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD outside the repository.")
     }
@@ -28,6 +36,7 @@ android {
 
     defaultConfig {
         applicationId "com.qaddaha.challenges"
+        manifestPlaceholders = [ADMOB_APP_ID: isReleaseTask ? admobAppId : testAdmobAppId]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode configuredVersionCode
