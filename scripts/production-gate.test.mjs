@@ -317,3 +317,19 @@ test('direct 1v1 uses five groups of five server-scored questions and repeat-saf
   assert.match(screen, /كسر التعادل/);
   assert.match(types, /interface MatchGroupResult/);
 });
+
+
+test('team league standings are settled from persisted team scores, not client winner claims', () => {
+  const migration = readFileSync('supabase/migrations/20261230130000_team_league_server_result_scores.sql', 'utf8');
+  const match = readFileSync('supabase/functions/match/index.ts', 'utf8');
+  const screen = readFileSync('src/screens/match/MatchScreen.tsx', 'utf8');
+  const tournamentScreen = readFileSync('src/screens/tournament/TournamentDetailScreen.tsx', 'utf8');
+  assert.match(migration, /sum\(score\)/);
+  assert.match(migration, /team_a_score = v_score_a/);
+  assert.match(migration, /team_b_score = v_score_b/);
+  assert.doesNotMatch(migration.slice(migration.indexOf('AS \$function\$')), /IF p_is_draw|p_winner_team_id NOT IN/);
+  assert.match(match, /tournamentMatchId: tournamentFixture\?\.id/);
+  assert.match(screen, /reportTeamTournamentResult\(fixtureId\)/);
+  assert.match(tournamentScreen, /setInterval\(\(\) => \{ void refreshLive\(\); \}, 5000\)/);
+  assert.match(tournamentScreen, /team_a_score/);
+});
