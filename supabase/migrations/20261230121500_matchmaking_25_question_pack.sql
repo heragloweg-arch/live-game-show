@@ -69,8 +69,12 @@ BEGIN
   SELECT array_agg(candidate.id ORDER BY candidate.pick_order)
   INTO v_challenges
   FROM (
-    SELECT c.id, row_number() OVER (ORDER BY random()) AS pick_order
-    FROM public.challenges c
+    SELECT dedup.id, row_number() OVER (ORDER BY random()) AS pick_order
+    FROM (
+      SELECT DISTINCT ON (
+        lower(regexp_replace(btrim(c.prompt), '[[:space:][:punct:]]+', '', 'g'))
+      ) c.id
+      FROM public.challenges c
     WHERE c.active = true AND c.qa_status = 'approved'
       AND (
         EXISTS (SELECT 1 FROM public.challenge_answers a WHERE a.challenge_id = c.id)
@@ -82,6 +86,9 @@ BEGIN
         OR (c.letter_pool IS NOT NULL AND cardinality(c.letter_pool) > 0
             AND c.max_length IS NOT NULL AND c.max_length BETWEEN 1 AND cardinality(c.letter_pool))
       )
+      ORDER BY lower(regexp_replace(btrim(c.prompt), '[[:space:][:punct:]]+', '', 'g')), random()
+    ) dedup
+    ORDER BY random()
     LIMIT 25
   ) candidate;
 
@@ -158,8 +165,12 @@ BEGIN
   SELECT array_agg(candidate.id ORDER BY candidate.pick_order)
   INTO v_challenges
   FROM (
-    SELECT c.id, row_number() OVER (ORDER BY random()) AS pick_order
-    FROM public.challenges c
+    SELECT dedup.id, row_number() OVER (ORDER BY random()) AS pick_order
+    FROM (
+      SELECT DISTINCT ON (
+        lower(regexp_replace(btrim(c.prompt), '[[:space:][:punct:]]+', '', 'g'))
+      ) c.id
+      FROM public.challenges c
     WHERE c.active = true AND c.qa_status = 'approved' AND c.difficulty = v_difficulty
       AND (
         EXISTS (SELECT 1 FROM public.challenge_answers a WHERE a.challenge_id = c.id)
@@ -171,6 +182,9 @@ BEGIN
         OR (c.letter_pool IS NOT NULL AND cardinality(c.letter_pool) > 0
             AND c.max_length IS NOT NULL AND c.max_length BETWEEN 1 AND cardinality(c.letter_pool))
       )
+      ORDER BY lower(regexp_replace(btrim(c.prompt), '[[:space:][:punct:]]+', '', 'g')), random()
+    ) dedup
+    ORDER BY random()
     LIMIT 25
   ) candidate;
 
