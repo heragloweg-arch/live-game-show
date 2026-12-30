@@ -117,7 +117,6 @@ BEGIN
       AND (
         EXISTS (SELECT 1 FROM public.challenge_answers a WHERE a.challenge_id = c.id)
         OR EXISTS (SELECT 1 FROM public.challenge_choices cc WHERE cc.challenge_id = c.id GROUP BY cc.challenge_id HAVING count(*) >= 2 AND bool_or(cc.is_correct))
-        OR (c.letter_pool IS NOT NULL AND cardinality(c.letter_pool) > 0 AND c.max_length BETWEEN 1 AND cardinality(c.letter_pool))
       )
       AND NOT EXISTS (
         SELECT 1
