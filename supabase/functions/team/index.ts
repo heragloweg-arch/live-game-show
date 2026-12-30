@@ -100,7 +100,7 @@ serveWithCors(async (req) => {
     }
 
     if (action === 'set_size') {
-      const size = Math.min(5, Math.max(1, Number(body.maxMembers) || 5));
+      const size = Math.min(10, Math.max(1, Number(body.maxMembers) || 5));
       const { data, error } = await supabase.rpc('set_team_capacity_atomic', {
         p_user_id: user.id,
         p_max_members: size,
