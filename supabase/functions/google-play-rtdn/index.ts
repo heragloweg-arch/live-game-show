@@ -104,14 +104,14 @@ serveWithCors(async (req) => {
   // (for example, successive renewals). Include the event timestamp so a later renewal
   // cannot be swallowed as a duplicate of an earlier event. Pub/Sub messageId is the
   // deterministic fallback for older/test payloads that omit eventTimeMillis.
-  const eventTime = String(event.eventTimeMillis ?? message.messageId ?? '');
+  const eventTime = String(notification.eventTimeMillis ?? message.messageId ?? '');
   if (!/^[0-9]{1,20}$/.test(eventTime)) {
     return json({ error: 'Missing or invalid RTDN event identity' }, 400);
   }
   const eventKey = `${event.purchaseToken}:${event.subscriptionId}:${event.notificationType ?? 'unknown'}:${eventTime}`;
   const { data: eventRecord, error: eventError } = await supabase.rpc('record_webhook_event_atomic', {
     p_provider: 'google_play_rtdn', p_event_key: eventKey,
-    p_payload: { packageName: notification.packageName, subscriptionId: event.subscriptionId },
+    p_payload: { packageName: notification.packageName, subscriptionId: event.subscriptionId, notificationType: event.notificationType ?? null, eventTimeMillis: eventTime },
   });
   if (eventError) return json({ error: 'Webhook ledger unavailable' }, 503);
   if (eventRecord?.status === 'completed') return json({ ok: true, alreadyProcessed: true });
