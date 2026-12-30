@@ -702,19 +702,24 @@ async function loadSettlementRewards(supabase: any, matchId: string, mode: strin
   for (const row of coinRows.data ?? []) {
     coinsByUser.set(row.user_id, (coinsByUser.get(row.user_id) ?? 0) + Number(row.amount ?? 0));
   }
-  const baseByUser = new Map<string, any>(
-    (Array.isArray(settled?.rewards) ? settled.rewards : []).map((row: any) => [row.userId, row])
-  );
+  const baseByUser = new Map<string, any>();
+  for (const row of Array.isArray(settled?.rewards) ? settled.rewards : []) {
+    baseByUser.set(row.userId, row);
+  }
   return snapshots.map((snapshot: any) => {
     const base = baseByUser.get(snapshot.userId) ?? {};
-    const xpGain = xpByUser.get(snapshot.userId) ?? Number(base.xp ?? 0);
+    const eventXp = (xpRows.data ?? [])
+      .filter((row: any) => row.user_id === snapshot.userId
+        && (mode === '1v1' ? row.source === 'direct_match_answer' : row.source === 'match_finish'))
+      .reduce((sum: number, row: any) => sum + Number(row.amount ?? 0), 0);
+    const xpGain = eventXp || Number(base.xp ?? 0);
     const coinGain = coinsByUser.get(snapshot.userId) ?? Number(base.coins ?? 0);
     return {
       ...base,
       ...snapshot,
       won: typeof base.won === 'boolean' ? base.won : state?.winnerId === snapshot.userId,
-      draw: typeof base.draw === 'boolean' ? base.draw : state?.winnerId == null,
-      xpGain: mode === '1v1' ? xpGain : xpGain,
+      draw: typeof base.draw === 'boolean' ? base.draw : state?.winnerId === null || state?.winnerId === undefined,
+      xpGain,
       coinGain,
     };
   });
