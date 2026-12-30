@@ -417,3 +417,11 @@ test('account deletion clears all non-cascading tournament and review references
   assert.ok(migration.includes('reviewer_id = NULL'));
   assert.ok(runtimeTest.includes('ACCOUNT_DELETION_TOURNAMENT_REFERENCES_NOT_CLEARED'));
 });
+
+test('account deletion SECURITY DEFINER routines remain service-role only', () => {
+  const migration = readFileSync('supabase/migrations/20261230190000_account_deletion_fk_cleanup.sql', 'utf8');
+  assert.ok(migration.includes('REVOKE ALL ON FUNCTION public.delete_account_data_atomic(uuid)'));
+  assert.ok(migration.includes('REVOKE ALL ON FUNCTION public.prepare_account_deletion(uuid)'));
+  assert.ok(migration.includes('REVOKE ALL ON FUNCTION public.finalize_account_deletion(uuid)'));
+  assert.ok(migration.includes('GRANT EXECUTE ON FUNCTION public.prepare_account_deletion(uuid) TO service_role'));
+});
