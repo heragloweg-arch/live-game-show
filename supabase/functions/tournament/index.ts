@@ -89,11 +89,29 @@ serveWithCors(async (req) => {
         .order('created_at')
         .limit(500);
       let teams: any[] = [];
+      let visibleMatches: any[] = matches ?? [];
       if (t.competition_mode === 'team_league') {
-        const { data } = await supabase.from('tournament_teams').select('*, team:teams(id, name)').eq('tournament_id', id).order('points', { ascending: false }).order('wins', { ascending: false }).limit(200);
+        const { data } = await supabase.from('tournament_teams')
+          .select('*, team:teams(id, name)')
+          .eq('tournament_id', id)
+          .order('points', { ascending: false })
+          .order('wins', { ascending: false })
+          .limit(200);
         teams = data ?? [];
+        const teamByEntryId = new Map(teams.map((entry: any) => [entry.id, entry.team?.name ?? 'فريق']));
+        const { data: memberships } = await supabase.from('tournament_team_members')
+          .select('tournament_team_id')
+          .eq('user_id', user.id)
+          .in('tournament_team_id', teams.map((entry: any) => entry.id));
+        const myEntryIds = new Set((memberships ?? []).map((row: any) => row.tournament_team_id));
+        visibleMatches = (matches ?? []).map((fixture: any) => ({
+          ...fixture,
+          team_a_name: teamByEntryId.get(fixture.team_a_id) ?? 'فريق غير معروف',
+          team_b_name: teamByEntryId.get(fixture.team_b_id) ?? 'فريق غير معروف',
+          canParticipate: myEntryIds.has(fixture.team_a_id) || myEntryIds.has(fixture.team_b_id),
+        }));
       }
-      return json({ tournament: t, entries: entries ?? [], teams, matches: matches ?? [] });
+      return json({ tournament: t, entries: entries ?? [], teams, matches: visibleMatches });
     }
 
     if (action === 'team_join') {
