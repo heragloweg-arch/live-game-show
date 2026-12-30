@@ -24,7 +24,7 @@ INSERT INTO public.profiles (id, username, display_name, coins, xp)
 SELECT user_id,
        'team_tourney_' || right(user_id::TEXT, 3),
        'Team Tournament ' || right(user_id::TEXT, 3),
-       0, 0
+       0, 1000
 FROM unnest(ARRAY[
   '00000000-0000-4000-8000-000000000121'::UUID,
   '00000000-0000-4000-8000-000000000122'::UUID,
@@ -35,7 +35,7 @@ ON CONFLICT (id) DO UPDATE
 SET username = EXCLUDED.username,
     display_name = EXCLUDED.display_name,
     coins = 0,
-    xp = 0;
+    xp = 1000;
 
 DO $team_tournament$
 DECLARE
@@ -70,13 +70,13 @@ BEGIN
   PERFORM public.join_team_atomic(u4, invite_b);
 
   INSERT INTO public.tournaments(
-    slug, title, description, status, max_players, entry_coins,
+    slug, title, description, status, max_players, entry_coins, entry_xp, team_reward_xp,
     prize_pool, rounds_total, difficulty, created_by, format, competition_mode
   )
   VALUES(
     'team-runtime-' || substr(gen_random_uuid()::TEXT, 1, 8),
     'Team Runtime E2E', 'rollback-only end-to-end fixture',
-    'registration', 8, 0, 5000, 10, 'normal', u1, 'round_robin', 'team_league'
+    'registration', 8, 0, 100, 2500, 5000, 10, 'normal', u1, 'round_robin', 'team_league'
   )
   RETURNING id INTO v_tournament_id;
 
@@ -84,6 +84,13 @@ BEGIN
   entry_a := (payload->>'tournamentTeamId')::UUID;
   payload := public.join_tournament_team_atomic(v_tournament_id, team_b, u3);
   entry_b := (payload->>'tournamentTeamId')::UUID;
+
+  IF (SELECT xp FROM public.profiles WHERE id = u1) <> 900
+     OR (SELECT xp FROM public.profiles WHERE id = u2) <> 900
+     OR (SELECT xp FROM public.profiles WHERE id = u3) <> 900
+     OR (SELECT xp FROM public.profiles WHERE id = u4) <> 900 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_TICKET_NOT_DEBITED_PER_MEMBER';
+  END IF;
 
   IF (SELECT count(*) FROM public.tournament_team_members WHERE tournament_team_id = entry_a) <> 2
      OR (SELECT count(*) FROM public.tournament_team_members WHERE tournament_team_id = entry_b) <> 2 THEN
@@ -128,7 +135,7 @@ BEGIN
 
   IF (SELECT team_size FROM public.matches WHERE id = v_match_id) <> 2
      OR (SELECT count(*) FROM public.match_participants AS participant WHERE participant.match_id = v_match_id) <> 4
-     OR (SELECT count(*) FROM public.rounds AS round WHERE round.match_id = v_match_id) <> 10 THEN
+     OR (SELECT count(*) FROM public.rounds AS round WHERE round.match_id = v_match_id) <> 25 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_ROSTER_OR_ROUNDS_INVALID';
   END IF;
   IF (SELECT count(DISTINCT round.challenge_id)
@@ -136,13 +143,13 @@ BEGIN
       JOIN public.challenges AS challenge ON challenge.id = round.challenge_id
       WHERE round.match_id = v_match_id
         AND challenge.active = TRUE
-        AND challenge.qa_status = 'approved') <> 10 THEN
+        AND challenge.qa_status = 'approved') <> 25 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_QUESTION_BANK_NOT_APPROVED_OR_DISTINCT';
   END IF;
   IF (SELECT count(DISTINCT lower(regexp_replace(btrim(challenge.prompt), '[[:space:][:punct:]]+', '', 'g')))
       FROM public.rounds AS round
       JOIN public.challenges AS challenge ON challenge.id = round.challenge_id
-      WHERE round.match_id = v_match_id) <> 10 THEN
+      WHERE round.match_id = v_match_id) <> 25 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_DUPLICATE_QUESTION_PROMPT';
   END IF;
 
@@ -184,35 +191,29 @@ BEGIN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_CHAMPION_NOT_RECORDED';
   END IF;
 
-  payload := public.distribute_team_tournament_prizes(v_tournament_id);
-  IF (payload->>'rewardPerMember')::INTEGER <> 2500
-     OR (payload->>'totalPaid')::INTEGER <> 5000
-     OR (payload->>'retainedPool')::INTEGER <> 0 THEN
-    RAISE EXCEPTION 'TEAM_TOURNAMENT_PRIZE_POOL_CAP_FAILED: %', payload;
-  END IF;
-
-  SELECT coins INTO coins_a FROM public.profiles WHERE id = u1;
-  SELECT coins INTO coins_b FROM public.profiles WHERE id = u2;
-  IF coins_a <> 2500 OR coins_b <> 2500
-     OR (SELECT coins FROM public.profiles WHERE id = u3) <> 0
-     OR (SELECT coins FROM public.profiles WHERE id = u4) <> 0 THEN
-    RAISE EXCEPTION 'TEAM_TOURNAMENT_PRIZE_ALLOCATION_INVALID';
+  IF (SELECT xp FROM public.profiles WHERE id = u1) <> 3400
+     OR (SELECT xp FROM public.profiles WHERE id = u2) <> 3400
+     OR (SELECT xp FROM public.profiles WHERE id = u3) <> 900
+     OR (SELECT xp FROM public.profiles WHERE id = u4) <> 900 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_PRIZE_ALLOCATION_INVALID';
   END IF;
 
   SELECT count(*)::INTEGER INTO total_ledger
-  FROM public.wallet_ledger
-  WHERE reference_id LIKE v_tournament_id::TEXT || ':team:%';
-  IF total_ledger <> 2 THEN RAISE EXCEPTION 'TEAM_TOURNAMENT_LEDGER_COUNT_INVALID'; END IF;
+  FROM public.xp_events
+  WHERE source IN ('team_tournament_entry', 'team_tournament_prize')
+    AND reference_id LIKE v_tournament_id::TEXT || ':team:%';
+  IF total_ledger <> 4 THEN RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_LEDGER_COUNT_INVALID'; END IF;
 
   payload := public.distribute_team_tournament_prizes(v_tournament_id);
   IF (payload->>'already')::BOOLEAN IS DISTINCT FROM TRUE THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_PRIZE_RETRY_NOT_IDEMPOTENT';
   END IF;
 
-  IF (SELECT coins FROM public.profiles WHERE id = u1) <> 2500
-     OR (SELECT coins FROM public.profiles WHERE id = u2) <> 2500
-     OR (SELECT count(*) FROM public.wallet_ledger
-         WHERE reference_id LIKE v_tournament_id::TEXT || ':team:%') <> 2 THEN
+  IF (SELECT xp FROM public.profiles WHERE id = u1) <> 3400
+     OR (SELECT xp FROM public.profiles WHERE id = u2) <> 3400
+     OR (SELECT count(*) FROM public.xp_events
+         WHERE source = 'team_tournament_prize'
+           AND reference_id LIKE v_tournament_id::TEXT || ':team:%') <> 2 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_RETRY_DUPLICATED_REWARD';
   END IF;
 END;
