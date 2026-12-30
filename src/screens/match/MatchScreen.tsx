@@ -285,6 +285,29 @@ export function MatchScreen() {
       </div>
       )}
 
+      {match?.mode === '1v1' && match.groupResults && (
+        <section className="mx-4 mb-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3" aria-label="نتائج مجموعات المواجهة">
+          <div className="mb-2 flex items-center justify-between text-xs font-bold text-white/75">
+            <span>المواجهة · ٥ مجموعات × ٥ أسئلة</span>
+            <span className="text-zatona-300">
+              {match.currentRound > 25 ? 'كسر التعادل' : `المجموعة ${Math.ceil(match.currentRound / 5)} · السؤال ${((match.currentRound - 1) % 5) + 1}/٥`}
+            </span>
+          </div>
+          <div className="grid grid-cols-5 gap-1.5">
+            {match.groupResults.map((group) => (
+              <div key={group.groupNumber} className="rounded-lg bg-black/20 px-1 py-2 text-center">
+                <span className="block text-[10px] text-white/45">مجموعة {group.groupNumber}</span>
+                <span className="mt-1 block text-xs font-black text-white">{group.playerPoints} : {group.opponentPoints}</span>
+                <span className="mt-1 block text-[9px] text-white/45">{group.completedQuestions}/٥</span>
+                <span className="mt-1 block text-[9px] font-bold text-zatona-300">
+                  {group.winner === 'pending' ? 'مستمرة' : group.winner === 'draw' ? 'تعادل' : group.winner === 'player' ? 'لك' : 'للخصم'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="flex flex-1 flex-col items-center justify-center px-5 pb-8">
         <AnimatePresence mode="wait">
           {phase === 'loading' ? (
@@ -317,6 +340,11 @@ export function MatchScreen() {
               exit={{ opacity: 0, y: -12 }}
               className="q-card w-full max-w-md p-6"
             >
+              {match.mode === '1v1' && (
+                <p className="mb-2 text-center text-xs font-bold text-emerald-200">
+                  {match.currentRound > 25 ? 'جولة كسر التعادل · سؤال حاسم' : `المجموعة ${Math.ceil(match.currentRound / 5)} من ٥ · السؤال ${((match.currentRound - 1) % 5) + 1} من ٥`}
+                </p>
+              )}
               <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-zatona-400">
                 {match.round.challenge?.type === 'speed' && 'قدها؟ ⚡ سرعة'}
                 {match.round.challenge?.type === 'words' && 'كلمات'}
