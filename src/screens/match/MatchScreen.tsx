@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Zap } from 'lucide-react';
@@ -142,13 +142,13 @@ export function MatchScreen() {
     setSelectedChoice(null);
   };
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     const isFinalForAdvance = (match?.currentRound ?? 1) >= (match?.totalRounds ?? 5)
       && !(match?.mode === '1v1' && (match?.currentRound ?? 1) === 15);
     if (isFinalForAdvance) setFinalAdvanceRequested(true);
     void server.goNextRound();
     setRemovedChoices([]);
-  };
+  }, [match?.currentRound, match?.totalRounds, match?.mode, server.goNextRound]);
 
   useEffect(() => {
     if (phase !== 'round_result' || !match?.lastAnswerResult) return;
@@ -180,13 +180,13 @@ export function MatchScreen() {
   // authoritative 15-second deadline has elapsed. A final round still waits for
   // the user to request continuation after the interstitial.
   useEffect(() => {
-    if (phase !== 'round_result' || !match?.round || remaining > 0) return;
+    if (phase !== 'round_result' || !match?.round?.serverEndAt || remaining > 0) return;
     const isFinalForAdvance = (match.currentRound ?? 1) >= (match.totalRounds ?? 5)
       && !(match.mode === '1v1' && (match.currentRound ?? 1) === 15);
     if (isFinalForAdvance && !finalAdvanceRequested) return;
     const timer = window.setTimeout(() => { void handleNext(); }, 250);
     return () => window.clearTimeout(timer);
-  }, [phase, remaining, match?.round?.roundId, match?.currentRound, match?.totalRounds, match?.mode, finalAdvanceRequested]);
+  }, [phase, remaining, match?.round?.roundId, match?.round?.serverEndAt, match?.currentRound, match?.totalRounds, match?.mode, finalAdvanceRequested, handleNext]);
 
   useEffect(() => {
     if (phase === 'playing' || phase === 'finished') setFinalAdvanceRequested(false);
