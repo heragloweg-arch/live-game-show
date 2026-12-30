@@ -101,3 +101,11 @@ BEGIN
   );
 END;
 $function$;
+
+-- Keep privileged deletion routines callable only by the trusted Edge Function service role.
+REVOKE ALL ON FUNCTION public.delete_account_data_atomic(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.prepare_account_deletion(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.finalize_account_deletion(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.delete_account_data_atomic(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.prepare_account_deletion(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.finalize_account_deletion(uuid) TO service_role;
