@@ -156,7 +156,8 @@ export function MatchScreen() {
 
   const handleNext = useCallback(() => {
     const isFinalForAdvance = (match?.currentRound ?? 1) >= (match?.totalRounds ?? 5)
-      && !(match?.mode === '1v1' && (match?.currentRound ?? 1) === 15);
+      && !(match?.mode === '1v1' && (match?.currentRound ?? 1) === 15)
+      && !(match?.mode === 'team' && !!match?.tournamentMatchId && (match?.currentRound ?? 1) === 25 && (match?.totalRounds ?? 0) === 25);
     if (isFinalForAdvance) setFinalAdvanceRequested(true);
     void server.goNextRound();
     setRemovedChoices([]);
@@ -165,7 +166,8 @@ export function MatchScreen() {
   useEffect(() => {
     if (phase !== 'round_result' || !match?.lastAnswerResult) return;
     const isFinalRound = (match.currentRound ?? 1) >= (match.totalRounds ?? 5)
-      && !(match.mode === '1v1' && (match.currentRound ?? 1) === 15);
+      && !(match.mode === '1v1' && (match.currentRound ?? 1) === 15)
+      && !(match.mode === 'team' && !!match.tournamentMatchId && (match.currentRound ?? 1) === 25 && (match.totalRounds ?? 0) === 25);
     if (isFinalRound) {
       setFinalRoundReady(false);
       setFinalRoundAdLoading(true);
@@ -194,7 +196,8 @@ export function MatchScreen() {
   useEffect(() => {
     if (phase !== 'round_result' || !match?.round?.serverEndAt || remaining > 0) return;
     const isFinalForAdvance = (match.currentRound ?? 1) >= (match.totalRounds ?? 5)
-      && !(match.mode === '1v1' && (match.currentRound ?? 1) === 15);
+      && !(match.mode === '1v1' && (match.currentRound ?? 1) === 15)
+      && !(match.mode === 'team' && !!match.tournamentMatchId && (match.currentRound ?? 1) === 25 && (match.totalRounds ?? 0) === 25);
     if (isFinalForAdvance && !finalAdvanceRequested) return;
     const timer = window.setTimeout(() => { void handleNext(); }, 250);
     return () => window.clearTimeout(timer);
@@ -338,7 +341,7 @@ export function MatchScreen() {
           <div className="mb-2 flex items-center justify-between text-xs font-bold text-white/75">
             <span>المواجهة · ٣ مجموعات × ٥ أسئلة</span>
             <span className="text-zatona-300">
-              {phase === 'finished' ? 'انتهت المواجهة' : match.currentRound > 15 ? `كسر التعادل · السؤال ${Math.min(5, match.currentRound - 15)}/٥` : `المجموعة ${Math.ceil(match.currentRound / 5)} · السؤال ${((match.currentRound - 1) % 5) + 1}/٥`}
+              {phase === 'finished' ? 'انتهت المواجهة' : match.mode === '1v1' && match.currentRound > 15 ? `كسر التعادل · السؤال ${Math.min(5, match.currentRound - 15)}/٥` : match.mode === 'team' && match.currentRound > 25 ? `كسر التعادل · السؤال ${Math.min(5, match.currentRound - 25)}/٥` : match.mode === 'team' && match.totalRounds >= 25 ? `دوري الأبطال · الجولة ${Math.ceil(match.currentRound / 5)} من ٥ · السؤال ${((match.currentRound - 1) % 5) + 1}/٥` : match.mode === 'team' ? `السؤال ${match.currentRound} من ${match.totalRounds}` : `المجموعة ${Math.ceil(match.currentRound / 5)} · السؤال ${((match.currentRound - 1) % 5) + 1}/٥`}
             </span>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
@@ -391,6 +394,15 @@ export function MatchScreen() {
               {match.mode === '1v1' && (
                 <p className="mb-2 text-center text-xs font-bold text-emerald-200">
                   {match.currentRound > 15 ? `جولة كسر التعادل · السؤال ${match.currentRound - 15} من ٥` : `المجموعة ${Math.ceil(match.currentRound / 5)} من ٣ · السؤال ${((match.currentRound - 1) % 5) + 1} من ٥`}
+                </p>
+              )}
+              {match.mode === 'team' && (
+                <p className="mb-2 text-center text-xs font-bold text-emerald-200">
+                  {match.totalRounds > 25 && match.currentRound > 25
+                    ? `جولة كسر التعادل · السؤال ${match.currentRound - 25} من ٥`
+                    : match.totalRounds >= 25
+                      ? `دوري الأبطال · الجولة ${Math.ceil(match.currentRound / 5)} من ٥ · السؤال ${((match.currentRound - 1) % 5) + 1} من ٥`
+                      : `السؤال ${match.currentRound} من ${match.totalRounds}`}
                 </p>
               )}
               <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-zatona-400">
