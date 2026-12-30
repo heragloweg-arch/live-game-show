@@ -125,10 +125,9 @@ BEGIN
   FROM public.tournament_matches AS tm
   WHERE tm.tournament_id = v_tournament_id;
 
-  v_winner_entry := CASE
-    WHEN EXISTS (SELECT 1 FROM public.tournament_team_members WHERE tournament_team_id = entry_a AND user_id = u1) THEN entry_a
-    ELSE entry_b
-  END;
+  -- The server score model assigns the higher persisted score to fixture side A.
+  -- Derive the expected champion from the fixture side, not the creator's roster.
+  v_winner_entry := entry_a;
   SELECT team_id INTO v_winner_team
   FROM public.tournament_teams
   WHERE id = v_winner_entry AND tournament_id = v_tournament_id;
@@ -288,11 +287,9 @@ BEGIN
   payload := public.report_tournament_team_result(fixture_id, u1, NULL, TRUE);
   IF (payload->>'pending')::INTEGER <> 0
      OR (payload->>'isDraw')::BOOLEAN IS DISTINCT FROM FALSE
-     OR (payload->>'winningEntryId')::UUID <> v_winner_entry
-     OR (v_winner_entry = entry_a AND (payload->>'teamAScore')::INTEGER <> 550)
-     OR (v_winner_entry = entry_b AND (payload->>'teamAScore')::INTEGER <> 500)
-     OR (v_winner_entry = entry_b AND (payload->>'teamBScore')::INTEGER <> 550)
-     OR (v_winner_entry = entry_a AND (payload->>'teamBScore')::INTEGER <> 500) THEN
+     OR (payload->>'winningEntryId')::UUID <> entry_a
+     OR (payload->>'teamAScore')::INTEGER <> 550
+     OR (payload->>'teamBScore')::INTEGER <> 500 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_RESULT_NOT_DERIVED_FROM_SERVER_SCORES: %', payload;
   END IF;
 
