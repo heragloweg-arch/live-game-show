@@ -470,9 +470,19 @@ async function main() {
       const requestIdA = `e2e-${randomUUID()}`;
       const requestIdB = `e2e-${randomUUID()}`;
 
-      // Wrong-but-valid payload avoids dependence on challenge answer leakage.
+      // Keep regular rounds tied, then deliberately resolve sudden death using
+      // a service-role-only answer lookup so the E2E proves the tiebreak can finish.
+      let answerA = `e2e-invalid-${randomUUID()}`;
+      if (Number(state.currentRound) > 25) {
+        const challengeId = state.round.challenge?.id;
+        assert.ok(challengeId, 'sudden-death round has no challenge id');
+        const accepted = await adminRequest(`/rest/v1/challenge_answers?challenge_id=eq.${challengeId}&select=normalized_answer&limit=1`);
+        const correctChoice = await adminRequest(`/rest/v1/challenge_choices?challenge_id=eq.${challengeId}&is_correct=eq.true&select=choice_id&limit=1`);
+        answerA = accepted.data?.[0]?.normalized_answer || correctChoice.data?.[0]?.choice_id || '';
+        assert.ok(answerA, 'sudden-death question has no server-verifiable correct answer');
+      }
       const answers = await Promise.all([
-        fn('answer', playerA, { matchId, roundId, requestId: requestIdA, answer: `e2e-invalid-${randomUUID()}`, clientTimestamp: new Date().toISOString() }),
+        fn('answer', playerA, { matchId, roundId, requestId: requestIdA, answer: answerA, clientTimestamp: new Date().toISOString() }),
         fn('answer', playerB, { matchId, roundId, requestId: requestIdB, answer: `e2e-invalid-${randomUUID()}`, clientTimestamp: new Date().toISOString() }),
       ]);
       for (const result of answers) assert.equal(result.status, 200, `answer submission failed: ${JSON.stringify(result.data)}`);
