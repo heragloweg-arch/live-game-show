@@ -305,6 +305,8 @@ test('direct 1v1 uses five groups of five server-scored questions and repeat-saf
   assert.match(match, /const TOTAL_ROUNDS = 25/);
   assert.match(matchmakingMigration, /LIMIT 25/);
   assert.match(matchmakingMigration, /generate_series\(1, 25\)/);
+  assert.match(matchmakingMigration, /DISTINCT ON/);
+  assert.match(matchmakingMigration, /regexp_replace\(btrim\(c\.prompt\)/);
   assert.match(matchmakingMigration, /v_difficulty, 1, 25, 1, now\(\), now\(\)/);
   assert.match(match, /prepare_1v1_tiebreak_atomic/);
   assert.match(match, /groupResults/);
@@ -341,4 +343,11 @@ test('network recovery reconciles active matches from server on reconnect and fo
   assert.match(source, /if \(isOnline\) void reconnect\(\)/);
   assert.match(source, /document\.addEventListener\('visibilitychange', onVisible\)/);
   assert.match(source, /const state = await getMatch\(current\.matchId\)/);
+});
+
+
+test('direct-match sudden death also excludes previously used normalized prompts', () => {
+  const migration = readFileSync('supabase/migrations/20261230120000_direct_match_25_questions_and_tiebreak.sql', 'utf8');
+  assert.match(migration, /JOIN public\.challenges prior ON prior\.id = used\.challenge_id/);
+  assert.match(migration, /regexp_replace\(btrim\(prior\.prompt\)/);
 });
