@@ -810,7 +810,11 @@ BEGIN
 
   SELECT * INTO v_advance
   FROM public.advance_match_round(p_match_id, p_expected_round, 0);
-  IF NOT FOUND OR NOT COALESCE(v_advance.ok, FALSE) THEN
+  IF NOT FOUND THEN
+    RETURN QUERY SELECT FALSE, 'ROUND_ADVANCE_FAILED', v_match.current_round, v_match.total_rounds;
+    RETURN;
+  END IF;
+  IF NOT COALESCE(v_advance.ok, FALSE) THEN
     RETURN QUERY SELECT FALSE, COALESCE(v_advance.code, 'ROUND_ADVANCE_FAILED'),
       v_match.current_round, v_match.total_rounds;
     RETURN;
