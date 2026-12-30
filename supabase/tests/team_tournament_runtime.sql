@@ -131,6 +131,14 @@ BEGIN
      OR (SELECT count(*) FROM public.rounds AS round WHERE round.match_id = v_match_id) <> 10 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_ROSTER_OR_ROUNDS_INVALID';
   END IF;
+  IF (SELECT count(DISTINCT round.challenge_id)
+      FROM public.rounds AS round
+      JOIN public.challenges AS challenge ON challenge.id = round.challenge_id
+      WHERE round.match_id = v_match_id
+        AND challenge.active = TRUE
+        AND challenge.qa_status = 'approved') <> 10 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_QUESTION_BANK_NOT_APPROVED_OR_DISTINCT';
+  END IF;
 
   UPDATE public.match_participants
   SET score = CASE
