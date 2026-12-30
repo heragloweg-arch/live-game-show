@@ -343,6 +343,7 @@ test('network recovery reconciles active matches from server on reconnect and fo
   assert.match(source, /if \(isOnline\) void reconnect\(\)/);
   assert.match(source, /document\.addEventListener\('visibilitychange', onVisible\)/);
   assert.match(source, /const state = await getMatch\(current\.matchId\)/);
+  assert.match(source, /apiStartRound\(state\.matchId\)/);
 });
 
 
