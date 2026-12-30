@@ -302,7 +302,18 @@ export function useServerMatch() {
   }, [clearMatch]);
 
 
-  useEffect(() => subscribeOnline(setOnline), []);
+  useEffect(() => subscribeOnline((isOnline) => {
+    setOnline(isOnline);
+    if (isOnline) void reconnect();
+  }), [reconnect]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) void reconnect();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [reconnect]);
 
   const reconnect = useCallback(async () => {
     const current = useMatchStore.getState().match;
