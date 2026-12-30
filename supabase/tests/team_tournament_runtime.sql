@@ -163,8 +163,10 @@ BEGIN
   IF (payload->>'pending')::INTEGER <> 0
      OR (payload->>'isDraw')::BOOLEAN IS DISTINCT FROM FALSE
      OR (payload->>'winningEntryId')::UUID <> v_winner_entry
-     OR (payload->>'teamAScore')::INTEGER <> CASE WHEN v_winner_entry = entry_a THEN 200 ELSE 50 END
-     OR (payload->>'teamBScore')::INTEGER <> CASE WHEN v_winner_entry = entry_b THEN 200 ELSE 50 END THEN
+     OR (v_winner_entry = entry_a AND (payload->>'teamAScore')::INTEGER <> 200)
+     OR (v_winner_entry = entry_b AND (payload->>'teamAScore')::INTEGER <> 50)
+     OR (v_winner_entry = entry_b AND (payload->>'teamBScore')::INTEGER <> 200)
+     OR (v_winner_entry = entry_a AND (payload->>'teamBScore')::INTEGER <> 50) THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_RESULT_NOT_DERIVED_FROM_SERVER_SCORES: %', payload;
   END IF;
 
