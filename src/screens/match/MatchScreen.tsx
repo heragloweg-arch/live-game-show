@@ -278,6 +278,7 @@ export function MatchScreen() {
           scoreA={Number(match.teamScoreA ?? 0)}
           scoreB={Number(match.teamScoreB ?? 0)}
           teamSize={match.teamSize}
+          lastRoundResult={match.teamRoundResult}
           membersA={(match.participants ?? []).filter((x) => x.side === 'team_a' || x.side === 'player')}
           membersB={(match.participants ?? []).filter((x) => x.side === 'team_b' || x.side === 'opponent')}
         />
@@ -301,15 +302,15 @@ export function MatchScreen() {
       {match?.mode === '1v1' && match.groupResults && (
         <section className="mx-4 mb-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3" aria-label="نتائج مجموعات المواجهة">
           <div className="mb-2 flex items-center justify-between text-xs font-bold text-white/75">
-            <span>المواجهة · ٥ مجموعات × ٥ أسئلة</span>
+            <span>المواجهة · ٣ مجموعات × ٥ أسئلة</span>
             <span className="text-zatona-300">
-              {match.currentRound > 25 ? 'كسر التعادل' : `المجموعة ${Math.ceil(match.currentRound / 5)} · السؤال ${((match.currentRound - 1) % 5) + 1}/٥`}
+              {match.currentRound > 15 ? `كسر التعادل · السؤال ${match.currentRound - 15}/٥` : `المجموعة ${Math.ceil(match.currentRound / 5)} · السؤال ${((match.currentRound - 1) % 5) + 1}/٥`}
             </span>
           </div>
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
             {match.groupResults.map((group) => (
               <div key={group.groupNumber} className="rounded-lg bg-black/20 px-1 py-2 text-center">
-                <span className="block text-[10px] text-white/45">مجموعة {group.groupNumber}</span>
+                <span className="block text-[10px] text-white/45">مجموعة {group.groupNumber === 4 ? 'فاصلة' : group.groupNumber}</span>
                 <span className="mt-1 block text-xs font-black text-white">{group.playerPoints} : {group.opponentPoints}</span>
                 <span className="mt-1 block text-[9px] text-white/45">{group.completedQuestions}/٥</span>
                 <span className="mt-1 block text-[9px] font-bold text-zatona-300">
@@ -355,7 +356,7 @@ export function MatchScreen() {
             >
               {match.mode === '1v1' && (
                 <p className="mb-2 text-center text-xs font-bold text-emerald-200">
-                  {match.currentRound > 25 ? 'جولة كسر التعادل · سؤال حاسم' : `المجموعة ${Math.ceil(match.currentRound / 5)} من ٥ · السؤال ${((match.currentRound - 1) % 5) + 1} من ٥`}
+                  {match.currentRound > 15 ? `جولة كسر التعادل · السؤال ${match.currentRound - 15} من ٥` : `المجموعة ${Math.ceil(match.currentRound / 5)} من ٣ · السؤال ${((match.currentRound - 1) % 5) + 1} من ٥`}
                 </p>
               )}
               <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-zatona-400">
@@ -372,7 +373,7 @@ export function MatchScreen() {
               <h2 className="mb-3 text-center font-display text-xl font-bold leading-relaxed text-white">
                 {match.round.challenge?.prompt}
               </h2>
-              <AnswerHint challenge={match.round.challenge} />
+              {match.mode !== '1v1' && match.mode !== 'team' && <AnswerHint challenge={match.round.challenge} />}
 
               {(phase === 'playing' || phase === 'round_result') && hasPlayableAnswerContract(match.round.challenge) && (
                 <div className="mb-5">
@@ -413,7 +414,7 @@ export function MatchScreen() {
                     onChoiceChange={setSelectedChoice}
                     onSubmit={handleSubmit}
                   />
-                  {match.round.challenge?.choices && match.round.challenge.choices.length >= 4 && removedChoices.length === 0 && (
+                  {match.mode === 'solo' && match.round.challenge?.choices && match.round.challenge.choices.length >= 4 && removedChoices.length === 0 && (
                     <button type="button" onClick={() => void handleFiftyFifty()} disabled={lifelineBusy} className="q-btn q-btn-ghost mt-3 w-full text-xs text-gold-300">
                       {lifelineBusy ? 'جاري استخدام المساعدة...' : '50:50 · حذف إجابتين'}
                     </button>
