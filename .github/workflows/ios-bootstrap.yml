@@ -16,7 +16,6 @@ concurrency:
 
 jobs:
   bootstrap:
-    if: ${{ !hashFiles('ios/App/App.xcodeproj/project.pbxproj') }}
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -41,7 +40,11 @@ jobs:
       - name: Generate and synchronize iOS project
         run: |
           set -euo pipefail
-          npx cap add ios
+          if [ ! -f ios/App/App.xcodeproj/project.pbxproj ]; then
+            npx cap add ios
+          else
+            echo "Capacitor iOS project already exists; synchronizing it."
+          fi
           npx cap sync ios
 
       - name: Add iOS permission disclosures
