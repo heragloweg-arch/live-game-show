@@ -300,6 +300,7 @@ DECLARE
   v_top_answers INTEGER;
   v_winning_answer TEXT;
   v_is_correct BOOLEAN;
+  v_result_id UUID;
 BEGIN
   IF OLD.status = 'finished' OR NEW.status <> 'finished' THEN RETURN NEW; END IF;
 
@@ -375,6 +376,7 @@ BEGIN
       LIMIT 1;
     END IF;
 
+    v_result_id := NULL;
     INSERT INTO public.team_round_results(
       round_id, match_id, side, winning_answer, winning_vote_count,
       is_tied, is_correct, vote_breakdown
@@ -383,9 +385,10 @@ BEGIN
       (v_top_count > 0 AND v_top_answers > 1), COALESCE(v_is_correct, FALSE),
       COALESCE(v_breakdown, '[]'::JSONB)
     )
-    ON CONFLICT (round_id, side) DO NOTHING;
+    ON CONFLICT (round_id, side) DO NOTHING
+    RETURNING id INTO v_result_id;
 
-    IF COALESCE(v_is_correct, FALSE) AND v_top_answers = 1 THEN
+    IF v_result_id IS NOT NULL AND COALESCE(v_is_correct, FALSE) AND v_top_answers = 1 THEN
       UPDATE public.match_participants participant
       SET score = COALESCE(participant.score, 0) + 1
       WHERE participant.id = (
