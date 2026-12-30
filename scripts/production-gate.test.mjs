@@ -406,3 +406,14 @@ test('public account deletion resource is linked from the privacy policy', () =>
   assert.ok(deletion.includes('deleteAccount()'));
   assert.ok(deletion.includes('تسجيل الدخول'));
 });
+
+test('account deletion clears all non-cascading tournament and review references', () => {
+  const migration = readFileSync('supabase/migrations/20261230190000_account_deletion_fk_cleanup.sql', 'utf8');
+  const runtimeTest = readFileSync('supabase/tests/account_deletion_runtime.sql', 'utf8');
+  assert.ok(migration.includes('champion_id = NULL'));
+  assert.ok(migration.includes('runner_up_id = NULL'));
+  assert.ok(migration.includes('champion_team_id = NULL'));
+  assert.ok(migration.includes('challenge_content_approvals'));
+  assert.ok(migration.includes('reviewer_id = NULL'));
+  assert.ok(runtimeTest.includes('ACCOUNT_DELETION_TOURNAMENT_REFERENCES_NOT_CLEARED'));
+});

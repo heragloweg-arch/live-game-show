@@ -42,7 +42,7 @@ export function AccountDeletionScreen() {
           <section className="mt-6 rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-5">
             <ShieldCheck className="h-6 w-6 text-emerald-300" />
             <h2 className="mt-3 font-bold">تم إرسال طلب حذف الحساب بنجاح</h2>
-            <p className="mt-2 text-sm leading-6 text-white/70">تم إنهاء جلسة تسجيل الدخول. قد نحتفظ بالحد الأدنى من سجلات المعاملات أو الأمان إذا تطلب القانون أو منع الاحتيال ذلك.</p>
+            <p className="mt-2 text-sm leading-6 text-white/70">تم إنهاء جلسة تسجيل الدخول. قد تبقى سجلات أمنية منزوعة الهوية أو بيانات مجمعة إذا تطلب القانون أو حماية الخدمة ذلك.</p>
             <Link to="/auth" className="q-btn q-btn-secondary mt-4 inline-flex">العودة إلى تسجيل الدخول</Link>
           </section>
         ) : user ? (
