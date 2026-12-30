@@ -145,7 +145,6 @@ export async function showAd(
   }
 
   const id = unitId(placement);
-  track('ad_impression', { placement, unit: id ?? 'none', platform: Capacitor.getPlatform() });
 
   const AdMob = await loadAdMob();
   if (AdMob && id) {
@@ -157,6 +156,7 @@ export async function showAd(
           position: 'BOTTOM_CENTER',
           margin: 0,
         });
+        track('ad_impression', { placement, unit: id, platform: Capacitor.getPlatform() });
         return 'shown';
       }
 
@@ -168,6 +168,7 @@ export async function showAd(
           ssv: { userId: pending.userId, customData: pending.requestId },
         });
         const reward = await AdMob.showRewardVideoAd();
+        track('ad_impression', { placement, unit: id, platform: Capacitor.getPlatform() });
         const s = loadState();
         s.rewardedCountToday += 1;
         saveState(s);
@@ -183,6 +184,7 @@ export async function showAd(
       // interstitial
       await AdMob.prepareInterstitial({ adId: id });
       await AdMob.showInterstitial();
+      track('ad_impression', { placement, unit: id, platform: Capacitor.getPlatform() });
       const s = loadState();
       s.lastInterstitialAt = Date.now();
       s.interstitialCountToday += 1;
@@ -207,6 +209,7 @@ export async function showAd(
       s.interstitialCountToday += 1;
       saveState(s);
     }
+    track('ad_simulated', { placement, platform: Capacitor.getPlatform() });
     return 'shown';
   }
 
