@@ -256,6 +256,18 @@ BEGIN
   UPDATE public.matches
   SET current_round = 30, total_rounds = 30, status = 'ROUND_STARTING'
   WHERE id = v_match_id;
+  UPDATE public.rounds
+  SET status = 'active', server_end_at = now() - interval '1 second'
+  WHERE match_id = v_match_id AND round_number = 30;
+
+  SELECT to_jsonb(advance_result) INTO payload
+  FROM public.advance_match_round(v_match_id, 30, 0) AS advance_result;
+  IF (payload->>'ok')::BOOLEAN IS DISTINCT FROM TRUE
+     OR (payload->>'code') <> 'MATCH_FINISHED'
+     OR (SELECT status::TEXT FROM public.matches WHERE id = v_match_id) <> 'MATCH_FINISHED' THEN
+    RAISE EXCEPTION 'TEAM_MATCH_MUST_FINISH_ON_QUESTION_THIRTY: %', payload;
+  END IF;
+
   SELECT to_jsonb(tie_result) INTO payload
   FROM public.prepare_team_tiebreak_atomic(v_match_id, 30) AS tie_result;
   IF (payload->>'created')::BOOLEAN IS DISTINCT FROM FALSE
@@ -270,7 +282,6 @@ BEGIN
     ELSE 50
   END
   WHERE match_id = v_match_id;
-  UPDATE public.matches SET status = 'MATCH_FINISHED' WHERE id = v_match_id;
 
   -- Deliberately submit a false client-declared draw/winner. The database must ignore
   -- those claims and derive the result from the persisted participant scores above.
