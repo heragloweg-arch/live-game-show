@@ -132,6 +132,13 @@ BEGIN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_ROSTER_OR_ROUNDS_INVALID';
   END IF;
 
+  UPDATE public.match_participants
+  SET score = CASE
+    WHEN (side::TEXT IN ('team_a', 'player') AND v_winner_entry = entry_a)
+      OR (side::TEXT IN ('team_b', 'opponent') AND v_winner_entry = entry_b)
+    THEN 100 ELSE 25 END
+  WHERE match_id = v_match_id;
+
   UPDATE public.matches
   SET status = 'MATCH_FINISHED'
   WHERE id = v_match_id;
