@@ -53,7 +53,7 @@ export function TournamentDetailScreen() {
     } finally {
       setLoading(false);
     }
-  }, [tournamentId]);
+  }, [tournamentId, refreshProfile]);
 
   useEffect(() => {
     void load();
@@ -72,7 +72,7 @@ export function TournamentDetailScreen() {
     } finally {
       liveRefreshInFlight.current = false;
     }
-  }, [tournamentId]);
+  }, [tournamentId, refreshProfile]);
 
   useEffect(() => {
     if (data?.tournament?.competition_mode !== 'team_league' || data?.tournament?.status !== 'active') return;
