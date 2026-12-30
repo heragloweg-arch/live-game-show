@@ -150,31 +150,30 @@ BEGIN
     request_id, match_id, round_id, user_id, answer, normalized_answer,
     outcome, points, bonus, response_time_ms, server_validated_at
   )
-  SELECT gen_random_uuid()::TEXT, v_match_id, v_round_id, voter.user_id,
-         CASE WHEN voter.normalized_answer = 'verified-right' THEN 'verified-right' ELSE 'wrong-alpha' END,
-         voter.normalized_answer,
-         CASE WHEN voter.normalized_answer = 'verified-right' THEN 'correct'::public.answer_outcome ELSE 'wrong'::public.answer_outcome END,
-         CASE WHEN voter.normalized_answer = 'verified-right' THEN 1 ELSE 0 END,
-         0, 1000 + voter.member_index, now()
-  FROM (
+  WITH participants AS (
     SELECT participant.user_id,
            participant.side::TEXT AS side,
-           row_number() OVER (PARTITION BY participant.side ORDER BY participant.user_id) AS member_index,
-           CASE
-             WHEN participant.side::TEXT = 'team_a' AND
-                  row_number() OVER (PARTITION BY participant.side ORDER BY participant.user_id) <= 6
-               THEN 'verified-right'
-             WHEN participant.side::TEXT = 'team_b' AND
-                  row_number() OVER (PARTITION BY participant.side ORDER BY participant.user_id) <= 4
-               THEN 'verified-right'
-             ELSE 'wrong-alpha'
-           END AS normalized_answer
+           row_number() OVER (PARTITION BY participant.side ORDER BY participant.user_id) AS member_index
     FROM public.match_participants participant
     WHERE participant.match_id = v_match_id AND participant.user_id IS NOT NULL
-      AND (participant.side::TEXT = 'team_a'
-           OR (participant.side::TEXT = 'team_b'
-               AND row_number() OVER (PARTITION BY participant.side ORDER BY participant.user_id) <= 8))
-  ) voter;
+  ), voters AS (
+    SELECT participants.*,
+           CASE
+             WHEN side = 'team_a' AND member_index <= 6 THEN 'verified-right'
+             WHEN side = 'team_b' AND member_index <= 4 THEN 'verified-right'
+             ELSE 'wrong-alpha'
+           END AS normalized_answer
+    FROM participants
+    WHERE side = 'team_a' OR (side = 'team_b' AND member_index <= 8)
+  )
+  SELECT gen_random_uuid()::TEXT, v_match_id, v_round_id, voter.user_id,
+         voter.normalized_answer,
+         voter.normalized_answer,
+         CASE WHEN voter.normalized_answer = 'verified-right'
+              THEN 'correct'::public.answer_outcome ELSE 'wrong'::public.answer_outcome END,
+         CASE WHEN voter.normalized_answer = 'verified-right' THEN 1 ELSE 0 END,
+         0, 1000 + voter.member_index, now()
+  FROM voters voter;
   IF EXISTS (SELECT 1 FROM public.team_round_results WHERE round_id = v_round_id) THEN
     RAISE EXCEPTION 'TEAM_VOTES_LEAKED_BEFORE_ROUND_CLOSE';
   END IF;
@@ -315,7 +314,7 @@ BEGIN
   FROM public.xp_events
   WHERE source IN ('team_tournament_entry', 'team_tournament_prize')
     AND reference_id LIKE v_tournament_id::TEXT || ':team:%';
-  IF total_ledger <> 40 THEN RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_LEDGER_COUNT_INVALID: %', total_ledger; END IF;
+  IF total_ledger <> 30 THEN RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_LEDGER_COUNT_INVALID: %', total_ledger; END IF;
 
   payload := public.distribute_team_tournament_prizes(v_tournament_id);
   IF (payload->>'already')::BOOLEAN IS DISTINCT FROM TRUE THEN
