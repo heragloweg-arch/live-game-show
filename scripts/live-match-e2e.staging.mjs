@@ -359,6 +359,19 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     assert.equal(startRetry.data?.matchId, matchId, 'team tournament match retry created a second match');
     assert.equal(startRetry.data?.alreadyStarted, true, 'team tournament match retry was not marked idempotent');
 
+    const scoreA = await adminRequest(`/rest/v1/match_participants?match_id=eq.${matchId}&side=eq.team_a`, {
+      method: 'PATCH',
+      body: { score: 100 },
+      prefer: 'return=minimal',
+    });
+    const scoreB = await adminRequest(`/rest/v1/match_participants?match_id=eq.${matchId}&side=eq.team_b`, {
+      method: 'PATCH',
+      body: { score: 25 },
+      prefer: 'return=minimal',
+    });
+    assert.ok([200, 204].includes(scoreA.status), `could not set team A E2E score: ${JSON.stringify(scoreA.data)}`);
+    assert.ok([200, 204].includes(scoreB.status), `could not set team B E2E score: ${JSON.stringify(scoreB.data)}`);
+
     const finishedMatch = await adminRequest(`/rest/v1/matches?id=eq.${matchId}`, {
       method: 'PATCH',
       body: { status: 'MATCH_FINISHED' },
@@ -369,11 +382,14 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     const result = await fn('tournament', playerA, {
       action: 'report_team_result',
       tournamentMatchId: fixture.id,
-      winnerTeamId: joinA.data.tournamentTeamId,
-      isDraw: false,
+      winnerTeamId: joinB.data.tournamentTeamId,
+      isDraw: true,
     });
     await expectStatus(result, 200, 'team tournament result report');
     assert.equal(result.data?.pending, 0, 'single fixture league did not complete');
+    assert.equal(result.data?.isDraw, false, 'server trusted the client draw claim');
+    assert.equal(result.data?.teamAScore, 100, 'server did not derive team A score from persisted participants');
+    assert.equal(result.data?.teamBScore, 25, 'server did not derive team B score from persisted participants');
     const resultRetry = await fn('tournament', playerA, {
       action: 'report_team_result',
       tournamentMatchId: fixture.id,
