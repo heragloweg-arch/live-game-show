@@ -57,8 +57,6 @@ DECLARE
   v_round_id UUID;
   payload JSONB;
   total_ledger INTEGER;
-  coins_a INTEGER;
-  coins_b INTEGER;
 BEGIN
   payload := public.create_team_atomic(u1, 'League Team A', 2);
   team_a := (payload->'team'->>'id')::UUID;
@@ -77,7 +75,7 @@ BEGIN
   VALUES(
     'team-runtime-' || substr(gen_random_uuid()::TEXT, 1, 8),
     'Team Runtime E2E', 'rollback-only end-to-end fixture',
-    'registration', 8, 0, 100, 2500, 5000, 10, 'normal', u1, 'round_robin', 'team_league'
+    'registration', 8, 0, 100, 2500, 5000, 25, 'normal', u1, 'round_robin', 'team_league'
   )
   RETURNING id INTO v_tournament_id;
 
