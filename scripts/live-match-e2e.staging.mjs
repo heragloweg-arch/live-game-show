@@ -311,6 +311,9 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     assert.equal(teamAState.data?.team?.id, teamAId);
     assert.equal(teamBState.data?.team?.id, teamBId);
 
+    const xpSeed = await adminRequest(`/rest/v1/profiles?id=in.(${playerA.userId},${playerB.userId})`, { method: 'PATCH', body: { xp: 1000 }, prefer: 'return=minimal' });
+    assert.ok([200, 204].includes(xpSeed.status), `could not seed disposable XP balances: ${JSON.stringify(xpSeed.data)}`);
+
     const createdTournament = await adminRequest('/rest/v1/tournaments?select=id', {
       body: {
         slug: `qaddaha-team-e2e-${randomUUID().slice(0, 10)}`,
@@ -319,6 +322,8 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
         status: 'registration',
         max_players: 2,
         entry_coins: 0,
+        entry_xp: 100,
+        team_reward_xp: 2500,
         prize_pool: 1000,
         rounds_total: 10,
         difficulty: 'normal',
@@ -337,6 +342,8 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     const joinB = await fn('tournament', playerB, { action: 'team_join', tournamentId, teamId: teamBId });
     await expectStatus(joinB, 200, 'team B tournament registration');
     assert.ok(joinA.data?.tournamentTeamId && joinB.data?.tournamentTeamId, 'team registration omitted snapshot ids');
+    const afterEntryXp = await adminRequest(`/rest/v1/profiles?id=in.(${playerA.userId},${playerB.userId})&select=id,xp`);
+    assert.deepEqual((afterEntryXp.data ?? []).map((row) => row.xp), [900, 900], 'team ticket did not debit 100 XP from each player');
 
     const forbiddenSchedule = await fn('tournament', outsider, { action: 'generate_team_schedule', tournamentId });
     await expectStatus(forbiddenSchedule, 403, 'non-team-member cannot generate team schedule');
@@ -358,6 +365,9 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     await expectStatus(startRetry, 200, 'team tournament match start retry');
     assert.equal(startRetry.data?.matchId, matchId, 'team tournament match retry created a second match');
     assert.equal(startRetry.data?.alreadyStarted, true, 'team tournament match retry was not marked idempotent');
+    const fixtureRounds = await adminRequest(`/rest/v1/rounds?match_id=eq.${matchId}&select=id,round_number`);
+    assert.equal(fixtureRounds.data?.length, 25, 'team tournament fixture must contain 25 questions');
+    assert.deepEqual((fixtureRounds.data ?? []).map((row) => row.round_number), Array.from({ length: 25 }, (_, index) => index + 1));
 
     const scoreA = await adminRequest(`/rest/v1/match_participants?match_id=eq.${matchId}&side=eq.team_a`, {
       method: 'PATCH',
@@ -403,6 +413,16 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     await expectStatus(standings, 200, 'team tournament standings');
     assert.equal(standings.data?.standings?.find((row) => row.id === joinA.data.tournamentTeamId)?.points, 3);
     assert.equal(standings.data?.standings?.find((row) => row.id === joinB.data.tournamentTeamId)?.points, 0);
+
+    const paidXp = await adminRequest(`/rest/v1/profiles?id=in.(${playerA.userId},${playerB.userId})&select=id,xp`);
+    const xpByUser = new Map((paidXp.data ?? []).map((row) => [row.id, row.xp]));
+    assert.equal(xpByUser.get(playerA.userId), 3400, 'champion member did not receive the 2500 XP prize');
+    assert.equal(xpByUser.get(playerB.userId), 900, 'non-champion member received an XP prize');
+
+    const prizeEvents = await adminRequest(`/rest/v1/xp_events?match_id=is.null&source=eq.team_tournament_prize&select=user_id,amount,reference_id`);
+    assert.equal(prizeEvents.status, 200, 'could not verify team prize XP ledger');
+    const tournamentPrizeEvents = (prizeEvents.data ?? []).filter((row) => String(row.reference_id).startsWith(`${tournamentId}:team:`));
+    assert.equal(tournamentPrizeEvents.length, 1, 'team champion prize must be awarded once per member');
 
     const forbiddenPayout = await fn('tournament', playerA, { action: 'distribute_prizes', tournamentId });
     await expectStatus(forbiddenPayout, 403, 'ordinary participant cannot distribute tournament prizes');
@@ -460,7 +480,7 @@ async function main() {
     let roundCount = 0;
     // A tied regular match may add one decisive sudden-death question.
     // Keep the E2E bounded so a broken tiebreak cannot loop indefinitely.
-    const maxRounds = Number(state.totalRounds ?? 25) + 1;
+    const maxRounds = Number(state.totalRounds ?? 15) + 5;
     while (roundCount < maxRounds) {
       const starts = await Promise.all([
         fn('match', playerA, { action: 'start_round', matchId }),
@@ -476,17 +496,19 @@ async function main() {
       // Keep regular rounds tied, then deliberately resolve sudden death using
       // a service-role-only answer lookup so the E2E proves the tiebreak can finish.
       let answerA = `e2e-invalid-${randomUUID()}`;
-      if (Number(state.currentRound) > 25) {
+      let answerB = answerA;
+      if (Number(state.currentRound) > 15) {
         const challengeId = state.round.challenge?.id;
         assert.ok(challengeId, 'sudden-death round has no challenge id');
         const accepted = await adminRequest(`/rest/v1/challenge_answers?challenge_id=eq.${challengeId}&select=normalized_answer&limit=1`);
         const correctChoice = await adminRequest(`/rest/v1/challenge_choices?challenge_id=eq.${challengeId}&is_correct=eq.true&select=choice_id&limit=1`);
         answerA = accepted.data?.[0]?.normalized_answer || correctChoice.data?.[0]?.choice_id || '';
         assert.ok(answerA, 'sudden-death question has no server-verifiable correct answer');
+        answerB = `e2e-invalid-${randomUUID()}`;
       }
       const answers = await Promise.all([
         fn('answer', playerA, { matchId, roundId, requestId: requestIdA, answer: answerA, clientTimestamp: new Date().toISOString() }),
-        fn('answer', playerB, { matchId, roundId, requestId: requestIdB, answer: `e2e-invalid-${randomUUID()}`, clientTimestamp: new Date().toISOString() }),
+        fn('answer', playerB, { matchId, roundId, requestId: requestIdB, answer: answerB, clientTimestamp: new Date().toISOString() }),
       ]);
       for (const result of answers) assert.equal(result.status, 200, `answer submission failed: ${JSON.stringify(result.data)}`);
 
@@ -525,7 +547,7 @@ async function main() {
 
     state = await pollMatch(playerA, matchId);
     assert.ok(['MATCH_FINISHED', 'FINAL_RESULT'].includes(state.status), `match did not reach final state: ${state.status}`);
-    assert.ok(roundCount <= maxRounds, `match exceeded bounded 25+1 round contract: ${roundCount}`);
+    assert.ok(roundCount <= maxRounds, `match exceeded bounded 15+5 round contract: ${roundCount}`);
     const [settleA, settleB] = await Promise.all([
       fn('match', playerA, { action: 'finish', matchId }),
       fn('match', playerB, { action: 'finish', matchId }),
@@ -535,6 +557,11 @@ async function main() {
     const settlementResults = [settleA, settleB].map((result) => result.data?.alreadySettled);
     assert.ok(settlementResults.every((value) => typeof value === 'boolean'),
       `settlement response omitted its idempotency state: ${JSON.stringify(settleA.data)} / ${JSON.stringify(settleB.data)}`);
+
+    const answerXp = await adminRequest(`/rest/v1/xp_events?select=user_id,amount,source,reference_id&match_id=eq.${matchId}&source=eq.direct_match_answer`, { method: 'GET' });
+    assert.equal(answerXp.status, 200, `could not verify direct answer XP: ${JSON.stringify(answerXp.data)}`);
+    assert.equal((answerXp.data ?? []).filter((row) => row.user_id === playerA.userId).reduce((sum, row) => sum + Number(row.amount), 0), 50, 'five correct tiebreak answers must award 50 XP');
+    assert.equal((answerXp.data ?? []).filter((row) => row.user_id === playerB.userId).length, 0, 'wrong answers must not award direct-match XP');
 
     const ledger = await adminRequest(`/rest/v1/wallet_ledger?select=user_id,type,reference_id&reference_id=eq.${matchId}&type=eq.match_reward`, { method: 'GET' });
     assert.equal(ledger.status, 200, `could not verify settlement ledger: ${JSON.stringify(ledger.data)}`);
