@@ -304,7 +304,7 @@ export function MatchScreen() {
           <div className="mb-2 flex items-center justify-between text-xs font-bold text-white/75">
             <span>المواجهة · ٣ مجموعات × ٥ أسئلة</span>
             <span className="text-zatona-300">
-              {match.currentRound > 15 ? `كسر التعادل · السؤال ${match.currentRound - 15}/٥` : `المجموعة ${Math.ceil(match.currentRound / 5)} · السؤال ${((match.currentRound - 1) % 5) + 1}/٥`}
+              {phase === 'finished' ? 'انتهت المواجهة' : match.currentRound > 15 ? `كسر التعادل · السؤال ${Math.min(5, match.currentRound - 15)}/٥` : `المجموعة ${Math.ceil(match.currentRound / 5)} · السؤال ${((match.currentRound - 1) % 5) + 1}/٥`}
             </span>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
