@@ -386,23 +386,23 @@ test('Android AdMob release requires a production app ID and UMP consent before 
   const gradle = readFileSync('android/app/build.gradle', 'utf8');
   const ads = readFileSync('src/services/ads/adMob.ts', 'utf8');
   const workflow = readFileSync('.github/workflows/android-release.yml', 'utf8');
-  assert.match(manifest, /com\\.google\\.android\\.gms\\.ads\\.APPLICATION_ID/);
-  assert.match(manifest, /\\$\\{ADMOB_APP_ID\\}/);
-  assert.match(gradle, /production ADMOB_APP_ID is required/);
-  assert.match(ads, /requestConsentInfo/);
-  assert.match(ads, /canRequestAds/);
-  assert.doesNotMatch(ads, /requestTrackingAuthorization:\\s*true/);
-  assert.match(workflow, /secrets\\.ADMOB_APP_ID/);
-  assert.match(workflow, /VITE_ADMOB_BANNER_ID/);
-  assert.match(workflow, /jarsigner -verify/);
+  assert.ok(manifest.includes('com.google.android.gms.ads.APPLICATION_ID'));
+  assert.ok(manifest.includes('${ADMOB_APP_ID}'));
+  assert.ok(gradle.includes('A production ADMOB_APP_ID is required'));
+  assert.ok(ads.includes('requestConsentInfo'));
+  assert.ok(ads.includes('canRequestAds'));
+  assert.ok(!ads.includes('requestTrackingAuthorization: true'));
+  assert.ok(workflow.includes('secrets.ADMOB_APP_ID'));
+  assert.ok(workflow.includes('VITE_ADMOB_BANNER_ID'));
+  assert.ok(workflow.includes('jarsigner -verify'));
 });
 
 test('public account deletion resource is linked from the privacy policy', () => {
   const app = readFileSync('src/App.tsx', 'utf8');
   const privacy = readFileSync('src/screens/legal/PrivacyScreen.tsx', 'utf8');
   const deletion = readFileSync('src/screens/legal/AccountDeletionScreen.tsx', 'utf8');
-  assert.match(app, /path="\\/delete-account"/);
-  assert.match(privacy, /\\/delete-account/);
-  assert.match(deletion, /deleteAccount\\(\\)/);
-  assert.match(deletion, /تسجيل الدخول/);
+  assert.ok(app.includes('path="/delete-account"'));
+  assert.ok(privacy.includes('/delete-account'));
+  assert.ok(deletion.includes('deleteAccount()'));
+  assert.ok(deletion.includes('تسجيل الدخول'));
 });
