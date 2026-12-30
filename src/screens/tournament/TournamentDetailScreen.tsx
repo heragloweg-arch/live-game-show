@@ -266,14 +266,14 @@ export function TournamentDetailScreen() {
               catch (e) { setError(e instanceof Error ? e.message : String(e)); }
               finally { setBusy(false); }
             }}>تتويج البطل (Finalize)</button>}
-          <button type="button" disabled={busy} className="q-btn q-btn-primary w-full py-2.5 text-sm"
+          <button type="button" disabled={busy || !!t?.prizes_distributed} className="q-btn q-btn-primary w-full py-2.5 text-sm"
             onClick={async () => {
               if (!tournamentId) return;
               setBusy(true); setError(null);
               try { await distributePrizes(tournamentId); await load(); }
               catch (e) { setError(e instanceof Error ? e.message : String(e)); }
               finally { setBusy(false); }
-            }}>توزيع الجوائز على المحافظ</button>
+            }}>{teamLeague ? 'صرف مكافأة XP للفريق الفائز' : 'توزيع الجوائز على المحافظ'}</button>
           <button type="button" disabled={busy} className="q-btn q-btn-secondary w-full py-2.5 text-sm"
             onClick={async () => {
               if (!tournamentId) return;
