@@ -605,7 +605,7 @@ async function finishMatch(supabase: any, matchId: string, userId: string | null
   // closed the final round. A client must not finish an in-progress match.
   const { data: currentMatch, error: currentMatchError } = await supabase
     .from('matches')
-    .select('status')
+    .select('status, mode')
     .eq('id', matchId)
     .maybeSingle();
   if (currentMatchError || !currentMatch) {
@@ -644,7 +644,7 @@ async function finishMatch(supabase: any, matchId: string, userId: string | null
     }
   }
   const state = await buildMatchState(supabase, matchId, userId ?? undefined);
-  const rewards = settled.already ? await loadRewardSnapshot(supabase, matchId) : settled.rewards;
+  const rewards = await loadSettlementRewards(supabase, matchId, String(currentMatch.mode), settled, state);
   return json({ match: state, rewards, journeyProgress, alreadySettled: !!settled.already });
 
 }
@@ -680,6 +680,44 @@ async function loadRewardSnapshot(supabase: any, matchId: string) {
     out.push({ userId: p.user_id, profile: prof, coinsBalance: prof.coins ?? 0 });
   }
   return out;
+}
+
+async function loadSettlementRewards(supabase: any, matchId: string, mode: string, settled: any, state: any) {
+  const [snapshots, xpRows, coinRows] = await Promise.all([
+    loadRewardSnapshot(supabase, matchId),
+    supabase.from('xp_events')
+      .select('user_id, amount, source')
+      .eq('match_id', matchId)
+      .in('source', ['direct_match_answer', 'match_finish']),
+    supabase.from('wallet_ledger')
+      .select('user_id, amount')
+      .eq('reference_id', matchId)
+      .eq('type', 'match_reward'),
+  ]);
+  const xpByUser = new Map<string, number>();
+  for (const row of xpRows.data ?? []) {
+    xpByUser.set(row.user_id, (xpByUser.get(row.user_id) ?? 0) + Number(row.amount ?? 0));
+  }
+  const coinsByUser = new Map<string, number>();
+  for (const row of coinRows.data ?? []) {
+    coinsByUser.set(row.user_id, (coinsByUser.get(row.user_id) ?? 0) + Number(row.amount ?? 0));
+  }
+  const baseByUser = new Map<string, any>(
+    (Array.isArray(settled?.rewards) ? settled.rewards : []).map((row: any) => [row.userId, row])
+  );
+  return snapshots.map((snapshot: any) => {
+    const base = baseByUser.get(snapshot.userId) ?? {};
+    const xpGain = xpByUser.get(snapshot.userId) ?? Number(base.xp ?? 0);
+    const coinGain = coinsByUser.get(snapshot.userId) ?? Number(base.coins ?? 0);
+    return {
+      ...base,
+      ...snapshot,
+      won: typeof base.won === 'boolean' ? base.won : state?.winnerId === snapshot.userId,
+      draw: typeof base.draw === 'boolean' ? base.draw : state?.winnerId == null,
+      xpGain: mode === '1v1' ? xpGain : xpGain,
+      coinGain,
+    };
+  });
 }
 
 async function buildMatchState(supabase: any, matchId: string, viewerId?: string) {
