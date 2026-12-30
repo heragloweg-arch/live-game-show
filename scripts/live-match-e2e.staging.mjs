@@ -458,7 +458,10 @@ async function main() {
     log('non-participant authorization denied');
 
     let roundCount = 0;
-    while (roundCount < Number(state.totalRounds ?? 5)) {
+    // A tied regular match may add one decisive sudden-death question.
+    // Keep the E2E bounded so a broken tiebreak cannot loop indefinitely.
+    const maxRounds = Number(state.totalRounds ?? 25) + 1;
+    while (roundCount < maxRounds) {
       const starts = await Promise.all([
         fn('match', playerA, { action: 'start_round', matchId }),
         fn('match', playerB, { action: 'start_round', matchId }),
@@ -522,6 +525,7 @@ async function main() {
 
     state = await pollMatch(playerA, matchId);
     assert.ok(['MATCH_FINISHED', 'FINAL_RESULT'].includes(state.status), `match did not reach final state: ${state.status}`);
+    assert.ok(roundCount <= maxRounds, `match exceeded bounded 25+1 round contract: ${roundCount}`);
     const [settleA, settleB] = await Promise.all([
       fn('match', playerA, { action: 'finish', matchId }),
       fn('match', playerB, { action: 'finish', matchId }),
