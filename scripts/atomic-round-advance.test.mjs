@@ -73,7 +73,11 @@ test('finish action refuses to settle an in-progress match', () => {
   assert.match(finish, /MATCH_NOT_READY/);
   assert.match(finish, /MATCH_FINISHED/);
   assert.match(finish, /FINAL_RESULT/);
-  assert.match(finish, /settled\.already \? await loadRewardSnapshot\(supabase, matchId\)/);
+  assert.match(finish, /loadSettlementRewards\(supabase, matchId, String\(state\?\.mode \?\? 'solo'\), settled, state\)/);
+  assert.match(handler, /async function loadSettlementRewards/);
+  assert.match(handler, /direct_match_answer/);
+  assert.match(handler, /match_reward/);
+  assert.match(finish, /alreadySettled: !!settled\.already/);
   assert.match(handler, /if \(profileError \|\| !prof\) \{[\s\S]*continue;/);
 });
 
