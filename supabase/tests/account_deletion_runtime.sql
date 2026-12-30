@@ -3,6 +3,25 @@ BEGIN;
 
 SELECT set_config('request.jwt.claim.role', 'service_role', TRUE);
 
+DO $account_deletion_permissions$
+BEGIN
+  IF has_function_privilege('anon', 'public.delete_account_data_atomic(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.delete_account_data_atomic(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.prepare_account_deletion(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.prepare_account_deletion(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.finalize_account_deletion(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.finalize_account_deletion(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'ACCOUNT_DELETION_FUNCTIONS_EXPOSED';
+  END IF;
+
+  IF NOT has_function_privilege('service_role', 'public.delete_account_data_atomic(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.prepare_account_deletion(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.finalize_account_deletion(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'ACCOUNT_DELETION_SERVICE_ROLE_GRANTS_MISSING';
+  END IF;
+END;
+$account_deletion_permissions$;
+
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   created_at, updated_at, raw_user_meta_data
