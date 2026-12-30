@@ -382,7 +382,7 @@ async function acceptMatchInvite(supabase: any, user: any, token: string) {
     if (message.includes('INVITE_UNAVAILABLE')) return json({ error: 'الدعوة غير متاحة' }, 409);
     if (message.includes('INVITE_SELF_ACCEPT')) return json({ error: 'لا تقبل دعوتك' }, 400);
     if (message.includes('INVITE_BLOCKED')) return json({ error: 'لا يمكن قبول دعوة بين مستخدمين محظورين.' }, 403);
-    if (message.includes('NOT_ENOUGH_PLAYABLE_CHALLENGES')) return json({ error: 'لا توجد خمس جولات معتمدة وقابلة للعب حالياً' }, 503);
+    if (message.includes('NOT_ENOUGH_PLAYABLE_CHALLENGES')) return json({ error: 'لا تتوفر حالياً 15 سؤالاً معتمداً وقابلاً للعب للمواجهة المباشرة.' }, 503);
     console.error('[match] atomic invite acceptance failed', error);
     return json({ error: 'تعذر قبول الدعوة وإنشاء المباراة بأمان' }, 503);
   }
@@ -443,7 +443,7 @@ async function startRound(supabase: any, matchId: string, userId: string) {
 /** Compute deterministic AI points; the advance RPC applies them idempotently. */
 async function calculateAiRoundScore(supabase: any, matchId: string, roundNumber: number): Promise<number> {
   const { data: match } = await supabase.from('matches').select('*').eq('id', matchId).single();
-  if (!match || (match.mode !== 'solo' && match.mode !== 'couple')) return 0;
+  if (!match || !['solo', 'couple', '1v1'].includes(match.mode)) return 0;
 
   const { data: ai } = await supabase
     .from('match_participants')
@@ -466,7 +466,7 @@ async function calculateAiRoundScore(supabase: any, matchId: string, roundNumber
   const roll = hash01(`${matchId}:${roundNumber}:ai`);
   const correct = roll < accuracy;
   const responseRatio = 0.35 + hash01(`${matchId}:${roundNumber}:t`) * 0.5;
-  const timeLimit = round.challenge?.time_limit_ms ?? 15000;
+  const timeLimit = match.mode === '1v1' ? 15000 : (round.challenge?.time_limit_ms ?? 15000);
   const responseTimeMs = Math.round(timeLimit * responseRatio);
 
   const score = calculateScore({
@@ -496,8 +496,8 @@ async function nextRound(supabase: any, matchId: string, userId: string) {
     return json({ match: await buildMatchState(supabase, matchId, userId), advanced: true, alreadyAdvanced: true });
   }
 
-  // At the end of the five regular groups, the database decides whether a sudden-death
-  // question is required. The RPC locks the match and is safe under concurrent retries.
+  // After the third five-question group, the database decides whether the single
+  // five-question tiebreak group is required. The RPC is safe under concurrent retries.
   if (match.mode === '1v1' && match.current_round === 15) {
     const { data: tieData, error: tieError } = await supabase.rpc('prepare_1v1_tiebreak_atomic', {
       p_match_id: matchId,
