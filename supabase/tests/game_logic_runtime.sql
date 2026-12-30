@@ -122,8 +122,16 @@ BEGIN
   END IF;
   v_match_id := (v_result->>'matchId')::uuid;
   SELECT count(*) INTO v_count FROM public.match_participants WHERE match_id=v_match_id;
-  IF v_count <> 2 OR (SELECT count(*) FROM public.rounds WHERE match_id=v_match_id) <> 5 THEN
-    RAISE EXCEPTION 'Matchmaking created incomplete match state: match %, participants %',v_match_id,v_count;
+  IF v_count <> 2
+     OR (SELECT count(*) FROM public.rounds WHERE match_id=v_match_id) <> 25
+     OR (SELECT count(DISTINCT lower(regexp_replace(btrim(challenge.prompt), '[[:space:][:punct:]]+', '', 'g')))
+         FROM public.rounds round JOIN public.challenges challenge ON challenge.id=round.challenge_id
+         WHERE round.match_id=v_match_id) <> 25
+     OR EXISTS (
+       SELECT 1 FROM public.rounds round JOIN public.challenges challenge ON challenge.id=round.challenge_id
+       WHERE round.match_id=v_match_id AND (challenge.active IS NOT TRUE OR challenge.qa_status <> 'approved')
+     ) THEN
+    RAISE EXCEPTION 'Matchmaking did not create 25 distinct approved playable questions: match %, participants %',v_match_id,v_count;
   END IF;
   v_result := public.join_matchmaking_atomic('00000000-0000-4000-8000-000000000033','runtime-ci','normal');
   IF v_result->>'status' <> 'matched' OR COALESCE((v_result->>'alreadyMatched')::boolean,false) IS NOT TRUE
@@ -140,8 +148,12 @@ BEGIN
   END IF;
   v_match_id := (v_result->>'matchId')::uuid;
   IF (SELECT count(*) FROM public.match_participants WHERE match_id=v_match_id) <> 2
+     OR (SELECT count(*) FROM public.rounds WHERE match_id=v_match_id) <> 25
+     OR (SELECT count(DISTINCT lower(regexp_replace(btrim(challenge.prompt), '[[:space:][:punct:]]+', '', 'g')))
+         FROM public.rounds round JOIN public.challenges challenge ON challenge.id=round.challenge_id
+         WHERE round.match_id=v_match_id) <> 25
      OR NOT EXISTS (SELECT 1 FROM public.match_participants WHERE match_id=v_match_id AND is_ai=true) THEN
-    RAISE EXCEPTION 'AI fallback participant state is incomplete: %',v_match_id;
+    RAISE EXCEPTION 'AI fallback did not provision 25 distinct questions and participants: %',v_match_id;
   END IF;
   v_result := public.create_matchmaking_ai_fallback_atomic('00000000-0000-4000-8000-000000000035','normal');
   IF v_result->>'status' <> 'matched' OR COALESCE((v_result->>'alreadyMatched')::boolean,false) IS NOT TRUE
