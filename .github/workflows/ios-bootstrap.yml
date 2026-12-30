@@ -45,6 +45,7 @@ jobs:
           else
             echo "Capacitor iOS project already exists; synchronizing it."
           fi
+          npm run build
           npx cap sync ios
 
       - name: Add iOS permission disclosures
