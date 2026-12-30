@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, Trophy, Loader2, UserPlus, LogOut } from 'lucide-react';
 import {
@@ -57,6 +57,31 @@ export function TournamentDetailScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const liveRefreshInFlight = useRef(false);
+  const refreshLive = useCallback(async () => {
+    if (!tournamentId || liveRefreshInFlight.current) return;
+    liveRefreshInFlight.current = true;
+    try {
+      const latest = await getTournament(tournamentId);
+      setData(latest);
+    } catch {
+      // Keep the last authoritative snapshot visible during transient network loss.
+    } finally {
+      liveRefreshInFlight.current = false;
+    }
+  }, [tournamentId]);
+
+  useEffect(() => {
+    if (data?.tournament?.competition_mode !== 'team_league' || data?.tournament?.status !== 'active') return;
+    const timer = window.setInterval(() => { void refreshLive(); }, 5000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void refreshLive(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [data?.tournament?.competition_mode, data?.tournament?.status, refreshLive]);
 
   const join = async () => {
     if (!tournamentId) return;
@@ -173,10 +198,17 @@ export function TournamentDetailScreen() {
           <div key={m.id} className="q-card flex items-center gap-2 px-3 py-2.5 text-xs">
             <span className="rounded bg-white/10 px-1.5 py-0.5 text-white/50">R{m.round_number}</span>
             <span className="flex-1 text-white/80">
-              {teamLeague ? `${m.team_a_id?.slice?.(0, 8) ?? 'فريق'} vs ${m.team_b_id?.slice?.(0, 8) ?? 'فريق'}` : `${m.player_a?.slice?.(0, 8) || m.player_a || 'BYE'} vs ${m.player_b?.slice?.(0, 8) || m.player_b || 'BYE'}`}
+              {teamLeague ? `${m.team_a_name ?? 'فريق'} vs ${m.team_b_name ?? 'فريق'}` : `${m.player_a?.slice?.(0, 8) || m.player_a || 'BYE'} vs ${m.player_b?.slice?.(0, 8) || m.player_b || 'BYE'}`}
             </span>
-            {teamLeague && m.status !== 'completed' && !m.match_id && (
-              <button type="button" className="q-btn q-btn-primary px-2 py-1 text-[11px]" disabled={busy} onClick={async () => { setBusy(true); setError(null); try { const result = await startTeamTournamentMatch(m.id); window.location.href = `/match/${result.matchId}`; } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }}>ابدأ المباراة</button>
+            {teamLeague && m.canParticipate && m.status !== 'completed' && (
+              <button type="button" className="q-btn q-btn-primary px-2 py-1 text-[11px]" disabled={busy} onClick={async () => {
+                setBusy(true); setError(null);
+                try {
+                  const result = m.match_id ? { matchId: m.match_id } : await startTeamTournamentMatch(m.id);
+                  window.location.href = `/match/${result.matchId}`;
+                } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+                finally { setBusy(false); }
+              }}>{m.match_id ? 'متابعة المباراة' : 'ابدأ المباراة'}</button>
             )}
             {entry && currentUser && (m.player_a === currentUser.id || m.player_b === currentUser.id) && m.status !== 'completed' && (
               <button type="button" className="q-btn q-btn-primary px-2 py-1 text-[11px]" disabled={busy} onClick={async () => {
