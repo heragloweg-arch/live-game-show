@@ -14,7 +14,7 @@ import {
 } from '../_shared/authz.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
-// Direct 1v1 uses five groups × five distinct approved questions.
+// Direct 1v1 uses three groups × five approved questions, plus one bounded five-question tiebreak.
 const TOTAL_ROUNDS = 15;
 const SOLO_LEAF_QUESTIONS = 5;
 const SOLO_REQUIRED_CORRECT = 4;
