@@ -373,7 +373,9 @@ test('direct invitation matches provision 15 distinct approved questions', () =>
 test('direct-match E2E covers 15 regular questions plus one five-question tiebreak', () => {
   const e2e = readFileSync('scripts/live-match-e2e.staging.mjs', 'utf8');
   assert.match(e2e, /const maxRounds = Number\(state\.totalRounds \?\? 15\) \+ 5/);
-  assert.match(e2e, /Number\(state\.currentRound\) > 15/);
+  assert.match(e2e, /const maxRounds = Number\(state\.totalRounds \?\? 15\) \+ 5/);
+  assert.match(e2e, /roundCount <= maxRounds/);
+  assert.match(e2e, /assert\.equal\(roundCount, 20/);
   assert.match(e2e, /roundCount, 20/);
   assert.match(e2e, /sudden-death question has no server-verifiable correct answer/);
 });
