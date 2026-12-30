@@ -8,6 +8,7 @@ const admob = read('supabase/functions/admob-ssv/index.ts');
 const rtdn = read('supabase/functions/google-play-rtdn/index.ts');
 const play = read('supabase/functions/_shared/googlePlay.ts');
 const observability = read('supabase/functions/_shared/observability.ts');
+const corsWrapper = read('supabase/functions/_shared/cors.ts');
 const opsMigration = read('supabase/migrations/20261227243000_edge_observability_and_alerts.sql');
 const androidGradle = read('android/app/build.gradle');
 
@@ -58,7 +59,9 @@ test('Google Play subscription and one-time products are verified server-side an
 });
 
 test('operational telemetry persists only bounded slow/error summaries with retention', () => {
-  assert.match(observability, /record_ops_http_event/);
+  assert.match(corsWrapper, /record_ops_http_event/);
+  assert.match(corsWrapper, /persistOpsEvent/);
+  assert.match(observability, /buildOtlpTracePayload/);
   assert.match(opsMigration, /status_code >= 500/);
   assert.match(opsMigration, /duration_ms >= 2500/);
   assert.match(opsMigration, /interval ''7 days''/);
