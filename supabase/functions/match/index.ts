@@ -675,7 +675,7 @@ async function finishMatch(supabase: any, matchId: string, userId: string | null
     }
   }
   const state = await buildMatchState(supabase, matchId, userId ?? undefined);
-  const rewards = await loadSettlementRewards(supabase, matchId, String(state.mode), settled, state);
+  const rewards = await loadSettlementRewards(supabase, matchId, String(state?.mode ?? 'solo'), settled, state);
   return json({ match: state, rewards, journeyProgress, alreadySettled: !!settled.already });
 
 }
