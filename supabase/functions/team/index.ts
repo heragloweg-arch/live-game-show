@@ -1,5 +1,5 @@
 /**
- * Teams — manage roster + queue team vs team (1–5 per side)
+ * Teams — manage roster + queue team vs team (1–10 per side)
  */
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
@@ -47,7 +47,7 @@ serveWithCors(async (req) => {
 
     if (action === 'create') {
       const name = String(body.name || 'فريق قدها').slice(0, 40);
-      const maxMembers = Math.min(5, Math.max(1, Number(body.maxMembers) || 5));
+      const maxMembers = Math.min(10, Math.max(1, Number(body.maxMembers) || 5));
       const { data, error } = await supabase.rpc('create_team_atomic', {
         p_user_id: user.id,
         p_name: name,
@@ -58,7 +58,7 @@ serveWithCors(async (req) => {
           return json({ error: 'أنت عضو أو مالك في فريق بالفعل. اترك الفريق الحالي أولاً.', code: 'USER_ALREADY_IN_TEAM' }, 409);
         }
         if (error.message.includes('INVALID_TEAM_CAPACITY')) {
-          return json({ error: 'حجم الفريق يجب أن يكون بين عضو واحد وخمسة أعضاء.', code: 'INVALID_TEAM_CAPACITY' }, 400);
+          return json({ error: 'حجم الفريق يجب أن يكون بين عضو واحد وعشرة أعضاء.', code: 'INVALID_TEAM_CAPACITY' }, 400);
         }
         console.error('[team] atomic create failed', error);
         return json({ error: 'تعذر إنشاء الفريق بأمان. حاول مرة أخرى.', code: 'TEAM_CREATE_FAILED' }, 503);
@@ -197,7 +197,7 @@ serveWithCors(async (req) => {
 
 
     if (action === 'pickup') {
-      const desired = Math.min(5, Math.max(1, Number(body.desiredSize) || 5));
+      const desired = Math.min(10, Math.max(1, Number(body.desiredSize) || 5));
       const difficulty = ['easy', 'normal', 'hard'].includes(body.difficulty) ? body.difficulty : 'normal';
       const { data, error } = await supabase.rpc('join_team_pickup_atomic', {
         p_user_id: user.id,
