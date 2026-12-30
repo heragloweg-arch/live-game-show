@@ -301,7 +301,11 @@ test('direct 1v1 uses five groups of five server-scored questions and repeat-saf
   const migration = readFileSync('supabase/migrations/20261230120000_direct_match_25_questions_and_tiebreak.sql', 'utf8');
   const screen = readFileSync('src/screens/match/MatchScreen.tsx', 'utf8');
   const types = readFileSync('src/types/index.ts', 'utf8');
+  const matchmakingMigration = readFileSync('supabase/migrations/20261230121500_matchmaking_25_question_pack.sql', 'utf8');
   assert.match(match, /const TOTAL_ROUNDS = 25/);
+  assert.match(matchmakingMigration, /LIMIT 25/);
+  assert.match(matchmakingMigration, /generate_series\(1, 25\)/);
+  assert.match(matchmakingMigration, /v_difficulty, 1, 25, 1, now\(\), now\(\)/);
   assert.match(match, /prepare_1v1_tiebreak_atomic/);
   assert.match(match, /groupResults/);
   assert.match(migration, /FOR v_group IN 1\.\.5 LOOP/);
