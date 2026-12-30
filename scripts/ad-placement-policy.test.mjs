@@ -22,3 +22,10 @@ test('ad impressions are recorded only after native SDK display resolves', async
   assert.match(source, /await AdMob\.showBanner\([\s\S]*?\);\s*track\('ad_impression'/);
   assert.match(source, /ad_simulated/);
 });
+
+
+test('billing purchase starts are not counted as ad impressions', async () => {
+  const source = await readFile(new URL('../src/services/billing/playBilling.ts', import.meta.url), 'utf8');
+  assert.match(source, /billing_purchase_start/);
+  assert.doesNotMatch(source, /track\('ad_impression',\s*\{\s*placement:\s*'billing_purchase_start'/);
+});
