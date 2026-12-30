@@ -56,6 +56,7 @@ export function MatchScreen() {
   const [removedChoices, setRemovedChoices] = useState<string[]>([]);
   const [lifelineBusy, setLifelineBusy] = useState(false);
   const [finalRoundReady, setFinalRoundReady] = useState(false);
+  const [finalAdvanceRequested, setFinalAdvanceRequested] = useState(false);
   const [finalRoundAdLoading, setFinalRoundAdLoading] = useState(false);
   const [soloCorrect, setSoloCorrect] = useState(0);
   const countedAnswerRef = useRef<string | null>(null);
@@ -70,6 +71,8 @@ export function MatchScreen() {
       abandonTimerRef.current = null;
     }
     if (matchId) {
+      setFinalRoundReady(false);
+      setFinalAdvanceRequested(false);
       server.loadMatch(matchId);
     }
     return () => {
@@ -140,8 +143,10 @@ export function MatchScreen() {
   };
 
   const handleNext = () => {
-    setFinalRoundReady(false);
-    server.goNextRound();
+    const isFinalForAdvance = (match?.currentRound ?? 1) >= (match?.totalRounds ?? 5)
+      && !(match?.mode === '1v1' && (match?.currentRound ?? 1) === 15);
+    if (isFinalForAdvance) setFinalAdvanceRequested(true);
+    void server.goNextRound();
     setRemovedChoices([]);
   };
 
@@ -170,6 +175,22 @@ export function MatchScreen() {
     // The request id is the atomic result boundary from the server.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, match?.lastAnswerResult?.requestId]);
+
+  // If the other player does not submit, retry the server transition once the
+  // authoritative 15-second deadline has elapsed. A final round still waits for
+  // the user to request continuation after the interstitial.
+  useEffect(() => {
+    if (phase !== 'round_result' || !match?.round || remaining > 0) return;
+    const isFinalForAdvance = (match.currentRound ?? 1) >= (match.totalRounds ?? 5)
+      && !(match.mode === '1v1' && (match.currentRound ?? 1) === 15);
+    if (isFinalForAdvance && !finalAdvanceRequested) return;
+    const timer = window.setTimeout(() => { void handleNext(); }, 250);
+    return () => window.clearTimeout(timer);
+  }, [phase, remaining, match?.round?.roundId, match?.currentRound, match?.totalRounds, match?.mode, finalAdvanceRequested]);
+
+  useEffect(() => {
+    if (phase === 'playing' || phase === 'finished') setFinalAdvanceRequested(false);
+  }, [phase]);
 
   const handleFiftyFifty = async () => {
     if (!match?.matchId || !match.round || lifelineBusy) return;
