@@ -12,12 +12,10 @@ SELECT user_id, 'authenticated', 'authenticated',
        '', now(), now(), now(),
        jsonb_build_object('username', 'team_tourney_' || right(user_id::TEXT, 3),
                           'display_name', 'Team Tournament ' || right(user_id::TEXT, 3))
-FROM unnest(ARRAY[
-  '00000000-0000-4000-8000-000000000121'::UUID,
-  '00000000-0000-4000-8000-000000000122'::UUID,
-  '00000000-0000-4000-8000-000000000123'::UUID,
-  '00000000-0000-4000-8000-000000000124'::UUID
-]) AS users(user_id)
+FROM unnest(ARRAY(
+  SELECT ('00000000-0000-4000-8000-' || lpad(n::TEXT, 12, '0'))::UUID
+  FROM generate_series(121, 140) AS users(n)
+)) AS users(user_id)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.profiles (id, username, display_name, coins, xp)
@@ -25,12 +23,10 @@ SELECT user_id,
        'team_tourney_' || right(user_id::TEXT, 3),
        'Team Tournament ' || right(user_id::TEXT, 3),
        0, 1000
-FROM unnest(ARRAY[
-  '00000000-0000-4000-8000-000000000121'::UUID,
-  '00000000-0000-4000-8000-000000000122'::UUID,
-  '00000000-0000-4000-8000-000000000123'::UUID,
-  '00000000-0000-4000-8000-000000000124'::UUID
-]) AS users(user_id)
+FROM unnest(ARRAY(
+  SELECT ('00000000-0000-4000-8000-' || lpad(n::TEXT, 12, '0'))::UUID
+  FROM generate_series(121, 140) AS users(n)
+)) AS users(user_id)
 ON CONFLICT (id) DO UPDATE
 SET username = EXCLUDED.username,
     display_name = EXCLUDED.display_name,
@@ -57,6 +53,8 @@ DECLARE
   v_round_id UUID;
   payload JSONB;
   total_ledger INTEGER;
+  i INTEGER;
+  member_id UUID;
 BEGIN
   payload := public.create_team_atomic(u1, 'League Team A', 10);
   team_a := (payload->'team'->>'id')::UUID;
@@ -64,12 +62,18 @@ BEGIN
   IF (SELECT max_members FROM public.teams WHERE id = team_a) <> 10 THEN
     RAISE EXCEPTION 'TEN_MEMBER_TEAM_CAPACITY_NOT_PERSISTED';
   END IF;
-  PERFORM public.join_team_atomic(u2, invite_a);
+  FOR i IN 122..130 LOOP
+    member_id := ('00000000-0000-4000-8000-' || lpad(i::TEXT, 12, '0'))::UUID;
+    PERFORM public.join_team_atomic(member_id, invite_a);
+  END LOOP;
 
   payload := public.create_team_atomic(u3, 'League Team B', 10);
   team_b := (payload->'team'->>'id')::UUID;
   invite_b := payload->'team'->>'invite_code';
-  PERFORM public.join_team_atomic(u4, invite_b);
+  FOR i IN 132..140 LOOP
+    member_id := ('00000000-0000-4000-8000-' || lpad(i::TEXT, 12, '0'))::UUID;
+    PERFORM public.join_team_atomic(member_id, invite_b);
+  END LOOP;
 
   INSERT INTO public.tournaments(
     slug, title, description, status, max_players, entry_coins, entry_xp, team_reward_xp,
@@ -78,7 +82,7 @@ BEGIN
   VALUES(
     'team-runtime-' || substr(gen_random_uuid()::TEXT, 1, 8),
     'Team Runtime E2E', 'rollback-only end-to-end fixture',
-    'registration', 8, 0, 100, 2500, 5000, 25, 'normal', u1, 'round_robin', 'team_league'
+    'registration', 20, 0, 100, 2500, 5000, 25, 'normal', u1, 'round_robin', 'team_league'
   )
   RETURNING id INTO v_tournament_id;
 
@@ -87,11 +91,11 @@ BEGIN
   payload := public.join_tournament_team_atomic(v_tournament_id, team_b, u3);
   entry_b := (payload->>'tournamentTeamId')::UUID;
 
-  IF (SELECT xp FROM public.profiles WHERE id = u1) <> 900
-     OR (SELECT xp FROM public.profiles WHERE id = u2) <> 900
-     OR (SELECT xp FROM public.profiles WHERE id = u3) <> 900
-     OR (SELECT xp FROM public.profiles WHERE id = u4) <> 900 THEN
-    RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_TICKET_NOT_DEBITED_PER_MEMBER';
+  IF (SELECT count(*) FROM public.profiles
+      WHERE id BETWEEN '00000000-0000-4000-8000-000000000121'::UUID
+                   AND '00000000-0000-4000-8000-000000000140'::UUID
+        AND xp = 900) <> 20 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_TICKET_NOT_DEBITED_FOR_ALL_TEN_MEMBERS';
   END IF;
 
   payload := public.join_tournament_team_atomic(v_tournament_id, team_a, u1);
@@ -100,9 +104,9 @@ BEGIN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_JOIN_RETRY_DUPLICATED_TICKET';
   END IF;
 
-  IF (SELECT count(*) FROM public.tournament_team_members WHERE tournament_team_id = entry_a) <> 2
-     OR (SELECT count(*) FROM public.tournament_team_members WHERE tournament_team_id = entry_b) <> 2 THEN
-    RAISE EXCEPTION 'TEAM_TOURNAMENT_ROSTER_SNAPSHOT_FAILED';
+  IF (SELECT count(*) FROM public.tournament_team_members WHERE tournament_team_id = entry_a) <> 10
+     OR (SELECT count(*) FROM public.tournament_team_members WHERE tournament_team_id = entry_b) <> 10 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_TEN_MEMBER_ROSTER_SNAPSHOT_FAILED';
   END IF;
 
   payload := public.generate_team_round_robin(v_tournament_id);
@@ -131,8 +135,8 @@ BEGIN
 
   payload := public.start_tournament_team_match(fixture_id, u1);
   v_match_id := (payload->>'matchId')::UUID;
-  IF v_match_id IS NULL OR (payload->>'teamSize')::INTEGER <> 2 THEN
-    RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_START_FAILED: %', payload;
+  IF v_match_id IS NULL OR (payload->>'teamSize')::INTEGER <> 10 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_TEN_MEMBER_MATCH_START_FAILED: %', payload;
   END IF;
 
   payload := public.start_tournament_team_match(fixture_id, u1);
@@ -145,11 +149,32 @@ BEGIN
   INSERT INTO public.answer_submissions(
     request_id, match_id, round_id, user_id, answer, normalized_answer,
     outcome, points, bonus, response_time_ms, server_validated_at
-  ) VALUES
-    (gen_random_uuid()::TEXT, v_match_id, v_round_id, u1, 'verified-right', 'verified-right', 'correct', 1, 0, 1000, now()),
-    (gen_random_uuid()::TEXT, v_match_id, v_round_id, u2, 'verified-right', 'verified-right', 'correct', 1, 0, 1100, now()),
-    (gen_random_uuid()::TEXT, v_match_id, v_round_id, u3, 'wrong-alpha', 'wrong-alpha', 'wrong', 0, 0, 1200, now()),
-    (gen_random_uuid()::TEXT, v_match_id, v_round_id, u4, 'wrong-beta', 'wrong-beta', 'wrong', 0, 0, 1300, now());
+  )
+  SELECT gen_random_uuid()::TEXT, v_match_id, v_round_id, voter.user_id,
+         CASE WHEN voter.normalized_answer = 'verified-right' THEN 'verified-right' ELSE 'wrong-alpha' END,
+         voter.normalized_answer,
+         CASE WHEN voter.normalized_answer = 'verified-right' THEN 'correct'::public.answer_outcome ELSE 'wrong'::public.answer_outcome END,
+         CASE WHEN voter.normalized_answer = 'verified-right' THEN 1 ELSE 0 END,
+         0, 1000 + voter.member_index, now()
+  FROM (
+    SELECT participant.user_id,
+           participant.side::TEXT AS side,
+           row_number() OVER (PARTITION BY participant.side ORDER BY participant.user_id) AS member_index,
+           CASE
+             WHEN participant.side::TEXT = 'team_a' AND
+                  row_number() OVER (PARTITION BY participant.side ORDER BY participant.user_id) <= 6
+               THEN 'verified-right'
+             WHEN participant.side::TEXT = 'team_b' AND
+                  row_number() OVER (PARTITION BY participant.side ORDER BY participant.user_id) <= 4
+               THEN 'verified-right'
+             ELSE 'wrong-alpha'
+           END AS normalized_answer
+    FROM public.match_participants participant
+    WHERE participant.match_id = v_match_id AND participant.user_id IS NOT NULL
+      AND (participant.side::TEXT = 'team_a'
+           OR (participant.side::TEXT = 'team_b'
+               AND row_number() OVER (PARTITION BY participant.side ORDER BY participant.user_id) <= 8))
+  ) voter;
   IF EXISTS (SELECT 1 FROM public.team_round_results WHERE round_id = v_round_id) THEN
     RAISE EXCEPTION 'TEAM_VOTES_LEAKED_BEFORE_ROUND_CLOSE';
   END IF;
@@ -158,11 +183,11 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.team_round_results
     WHERE round_id = v_round_id AND side = 'team_a'
-      AND is_correct = TRUE AND is_tied = FALSE AND winning_vote_count = 2
+      AND is_correct = TRUE AND is_tied = FALSE AND winning_vote_count = 6
   ) OR NOT EXISTS (
     SELECT 1 FROM public.team_round_results
     WHERE round_id = v_round_id AND side = 'team_b'
-      AND is_correct = FALSE AND is_tied = TRUE AND winning_vote_count = 1
+      AND is_correct = FALSE AND is_tied = TRUE AND winning_vote_count = 4
   ) THEN
     RAISE EXCEPTION 'TEAM_PLURALITY_VOTE_SETTLEMENT_FAILED';
   END IF;
@@ -170,7 +195,11 @@ BEGIN
     RAISE EXCEPTION 'TEAM_VOTE_DETAILS_MUST_NOT_BE_PUBLICLY_READABLE';
   END IF;
   IF (SELECT COALESCE(sum(score), 0) FROM public.match_participants WHERE match_id = v_match_id AND side::TEXT = 'team_a') <> 1
-     OR (SELECT COALESCE(sum(score), 0) FROM public.match_participants WHERE match_id = v_match_id AND side::TEXT = 'team_b') <> 0 THEN
+     OR (SELECT COALESCE(sum(score), 0) FROM public.match_participants WHERE match_id = v_match_id AND side::TEXT = 'team_b') <> 0
+     OR (SELECT count(*) FROM public.match_participants participant
+         WHERE participant.match_id = v_match_id AND participant.side::TEXT = 'team_b'
+           AND NOT EXISTS (SELECT 1 FROM public.answer_submissions submission
+                           WHERE submission.round_id = v_round_id AND submission.user_id = participant.user_id)) <> 2 THEN
     RAISE EXCEPTION 'TEAM_POINT_MUST_BE_COUNTED_ONCE_PER_QUESTION';
   END IF;
 
@@ -180,8 +209,8 @@ BEGIN
     RAISE EXCEPTION 'TEAM_ROUND_CLOSE_RETRY_DUPLICATED_POINT';
   END IF;
 
-  IF (SELECT team_size FROM public.matches WHERE id = v_match_id) <> 2
-     OR (SELECT count(*) FROM public.match_participants AS participant WHERE participant.match_id = v_match_id) <> 4
+  IF (SELECT team_size FROM public.matches WHERE id = v_match_id) <> 10
+     OR (SELECT count(*) FROM public.match_participants AS participant WHERE participant.match_id = v_match_id) <> 20
      OR (SELECT count(*) FROM public.rounds AS round WHERE round.match_id = v_match_id) <> 25 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_ROSTER_OR_ROUNDS_INVALID';
   END IF;
@@ -225,6 +254,17 @@ BEGIN
     RAISE EXCEPTION 'TEAM_TIEBREAK_QUESTIONS_NOT_DISTINCT_OR_NOT_FIVE';
   END IF;
 
+  UPDATE public.matches
+  SET current_round = 30, total_rounds = 30, status = 'ROUND_STARTING'
+  WHERE id = v_match_id;
+  SELECT to_jsonb(tie_result) INTO payload
+  FROM public.prepare_team_tiebreak_atomic(v_match_id, 30) AS tie_result;
+  IF (payload->>'created')::BOOLEAN IS DISTINCT FROM FALSE
+     OR (payload->>'code') <> 'NOT_APPLICABLE'
+     OR (SELECT count(*) FROM public.rounds WHERE match_id = v_match_id) <> 30 THEN
+    RAISE EXCEPTION 'TEAM_TIEBREAK_MUST_STOP_AT_THIRTY_QUESTIONS: %', payload;
+  END IF;
+
   UPDATE public.match_participants
   SET score = CASE
     WHEN side::TEXT = 'team_a' THEN 55
@@ -239,10 +279,10 @@ BEGIN
   IF (payload->>'pending')::INTEGER <> 0
      OR (payload->>'isDraw')::BOOLEAN IS DISTINCT FROM FALSE
      OR (payload->>'winningEntryId')::UUID <> v_winner_entry
-     OR (v_winner_entry = entry_a AND (payload->>'teamAScore')::INTEGER <> 110)
-     OR (v_winner_entry = entry_b AND (payload->>'teamAScore')::INTEGER <> 100)
-     OR (v_winner_entry = entry_b AND (payload->>'teamBScore')::INTEGER <> 110)
-     OR (v_winner_entry = entry_a AND (payload->>'teamBScore')::INTEGER <> 100) THEN
+     OR (v_winner_entry = entry_a AND (payload->>'teamAScore')::INTEGER <> 550)
+     OR (v_winner_entry = entry_b AND (payload->>'teamAScore')::INTEGER <> 500)
+     OR (v_winner_entry = entry_b AND (payload->>'teamBScore')::INTEGER <> 550)
+     OR (v_winner_entry = entry_a AND (payload->>'teamBScore')::INTEGER <> 500) THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_RESULT_NOT_DERIVED_FROM_SERVER_SCORES: %', payload;
   END IF;
 
@@ -260,29 +300,35 @@ BEGIN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_CHAMPION_NOT_RECORDED';
   END IF;
 
-  IF (SELECT xp FROM public.profiles WHERE id = u1) <> 3400
-     OR (SELECT xp FROM public.profiles WHERE id = u2) <> 3400
-     OR (SELECT xp FROM public.profiles WHERE id = u3) <> 900
-     OR (SELECT xp FROM public.profiles WHERE id = u4) <> 900 THEN
-    RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_PRIZE_ALLOCATION_INVALID';
+  IF (SELECT count(*) FROM public.profiles
+      WHERE id BETWEEN '00000000-0000-4000-8000-000000000121'::UUID
+                   AND '00000000-0000-4000-8000-000000000130'::UUID
+        AND xp = 3400) <> 10
+     OR (SELECT count(*) FROM public.profiles
+      WHERE id BETWEEN '00000000-0000-4000-8000-000000000131'::UUID
+                   AND '00000000-0000-4000-8000-000000000140'::UUID
+        AND xp = 900) <> 10 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_PRIZE_NOT_GRANTED_TO_ALL_TEN_CHAMPIONS';
   END IF;
 
   SELECT count(*)::INTEGER INTO total_ledger
   FROM public.xp_events
   WHERE source IN ('team_tournament_entry', 'team_tournament_prize')
     AND reference_id LIKE v_tournament_id::TEXT || ':team:%';
-  IF total_ledger <> 6 THEN RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_LEDGER_COUNT_INVALID'; END IF;
+  IF total_ledger <> 40 THEN RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_LEDGER_COUNT_INVALID: %', total_ledger; END IF;
 
   payload := public.distribute_team_tournament_prizes(v_tournament_id);
   IF (payload->>'already')::BOOLEAN IS DISTINCT FROM TRUE THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_PRIZE_RETRY_NOT_IDEMPOTENT';
   END IF;
 
-  IF (SELECT xp FROM public.profiles WHERE id = u1) <> 3400
-     OR (SELECT xp FROM public.profiles WHERE id = u2) <> 3400
+  IF (SELECT count(*) FROM public.profiles
+      WHERE id BETWEEN '00000000-0000-4000-8000-000000000121'::UUID
+                   AND '00000000-0000-4000-8000-000000000130'::UUID
+        AND xp = 3400) <> 10
      OR (SELECT count(*) FROM public.xp_events
          WHERE source = 'team_tournament_prize'
-           AND reference_id LIKE v_tournament_id::TEXT || ':team:%') <> 2 THEN
+           AND reference_id LIKE v_tournament_id::TEXT || ':team:%') <> 10 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_RETRY_DUPLICATED_REWARD';
   END IF;
 END;
