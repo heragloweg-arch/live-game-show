@@ -323,7 +323,11 @@ export function useServerMatch() {
       setPhase('playing');
           startLocalCountdown();
         } else if (state.status === 'VS' || state.status === 'ROUND_STARTING') {
-          setPhase('vs');
+          const started = await apiStartRound(state.matchId);
+          setMatch(started);
+          setAnswer('');
+          setPhase('playing');
+          startLocalCountdown();
         }
       }
     } catch (e) {
