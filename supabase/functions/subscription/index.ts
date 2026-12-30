@@ -81,7 +81,7 @@ serveWithCors(async (req) => {
         // Return only non-sensitive subscription metadata to the client.
         .select('id, plan, status, provider, product_id, starts_at, expires_at, auto_renew, created_at, updated_at')
         .eq('user_id', user.id)
-        .in('status', ['active', 'grace'])
+        .in('status', ['active', 'grace', 'cancelled', 'expired'])
         .order('expires_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -92,12 +92,17 @@ serveWithCors(async (req) => {
         .eq('id', user.id)
         .single();
 
-      // Expire if needed
-      if (sub?.expires_at && new Date(sub.expires_at) < new Date()) {
-        await supabase
-          .from('user_subscriptions')
-          .update({ status: 'expired', updated_at: new Date().toISOString() })
-          .eq('id', sub.id);
+      const now = Date.now();
+      const expiresAt = sub?.expires_at ?? profile?.subscription_expires_at ?? null;
+      const expiredByTime = Boolean(expiresAt && new Date(expiresAt).getTime() <= now);
+      const explicitlyExpired = sub?.status === 'expired';
+      if (expiredByTime || explicitlyExpired) {
+        if (sub && sub.status !== 'expired') {
+          await supabase
+            .from('user_subscriptions')
+            .update({ status: 'expired', updated_at: new Date().toISOString() })
+            .eq('id', sub.id);
+        }
         await supabase
           .from('profiles')
           .update({ subscription_plan: 'free', subscription_expires_at: null })
@@ -105,23 +110,29 @@ serveWithCors(async (req) => {
         return json({
           plan: 'free',
           status: 'expired',
-          subscription: null,
-          profile,
+          subscription: sub ? { ...sub, status: 'expired' } : null,
+          expiresAt: null,
+          dailyGrant: null,
         });
       }
 
-      const effectivePlan = sub?.plan ?? profile?.subscription_plan ?? 'free';
+      // A cancelled Play subscription retains paid access until its verified
+      // expiry time; cancellation only stops renewal.
+      const usableStatus = !sub || ['active', 'grace', 'cancelled'].includes(sub.status);
+      const effectivePlan = usableStatus ? (sub?.plan ?? profile?.subscription_plan ?? 'free') : 'free';
+      const hasUnexpiredEntitlement = usableStatus
+        && (!expiresAt || new Date(expiresAt).getTime() > now);
       let dailyGrant = null;
-      if (['plus_monthly', 'plus_yearly', 'host_pro', 'host_max'].includes(effectivePlan) && (!sub?.expires_at || new Date(sub.expires_at) >= new Date())) {
+      if (hasUnexpiredEntitlement && ['plus_monthly', 'plus_yearly', 'host_pro', 'host_max'].includes(effectivePlan)) {
         // Plus multiplier applies only to the cosmetic daily grant, never to match score or XP.
         const { data: grant } = await supabase.rpc('claim_subscription_daily_atomic', { p_user_id: user.id, p_plan: effectivePlan, p_coins: 50 });
         dailyGrant = grant ?? null;
       }
       return json({
         plan: effectivePlan,
-        status: sub?.status ?? 'none',
+        status: sub?.status ?? (effectivePlan === 'free' ? 'none' : 'active'),
         subscription: sub,
-        expiresAt: sub?.expires_at ?? profile?.subscription_expires_at,
+        expiresAt,
         dailyGrant,
       });
     }
