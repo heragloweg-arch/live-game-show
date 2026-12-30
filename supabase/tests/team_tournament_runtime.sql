@@ -139,6 +139,12 @@ BEGIN
         AND challenge.qa_status = 'approved') <> 10 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_QUESTION_BANK_NOT_APPROVED_OR_DISTINCT';
   END IF;
+  IF (SELECT count(DISTINCT lower(regexp_replace(btrim(challenge.prompt), '[[:space:][:punct:]]+', '', 'g')))
+      FROM public.rounds AS round
+      JOIN public.challenges AS challenge ON challenge.id = round.challenge_id
+      WHERE round.match_id = v_match_id) <> 10 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_DUPLICATE_QUESTION_PROMPT';
+  END IF;
 
   UPDATE public.match_participants
   SET score = CASE
