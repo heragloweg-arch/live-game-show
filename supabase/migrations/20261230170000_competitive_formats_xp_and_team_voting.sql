@@ -386,7 +386,7 @@ BEGIN
       COALESCE(v_breakdown, '[]'::JSONB)
     )
     ON CONFLICT (round_id, side) DO NOTHING
-    RETURNING id INTO v_result_id;
+    RETURNING round_id INTO v_result_id;
 
     IF v_result_id IS NOT NULL AND COALESCE(v_is_correct, FALSE) AND v_top_answers = 1 THEN
       UPDATE public.match_participants participant
