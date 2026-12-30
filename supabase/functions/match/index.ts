@@ -519,6 +519,33 @@ async function nextRound(supabase: any, matchId: string, userId: string) {
     }
   }
 
+  if (match.mode === 'team' && match.current_round === 25 && match.total_rounds === 25) {
+    const { data: teamTieData, error: teamTieError } = await supabase.rpc('prepare_team_tiebreak_atomic', {
+      p_match_id: matchId,
+      p_expected_round: match.current_round,
+    });
+    if (teamTieError) {
+      console.error('[next_round] team tiebreak preparation failed', teamTieError.message);
+      return json({ error: 'تعذر حسم تعادل دوري الأبطال بأمان', code: 'TEAM_TIEBREAK_PREPARATION_UNAVAILABLE', retryable: true }, 503);
+    }
+    const teamTie = Array.isArray(teamTieData) ? teamTieData[0] : teamTieData;
+    if (teamTie?.created === true) {
+      return json({ match: await buildMatchState(supabase, matchId, userId), advanced: true, tiebreak: true });
+    }
+    if (teamTie?.code === 'ROUND_NOT_READY') {
+      return json({ error: 'بانتظار إجابات أعضاء الفريق أو انتهاء الوقت', code: 'ROUND_NOT_READY', match: await buildMatchState(supabase, matchId, userId) }, 409);
+    }
+    if (teamTie?.code === 'TIEBREAK_CONTENT_UNAVAILABLE') {
+      return json({ error: 'لا تتوفر حالياً مادة معتمدة للجولة الفاصلة؛ لم يتم إعلان فائز', code: 'TIEBREAK_CONTENT_UNAVAILABLE' }, 503);
+    }
+    if (teamTie?.code === 'NO_TIE' || teamTie?.code === 'MATCH_FINISHED') {
+      return await finishMatch(supabase, matchId, userId);
+    }
+    if (teamTie?.code !== 'NOT_APPLICABLE') {
+      return json({ error: 'تعذر تثبيت نتيجة دوري الأبطال', code: teamTie?.code ?? 'TEAM_TIEBREAK_REJECTED' }, 409);
+    }
+  }
+
   const aiScoreDelta = await calculateAiRoundScore(supabase, matchId, match.current_round);
   let { data: result, error: advanceErr } = await supabase.rpc('advance_match_round', {
     p_match_id: matchId,
