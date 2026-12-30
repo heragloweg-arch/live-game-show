@@ -50,6 +50,14 @@ test('RTDN event identity distinguishes successive renewals with the same notifi
   assert.match(rtdn, /reconcile_google_play_subscription_atomic/);
 });
 
+test('Google Play subscription states preserve active, grace, cancelled and expired semantics', () => {
+  assert.match(rtdn, /state === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD'.*status = 'grace'/);
+  assert.match(rtdn, /state === 'SUBSCRIPTION_STATE_ACTIVE'.*status = 'active'/);
+  assert.match(rtdn, /state === 'SUBSCRIPTION_STATE_CANCELED'.*status = 'cancelled'/);
+  assert.match(rtdn, /state === 'SUBSCRIPTION_STATE_EXPIRED'.*status = 'expired'/);
+  assert.match(rtdn, /expiryMs <= Date\.now\(\).*status = 'expired'/);
+});
+
 test('Google Play subscription and one-time products are verified server-side and acknowledged', () => {
   assert.match(play, /applications\/.*purchases\/subscriptionsv2\/tokens/);
   assert.match(play, /applications\/.*purchases\/products/);
