@@ -364,3 +364,11 @@ test('direct invitation matches provision 25 distinct approved questions', () =>
   assert.match(match, /const usedPrompts = new Set<string>\(\)/);
   assert.match(match, /usedPrompts\.add\(normalizePrompt\(pick\.prompt\)\)/);
 });
+
+
+test('direct-match E2E covers at most 25 regular questions plus one decisive tiebreak', () => {
+  const e2e = readFileSync('scripts/live-match-e2e.staging.mjs', 'utf8');
+  assert.match(e2e, /const maxRounds = Number\(state\.totalRounds \?\? 25\) \+ 1/);
+  assert.match(e2e, /Number\(state\.currentRound\) > 25/);
+  assert.match(e2e, /sudden-death question has no server-verifiable correct answer/);
+});
