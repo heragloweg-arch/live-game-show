@@ -132,7 +132,7 @@ BEGIN
   INSERT INTO public.matches(
     mode, status, difficulty, current_round, total_rounds, sequence, server_now, started_at
   ) VALUES (
-    '1v1', 'VS', v_difficulty, 1, 5, 1, now(), now()
+    '1v1', 'VS', v_difficulty, 1, 25, 1, now(), now()
   ) RETURNING id INTO v_match_id;
 
   INSERT INTO public.match_participants(
@@ -226,7 +226,7 @@ BEGIN
   FROM public.profiles WHERE id = p_user_id;
 
   INSERT INTO public.matches(mode, status, difficulty, current_round, total_rounds, sequence, server_now, started_at)
-  VALUES ('1v1', 'VS', v_difficulty, 1, 5, 1, now(), now())
+  VALUES ('1v1', 'VS', v_difficulty, 1, 25, 1, now(), now())
   RETURNING id INTO v_match_id;
 
   INSERT INTO public.match_participants(match_id, user_id, side, score, username, avatar_url, is_ai, ai_difficulty, state)
