@@ -10,7 +10,7 @@ import {
   restorePurchases,
   type PlanId,
 } from './subscriptionApi';
-import { verifyGoogleCoinPurchase, type CoinPack } from './coinApi';
+import { verifyGoogleCoinPurchase, restoreGoogleCoinPurchases, type CoinPack } from './coinApi';
 import { track } from '../analytics/events';
 
 export interface PurchaseResult {
@@ -207,16 +207,35 @@ export async function restorePlanPurchases(): Promise<PurchaseResult> {
     return { ok: false, message: 'إضافة المشتريات غير متاحة' };
   }
   try {
-    const list = NP.restorePurchases
-      ? await NP.restorePurchases()
-      : await NP.getPurchases();
-    const purchases = (list?.purchases || list || []).map((x: any) => ({
-      productId: x.productIdentifier || x.productId,
-      purchaseToken: x.purchaseToken || x.transactionReceipt || x.token,
-    })).filter((x: any) => x.productId && x.purchaseToken);
-    const res = await restorePurchases(purchases);
-    return { ok: true, message: `تمت استعادة ${res.restored?.length ?? 0} اشتراك` };
+    const list = NP.restorePurchases ? await NP.restorePurchases() : await NP.getPurchases();
+    const nativeItems = (list?.purchases || list || []) as Array<Record<string, unknown>>;
+    const purchases = nativeItems.map((x) => ({
+      productId: String(x.productIdentifier || x.productId || ''),
+      purchaseToken: String(x.purchaseToken || x.transactionReceipt || x.token || ''),
+    })).filter((x) => x.productId && x.purchaseToken);
+
+    // Reconcile subscriptions and consumable coin packs independently. Both
+    // server endpoints verify with Google before changing entitlements/wallet.
+    const subscriptionItems = purchases.filter((x) => Boolean(PLAN_BY_PRODUCT[x.productId]));
+    const coinItems = purchases.filter((x) => !PLAN_BY_PRODUCT[x.productId]);
+    const results = await Promise.all([
+      subscriptionItems.length ? restorePurchases(subscriptionItems) : Promise.resolve({ restored: [] as string[] }),
+      coinItems.length ? restoreGoogleCoinPurchases(coinItems) : Promise.resolve({ restored: [] as Array<{ awarded: number }> , rejected: [] as Array<{ code: string }> }),
+    ]);
+    const restoredPlans = results[0].restored ?? [];
+    const coinResult = results[1];
+    const restoredCoins = coinResult.restored.reduce((sum, item) => sum + Number(item.awarded || 0), 0);
+    const failures = coinResult.rejected.length;
+    return {
+      ok: failures === 0,
+      message: `تمت مراجعة المشتريات: ${restoredPlans.length} اشتراك، ${coinResult.restored.length} حزمة عملات، ${restoredCoins} عملة مستعادة${failures ? `، وتعذر التحقق من ${failures} عملية` : ''}.`,
+    };
   } catch (e) {
-    return { ok: false, message: e instanceof Error ? e.message : String(e) };
+    return {
+      ok: false,
+      message: e instanceof Error
+        ? 'تعذر الاتصال بخدمة التحقق. لم يتم منح استحقاق غير مؤكد؛ أعد المحاولة عند عودة الاتصال.'
+        : 'تعذر استعادة المشتريات. أعد المحاولة عند عودة الاتصال.',
+    };
   }
 }
