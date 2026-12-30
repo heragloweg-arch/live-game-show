@@ -79,7 +79,7 @@ export async function purchasePlan(plan: PlanId): Promise<PurchaseResult> {
   const productId = PRODUCT_BY_PLAN[plan];
   if (!productId) return { ok: false, message: 'منتج غير معروف' };
 
-  track('ad_impression', { placement: 'billing_purchase_start', plan });
+  track('billing_purchase_start', { plan });
 
   if (Capacitor.isNativePlatform()) {
     const NP = await loadNativePurchases();
