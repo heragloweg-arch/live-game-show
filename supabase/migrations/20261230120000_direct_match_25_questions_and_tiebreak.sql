@@ -107,18 +107,30 @@ BEGIN
     END IF;
   END IF;
 
-  SELECT c.id INTO v_challenge
-  FROM public.challenges c
-  WHERE c.active = true AND c.qa_status = 'approved'
-    AND (
-      EXISTS (SELECT 1 FROM public.challenge_answers a WHERE a.challenge_id = c.id)
-      OR EXISTS (SELECT 1 FROM public.challenge_choices cc WHERE cc.challenge_id = c.id GROUP BY cc.challenge_id HAVING count(*) >= 2 AND bool_or(cc.is_correct))
-      OR (c.letter_pool IS NOT NULL AND cardinality(c.letter_pool) > 0 AND c.max_length BETWEEN 1 AND cardinality(c.letter_pool))
-    )
-    AND NOT EXISTS (
-      SELECT 1 FROM public.rounds used WHERE used.match_id = p_match_id AND used.challenge_id = c.id
-    )
-  ORDER BY random() LIMIT 1;
+  SELECT candidate.id INTO v_challenge
+  FROM (
+    SELECT DISTINCT ON (
+      lower(regexp_replace(btrim(c.prompt), '[[:space:][:punct:]]+', '', 'g'))
+    ) c.id
+    FROM public.challenges c
+    WHERE c.active = true AND c.qa_status = 'approved'
+      AND (
+        EXISTS (SELECT 1 FROM public.challenge_answers a WHERE a.challenge_id = c.id)
+        OR EXISTS (SELECT 1 FROM public.challenge_choices cc WHERE cc.challenge_id = c.id GROUP BY cc.challenge_id HAVING count(*) >= 2 AND bool_or(cc.is_correct))
+        OR (c.letter_pool IS NOT NULL AND cardinality(c.letter_pool) > 0 AND c.max_length BETWEEN 1 AND cardinality(c.letter_pool))
+      )
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.rounds used
+        JOIN public.challenges prior ON prior.id = used.challenge_id
+        WHERE used.match_id = p_match_id
+          AND lower(regexp_replace(btrim(prior.prompt), '[[:space:][:punct:]]+', '', 'g')) =
+              lower(regexp_replace(btrim(c.prompt), '[[:space:][:punct:]]+', '', 'g'))
+      )
+    ORDER BY lower(regexp_replace(btrim(c.prompt), '[[:space:][:punct:]]+', '', 'g')), random()
+  ) candidate
+  ORDER BY random()
+  LIMIT 1;
   IF v_challenge IS NULL THEN
     RETURN QUERY SELECT false, 'TIEBREAK_CONTENT_UNAVAILABLE', v_match.current_round, v_match.total_rounds;
     RETURN;
