@@ -58,12 +58,15 @@ DECLARE
   payload JSONB;
   total_ledger INTEGER;
 BEGIN
-  payload := public.create_team_atomic(u1, 'League Team A', 2);
+  payload := public.create_team_atomic(u1, 'League Team A', 10);
   team_a := (payload->'team'->>'id')::UUID;
   invite_a := payload->'team'->>'invite_code';
+  IF (SELECT max_members FROM public.teams WHERE id = team_a) <> 10 THEN
+    RAISE EXCEPTION 'TEN_MEMBER_TEAM_CAPACITY_NOT_PERSISTED';
+  END IF;
   PERFORM public.join_team_atomic(u2, invite_a);
 
-  payload := public.create_team_atomic(u3, 'League Team B', 2);
+  payload := public.create_team_atomic(u3, 'League Team B', 10);
   team_b := (payload->'team'->>'id')::UUID;
   invite_b := payload->'team'->>'invite_code';
   PERFORM public.join_team_atomic(u4, invite_b);
