@@ -51,11 +51,11 @@ export function TeamMatchBoard({
               <div key={side.side} className="rounded-lg bg-white/5 p-2">
                 <p className="mb-1 text-xs font-bold">{side.side === 'team_a' ? 'فريق A' : 'فريق B'}</p>
                 <p className={cn('mb-2 text-xs font-bold', side.is_correct ? 'text-emerald-300' : 'text-amber-200')}>
-                  {side.is_tied ? 'تعادل في التصويت — لا نقطة' : side.is_correct ? 'اختيار الفريق صحيح' : 'اختيار الفريق غير صحيح'}
+                  {side.winning_vote_count === 0 ? 'لم يصوّت أحد — لا نقطة' : side.is_tied ? 'تعادل في التصويت — لا نقطة' : side.is_correct ? 'اختيار الفريق صحيح' : 'اختيار الفريق غير صحيح'}
                 </p>
                 {side.vote_breakdown.map((choice, index) => (
                   <div key={`${side.side}-${index}`} className="mb-2 rounded-md bg-black/20 p-2 text-[11px]">
-                    <p className="font-bold text-white/90">{choice.answer || '—'} · {choice.votes} صوت</p>
+                    <p className="font-bold text-white/90">{index === 0 && !side.is_tied && side.winning_vote_count > 0 ? 'الأكثر اختيارًا: ' : ''}{choice.answer || '—'} · {choice.votes} صوت</p>
                     <p className="mt-1 text-white/55">{choice.members.map((member) => member.name || 'لاعب').join('، ')}</p>
                   </div>
                 ))}
