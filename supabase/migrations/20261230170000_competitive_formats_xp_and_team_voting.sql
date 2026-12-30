@@ -15,7 +15,7 @@ ALTER TABLE public.tournament_teams ADD CONSTRAINT tournament_teams_member_count
 
 ALTER TABLE public.tournaments
   ADD COLUMN IF NOT EXISTS entry_xp INTEGER NOT NULL DEFAULT 500 CHECK (entry_xp >= 0),
-  ADD COLUMN IF NOT EXISTS team_reward_xp INTEGER NOT NULL DEFAULT 3000 CHECK (team_reward_xp >= 0);
+  ADD COLUMN IF NOT EXISTS team_reward_xp INTEGER NOT NULL DEFAULT 3000 CHECK (team_reward_xp BETWEEN 0 AND 3000);
 
 UPDATE public.tournaments
 SET entry_xp = GREATEST(COALESCE(entry_coins, 500), 0),
