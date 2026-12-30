@@ -636,7 +636,7 @@ async function finishMatch(supabase: any, matchId: string, userId: string | null
   // closed the final round. A client must not finish an in-progress match.
   const { data: currentMatch, error: currentMatchError } = await supabase
     .from('matches')
-    .select('status, mode')
+    .select('status')
     .eq('id', matchId)
     .maybeSingle();
   if (currentMatchError || !currentMatch) {
@@ -675,7 +675,7 @@ async function finishMatch(supabase: any, matchId: string, userId: string | null
     }
   }
   const state = await buildMatchState(supabase, matchId, userId ?? undefined);
-  const rewards = await loadSettlementRewards(supabase, matchId, String(currentMatch.mode), settled, state);
+  const rewards = await loadSettlementRewards(supabase, matchId, String(state.mode), settled, state);
   return json({ match: state, rewards, journeyProgress, alreadySettled: !!settled.already });
 
 }
