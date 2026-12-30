@@ -159,8 +159,10 @@ export interface MatchState {
   sequence: number;
   currentRound: number;
   totalRounds: number;
-  /** Server-derived score and completion state for the five direct-match groups. */
+  /** Server-derived score and completion state for three direct-match groups plus an optional tiebreak. */
   groupResults?: MatchGroupResult[];
+  /** Team vote details are only populated after the server closes a round. */
+  teamRoundResult?: { roundNumber: number; sides: Array<{ side: string; winning_answer: string | null; winning_vote_count: number; is_tied: boolean; is_correct: boolean; vote_breakdown: Array<{ answer: string; votes: number; correct: boolean; members: Array<{ userId: string; name: string; answer: string }> }> }> } | null;
   /** Server-derived correct answers for the current Solo leaf. */
   soloCorrectCount?: number;
   soloRequiredCorrect?: number;
