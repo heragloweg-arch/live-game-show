@@ -15,7 +15,7 @@ import {
   teamSetSize,
 } from '../../services/api/teamApi';
 
-const SIZES = [1, 2, 3, 5, 10];
+const SIZES = Array.from({ length: 10 }, (_, index) => index + 1);
 
 export function TeamScreen() {
   const navigate = useNavigate();
