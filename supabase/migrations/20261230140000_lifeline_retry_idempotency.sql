@@ -64,7 +64,7 @@ BEGIN
   END IF;
 
   SELECT count(DISTINCT choice_id)::INTEGER INTO v_removed_count
-  FROM unnest(p_removed_choice_ids) AS choice_id;
+  FROM unnest(p_removed_choice_ids) AS requested(choice_id);
   IF v_removed_count <> cardinality(p_removed_choice_ids) THEN
     RAISE EXCEPTION 'DUPLICATE_LIFELINE_CHOICES';
   END IF;
