@@ -148,10 +148,10 @@ BEGIN
   END IF;
   v_match_id := (v_result->>'matchId')::uuid;
   IF (SELECT count(*) FROM public.match_participants WHERE match_id=v_match_id) <> 2
-     OR (SELECT count(*) FROM public.rounds WHERE match_id=v_match_id) <> 25
+     OR (SELECT count(*) FROM public.rounds WHERE match_id=v_match_id) <> 15
      OR (SELECT count(DISTINCT lower(regexp_replace(btrim(challenge.prompt), '[[:space:][:punct:]]+', '', 'g')))
          FROM public.rounds round JOIN public.challenges challenge ON challenge.id=round.challenge_id
-         WHERE round.match_id=v_match_id) <> 25
+         WHERE round.match_id=v_match_id) <> 15
      OR NOT EXISTS (SELECT 1 FROM public.match_participants WHERE match_id=v_match_id AND is_ai=true) THEN
     RAISE EXCEPTION 'AI fallback did not provision 15 distinct questions and participants: %',v_match_id;
   END IF;
