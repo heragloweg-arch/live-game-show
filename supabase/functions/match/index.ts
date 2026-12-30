@@ -15,7 +15,7 @@ import {
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
 // Direct 1v1 uses five groups × five distinct approved questions.
-const TOTAL_ROUNDS = 25;
+const TOTAL_ROUNDS = 15;
 const SOLO_LEAF_QUESTIONS = 5;
 const SOLO_REQUIRED_CORRECT = 4;
 const WIN_COINS = 50;
@@ -498,7 +498,7 @@ async function nextRound(supabase: any, matchId: string, userId: string) {
 
   // At the end of the five regular groups, the database decides whether a sudden-death
   // question is required. The RPC locks the match and is safe under concurrent retries.
-  if (match.mode === '1v1' && match.current_round >= 25) {
+  if (match.mode === '1v1' && match.current_round === 15) {
     const { data: tieData, error: tieError } = await supabase.rpc('prepare_1v1_tiebreak_atomic', {
       p_match_id: matchId,
       p_expected_round: match.current_round,
@@ -702,6 +702,24 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
     ? await supabase.from('tournament_matches').select('id').eq('match_id', matchId).maybeSingle()
     : { data: null };
 
+  let teamRoundResult: any = null;
+  if (match.mode === 'team') {
+    const { data: latestTeamRound } = await supabase.from('rounds')
+      .select('id, round_number')
+      .eq('match_id', matchId)
+      .eq('status', 'finished')
+      .order('round_number', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (latestTeamRound?.id) {
+      const { data: sides } = await supabase.from('team_round_results')
+        .select('side, winning_answer, winning_vote_count, is_tied, is_correct, vote_breakdown')
+        .eq('round_id', latestTeamRound.id)
+        .order('side');
+      teamRoundResult = { roundNumber: latestTeamRound.round_number, sides: sides ?? [] };
+    }
+  }
+
   let myLastAnswer = null;
   if (viewerId && round?.id) {
     const { data: sub } = await supabase
@@ -772,7 +790,7 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
       .select('id,round_number,status')
       .eq('match_id', matchId)
       .gte('round_number', 1)
-      .lte('round_number', 25)
+      .lte('round_number', 20)
       .order('round_number');
     const roundIds = (groupRounds ?? []).map((r: any) => r.id);
     const { data: groupAnswers } = roundIds.length
@@ -780,7 +798,7 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
         .select('round_id,user_id,outcome,points,bonus')
         .in('round_id', roundIds)
       : { data: [] };
-    groupResults = Array.from({ length: 5 }, (_, index) => {
+    groupResults = Array.from({ length: match.total_rounds > 15 ? 4 : 3 }, (_, index) => {
       const first = index * 5 + 1;
       const rows = (groupRounds ?? []).filter((r: any) => r.round_number >= first && r.round_number < first + 5);
       const answers = (groupAnswers ?? []).filter((a: any) => rows.some((r: any) => r.id === a.round_id));
@@ -808,6 +826,7 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
     currentRound: match.current_round,
     totalRounds: match.total_rounds,
     groupResults,
+    teamRoundResult,
     soloCorrectCount,
     soloRequiredCorrect,
     soloLeafQuestions,
@@ -841,7 +860,7 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
             subtype: round.challenge?.subtype,
             prompt: round.challenge?.prompt,
             difficulty: round.challenge?.difficulty,
-            timeLimitMs: round.challenge?.time_limit_ms ?? 15000,
+            timeLimitMs: match.mode === '1v1' || match.mode === 'team' ? 15000 : (round.challenge?.time_limit_ms ?? 15000),
             letterPool: round.challenge?.letter_pool,
             maxLength: round.challenge?.max_length,
             correctChoiceId: correctChoice?.choice_id ?? null,
