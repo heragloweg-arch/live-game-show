@@ -66,11 +66,14 @@ test('Team league supports ten-member rosters, XP tickets, fixtures and idempote
   assert.match(competitiveUpgrade, /capture_team_round_votes/);
 });
 
-test('Competitive formats use 15+5 direct questions, 25 team questions, 15-second timers and no aids', () => {
+test('Competitive formats use 15+5 direct and 25+5 team questions, 15-second timers and no aids', () => {
   assert.match(match, /const TOTAL_ROUNDS = 15/);
   assert.match(match, /current_round === 15/);
   assert.match(competitiveUpgrade, /generate_series\(1, 15\)/);
   assert.match(competitiveUpgrade, /generate_series\(1, 25\)/);
+  assert.match(competitiveUpgrade, /prepare_team_tiebreak_atomic/);
+  assert.match(match, /prepare_team_tiebreak_atomic/);
+  assert.match(teamTournamentSqlTest, /TEAM_TIEBREAK_NOT_CREATED_OR_NOT_BOUNDED/);
   assert.match(competitiveUpgrade, /THEN 15000 ELSE COALESCE/);
   assert.match(answerHandler, /LIFELINE_DISABLED_FOR_COMPETITIVE_MATCH/);
   assert.match(matchScreen, /match\.mode !== '1v1' && match\.mode !== 'team'/);
