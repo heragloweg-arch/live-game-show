@@ -88,8 +88,9 @@ export async function generateTeamSchedule(tournamentId: string) {
   return invoke<{ ok: boolean; generated?: number; alreadyGenerated?: boolean }>({ action: 'generate_team_schedule', tournamentId });
 }
 
-export async function reportTeamTournamentResult(tournamentMatchId: string, winnerTeamId?: string, isDraw = false) {
-  return invoke<{ ok: boolean; pending?: number; championTeamId?: string }>({ action: 'report_team_result', tournamentMatchId, winnerTeamId, isDraw });
+export async function reportTeamTournamentResult(tournamentMatchId: string) {
+  // Winner and draw are derived inside the database from persisted participant scores.
+  return invoke<{ ok: boolean; pending?: number; championTeamId?: string; teamAScore?: number; teamBScore?: number; isDraw?: boolean }>({ action: 'report_team_result', tournamentMatchId });
 }
 
 export async function startTeamTournamentMatch(tournamentMatchId: string) {
