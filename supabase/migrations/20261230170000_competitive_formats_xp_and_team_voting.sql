@@ -656,4 +656,57 @@ BEGIN
 END;
 $patch_team_tournament_match$;
 
+
+-- Update the existing 1v1 matchmaking and invitation RPCs to provision 15
+-- questions. The separate tiebreak RPC creates the only permitted five more.
+DO $patch_direct_match_packs$
+DECLARE v_sig REGPROCEDURE; v_def TEXT; v_new TEXT;
+BEGIN
+  FOREACH v_sig IN ARRAY ARRAY[
+    'public.join_matchmaking_atomic(uuid,text,text)'::REGPROCEDURE,
+    'public.create_matchmaking_ai_fallback_atomic(uuid,text)'::REGPROCEDURE
+  ] LOOP
+    v_def := pg_get_functiondef(v_sig);
+    v_new := replace(v_def, 'LIMIT 25', 'LIMIT 15');
+    v_new := replace(v_new, '<> 25', '<> 15');
+    v_new := replace(v_new, '1, 25, 1,', '1, 15, 1,');
+    v_new := replace(v_new, 'generate_series(1, 25)', 'generate_series(1, 15)');
+    IF v_new = v_def OR position('generate_series(1, 15)' IN v_new) = 0 THEN
+      RAISE EXCEPTION 'DIRECT_MATCH_PACK_PATCH_NOT_APPLIED: %', v_sig;
+    END IF;
+    EXECUTE v_new;
+  END LOOP;
+
+  v_sig := 'public.accept_match_invite_atomic(uuid,text)'::REGPROCEDURE;
+  v_def := pg_get_functiondef(v_sig);
+  v_new := replace(v_def, '1..25 LOOP', '1..15 LOOP');
+  v_new := replace(v_new, '1,25,1,', '1,15,1,');
+  v_new := replace(v_new, 'generate_series(1,25)', 'generate_series(1,15)');
+  IF v_new = v_def OR position('generate_series(1,15)' IN v_new) = 0 THEN
+    RAISE EXCEPTION 'DIRECT_INVITE_PACK_PATCH_NOT_APPLIED';
+  END IF;
+  EXECUTE v_new;
+END;
+$patch_direct_match_packs$;
+
+-- Complete the team league automatically: the last fixture closes standings
+-- and awards the configured XP to every player in the champion roster.
+DO $patch_team_prize_auto$
+DECLARE v_def TEXT; v_new TEXT;
+BEGIN
+  v_def := pg_get_functiondef('public.report_tournament_team_result(uuid,uuid,uuid,boolean)'::REGPROCEDURE);
+  v_new := replace(
+    v_def,
+    '    WHERE id = v_m.tournament_id;',
+    '    WHERE id = v_m.tournament_id;' || chr(10) ||
+    '    PERFORM public.distribute_team_tournament_prizes(v_m.tournament_id);'
+  );
+  IF v_new = v_def THEN RAISE EXCEPTION 'TEAM_AUTO_PRIZE_PATCH_NOT_APPLIED'; END IF;
+  EXECUTE v_new;
+END;
+$patch_team_prize_auto$;
+
+REVOKE ALL ON FUNCTION private.capture_team_round_votes() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.award_direct_match_answer_xp() FROM PUBLIC, anon, authenticated, service_role;
+
 COMMIT;
