@@ -15,12 +15,14 @@ export function TeamMatchBoard({
   membersA,
   membersB,
   teamSize,
+  lastRoundResult,
 }: {
   scoreA: number;
   scoreB: number;
   membersA: TeamParticipant[];
   membersB: TeamParticipant[];
   teamSize?: number;
+  lastRoundResult?: { roundNumber: number; sides: Array<{ side: string; winning_answer: string | null; winning_vote_count: number; is_tied: boolean; is_correct: boolean; vote_breakdown: Array<{ answer: string; votes: number; correct: boolean; members: Array<{ userId: string; name: string; answer: string }> }> }> } | null;
 }) {
   return (
     <div className="w-full space-y-3 px-4 py-3">
@@ -41,6 +43,27 @@ export function TeamMatchBoard({
         <MemberCol title="A" members={membersA} tone="sky" />
         <MemberCol title="B" members={membersB} tone="rose" />
       </div>
+      {lastRoundResult && (
+        <section className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3" aria-label="تصويت الجولة السابقة">
+          <p className="text-xs font-bold text-white/70">نتيجة تصويت السؤال {lastRoundResult.roundNumber} — ظهرت بعد الإغلاق</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {lastRoundResult.sides.map((side) => (
+              <div key={side.side} className="rounded-lg bg-white/5 p-2">
+                <p className="mb-1 text-xs font-bold">{side.side === 'team_a' ? 'فريق A' : 'فريق B'}</p>
+                <p className={cn('mb-2 text-xs font-bold', side.is_correct ? 'text-emerald-300' : 'text-amber-200')}>
+                  {side.is_tied ? 'تعادل في التصويت — لا نقطة' : side.is_correct ? 'اختيار الفريق صحيح' : 'اختيار الفريق غير صحيح'}
+                </p>
+                {side.vote_breakdown.map((choice, index) => (
+                  <div key={`${side.side}-${index}`} className="mb-2 rounded-md bg-black/20 p-2 text-[11px]">
+                    <p className="font-bold text-white/90">{choice.answer || '—'} · {choice.votes} صوت</p>
+                    <p className="mt-1 text-white/55">{choice.members.map((member) => member.name || 'لاعب').join('، ')}</p>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -71,7 +94,7 @@ function MemberCol({
           )}
         >
           <span className="truncate text-white/80">{m.username || 'لاعب'}</span>
-          <span className="font-bold text-white/90">{m.score ?? 0}</span>
+          
         </motion.div>
       ))}
     </div>
