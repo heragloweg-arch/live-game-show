@@ -342,7 +342,7 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     const joinB = await fn('tournament', playerB, { action: 'team_join', tournamentId, teamId: teamBId });
     await expectStatus(joinB, 200, 'team B tournament registration');
     assert.ok(joinA.data?.tournamentTeamId && joinB.data?.tournamentTeamId, 'team registration omitted snapshot ids');
-    const afterEntryXp = await adminRequest(`/rest/v1/profiles?id=in.(${playerA.userId},${playerB.userId})&select=id,xp`);
+    const afterEntryXp = await adminRequest(`/rest/v1/profiles?id=in.(${playerA.userId},${playerB.userId})&select=id,xp`, { method: 'GET' });
     assert.equal(afterEntryXp.status, 200, `team ticket XP read failed: ${JSON.stringify(afterEntryXp.data)}`);
     const afterEntryXpRows = Array.isArray(afterEntryXp.data)
       ? afterEntryXp.data
@@ -374,7 +374,7 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     await expectStatus(startRetry, 200, 'team tournament match start retry');
     assert.equal(startRetry.data?.matchId, matchId, 'team tournament match retry created a second match');
     assert.equal(startRetry.data?.alreadyStarted, true, 'team tournament match retry was not marked idempotent');
-    const fixtureRounds = await adminRequest(`/rest/v1/rounds?match_id=eq.${matchId}&select=id,round_number`);
+    const fixtureRounds = await adminRequest(`/rest/v1/rounds?match_id=eq.${matchId}&select=id,round_number`, { method: 'GET' });
     assert.equal(fixtureRounds.data?.length, 25, 'team tournament fixture must contain 25 questions');
     assert.deepEqual((fixtureRounds.data ?? []).map((row) => row.round_number), Array.from({ length: 25 }, (_, index) => index + 1));
 
@@ -423,12 +423,12 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     assert.equal(standings.data?.standings?.find((row) => row.id === joinA.data.tournamentTeamId)?.points, 3);
     assert.equal(standings.data?.standings?.find((row) => row.id === joinB.data.tournamentTeamId)?.points, 0);
 
-    const paidXp = await adminRequest(`/rest/v1/profiles?id=in.(${playerA.userId},${playerB.userId})&select=id,xp`);
+    const paidXp = await adminRequest(`/rest/v1/profiles?id=in.(${playerA.userId},${playerB.userId})&select=id,xp`, { method: 'GET' });
     const xpByUser = new Map((paidXp.data ?? []).map((row) => [row.id, row.xp]));
     assert.equal(xpByUser.get(playerA.userId), 3400, 'champion member did not receive the 2500 XP prize');
     assert.equal(xpByUser.get(playerB.userId), 900, 'non-champion member received an XP prize');
 
-    const prizeEvents = await adminRequest(`/rest/v1/xp_events?match_id=is.null&source=eq.team_tournament_prize&select=user_id,amount,reference_id`);
+    const prizeEvents = await adminRequest(`/rest/v1/xp_events?match_id=is.null&source=eq.team_tournament_prize&select=user_id,amount,reference_id`, { method: 'GET' });
     assert.equal(prizeEvents.status, 200, 'could not verify team prize XP ledger');
     const tournamentPrizeEvents = (prizeEvents.data ?? []).filter((row) => String(row.reference_id).startsWith(`${tournamentId}:team:`));
     assert.equal(tournamentPrizeEvents.length, 1, 'team champion prize must be awarded once per member');
