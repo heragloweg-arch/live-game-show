@@ -146,7 +146,7 @@ async function pickChallenges(supabase: any, count: number, difficulty?: string,
   const normalizePrompt = (value: unknown) => String(value ?? '')
     .normalize('NFKC')
     .toLocaleLowerCase('ar')
-    .replace(/[\\s\\p{P}\\p{S}]+/gu, '');
+    .replace(/[\s\p{P}\p{S}]+/gu, '');
   let previousSubtype: string | null = null;
   for (let i = 0; i < count; i++) {
     const requestedDifficulty = difficultyPlan?.[i] ?? difficulty;
