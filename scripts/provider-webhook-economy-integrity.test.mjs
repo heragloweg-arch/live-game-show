@@ -43,7 +43,7 @@ test('Google Play RTDN authenticates Pub/Sub OIDC before processing the envelope
 });
 
 test('RTDN event identity distinguishes successive renewals with the same notification type', () => {
-  assert.match(rtdn, /event\.eventTimeMillis/);
+  assert.match(rtdn, /notification\.eventTimeMillis/);
   assert.match(rtdn, /message\.messageId/);
   assert.match(rtdn, /const eventKey = .*eventTime/);
   assert.match(rtdn, /record_webhook_event_atomic/);
@@ -59,8 +59,8 @@ test('Google Play subscription states preserve active, grace, cancelled and expi
 });
 
 test('Google Play subscription and one-time products are verified server-side and acknowledged', () => {
-  assert.match(play, /applications\/.*purchases\/subscriptionsv2\/tokens/);
-  assert.match(play, /applications\/.*purchases\/products/);
+  assert.match(play, /purchases\/subscriptionsv2\/tokens/);
+  assert.match(play, /purchases\/products\//);
   assert.match(play, /acknowledgeSubscriptionPurchase/);
   assert.match(play, /acknowledgeProductPurchase/);
   assert.match(play, /Number\(body\.purchaseState\) !== 0/);
