@@ -325,7 +325,7 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
         entry_xp: 100,
         team_reward_xp: 2500,
         prize_pool: 1000,
-        rounds_total: 10,
+        rounds_total: 25,
         difficulty: 'normal',
         created_by: playerA.userId,
         format: 'round_robin',
@@ -361,6 +361,7 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     await expectStatus(started, 200, 'team tournament match start');
     matchId = started.data?.matchId;
     assert.ok(matchId, 'team tournament match start returned no match id');
+    assert.equal(started.data?.totalRounds, 25, 'team tournament must expose 25 questions');
     const startRetry = await fn('tournament', playerA, { action: 'start_team_match', tournamentMatchId: fixture.id });
     await expectStatus(startRetry, 200, 'team tournament match start retry');
     assert.equal(startRetry.data?.matchId, matchId, 'team tournament match retry created a second match');
