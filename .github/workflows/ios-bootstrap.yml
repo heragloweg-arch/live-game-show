@@ -1,0 +1,98 @@
+name: Qaddaha iOS Bootstrap
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ios-bootstrap.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qaddaha-ios-bootstrap-main
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    if: ${{ !hashFiles('ios/App/App.xcodeproj/project.pbxproj') }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Add matching Capacitor iOS platform
+        run: npm install --save-exact @capacitor/ios@6.1.2 --legacy-peer-deps --no-audit --no-fund
+
+      - name: Generate and synchronize iOS project
+        run: |
+          set -euo pipefail
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Add iOS permission disclosures
+        shell: bash
+        run: |
+          set -euo pipefail
+          INFO_PLIST='ios/App/App/Info.plist'
+          set_plist_value() {
+            local key="$1"
+            local value="$2"
+            if /usr/libexec/PlistBuddy -c "Print :$key" "$INFO_PLIST" >/dev/null 2>&1; then
+              /usr/libexec/PlistBuddy -c "Set :$key $value" "$INFO_PLIST"
+            else
+              /usr/libexec/PlistBuddy -c "Add :$key string $value" "$INFO_PLIST"
+            fi
+          }
+          set_plist_value NSMicrophoneUsageDescription "يستخدم قدها الميكروفون للمشاركة في الغرف الصوتية المباشرة."
+          set_plist_value NSUserTrackingUsageDescription "يُستخدم معرّف الإعلانات عند السماح بذلك لقياس الإعلانات وتحسين ملاءمتها."
+
+      - name: Build iOS Simulator target without signing
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/QaddahaDerivedData" \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/qaddaha-ios-bootstrap-build.log"
+
+      - name: Upload iOS bootstrap build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qaddaha-ios-bootstrap-build-log
+          path: ${{ runner.temp }}/qaddaha-ios-bootstrap-build.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Commit generated iOS project to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json ios/
+          if git diff --cached --quiet; then
+            echo "No iOS bootstrap changes to commit."
+            exit 0
+          fi
+          git commit -m "build(ios): add Capacitor iOS platform"
+          git push origin HEAD:main
