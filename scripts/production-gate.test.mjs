@@ -296,26 +296,26 @@ test('Edge observability propagates W3C trace context and persists only slow/err
 });
 
 
-test('direct 1v1 uses five groups of five server-scored questions and repeat-safe sudden death', () => {
+test('direct 1v1 uses three groups of five server-scored questions and one bounded five-question tiebreak', () => {
   const match = readFileSync('supabase/functions/match/index.ts', 'utf8');
   const migration = readFileSync('supabase/migrations/20261230120000_direct_match_25_questions_and_tiebreak.sql', 'utf8');
   const screen = readFileSync('src/screens/match/MatchScreen.tsx', 'utf8');
   const types = readFileSync('src/types/index.ts', 'utf8');
+  const competitiveUpgrade = readFileSync('supabase/migrations/20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
   const matchmakingMigration = readFileSync('supabase/migrations/20261230121500_matchmaking_25_question_pack.sql', 'utf8');
-  assert.match(match, /const TOTAL_ROUNDS = 25/);
-  assert.match(matchmakingMigration, /LIMIT 25/);
-  assert.match(matchmakingMigration, /generate_series\(1, 25\)/);
+  assert.match(match, /const TOTAL_ROUNDS = 15/);
   assert.match(matchmakingMigration, /DISTINCT ON/);
   assert.match(matchmakingMigration, /regexp_replace\(btrim\(c\.prompt\)/);
-  assert.match(matchmakingMigration, /v_difficulty, 1, 25, 1, now\(\), now\(\)/);
+  assert.match(competitiveUpgrade, /'LIMIT 25', 'LIMIT 15'/);
+  assert.match(competitiveUpgrade, /'generate_series\(1, 25\)', 'generate_series\(1, 15\)'/);
   assert.match(match, /prepare_1v1_tiebreak_atomic/);
   assert.match(match, /groupResults/);
-  assert.match(migration, /FOR v_group IN 1\.\.5 LOOP/);
-  assert.match(migration, /FOR UPDATE/);
-  assert.match(migration, /TIEBREAK_CREATED/);
-  assert.match(migration, /JOIN public\.challenges prior ON prior\.id = used\.challenge_id/);
-  assert.match(migration, /REVOKE ALL ON FUNCTION public\.prepare_1v1_tiebreak_atomic/);
-  assert.match(screen, /٥ مجموعات × ٥ أسئلة/);
+  assert.match(competitiveUpgrade, /v_match\.current_round <> 15/);
+  assert.match(competitiveUpgrade, /generate_series\(1, 5\)/);
+  assert.match(competitiveUpgrade, /current_round = 16, total_rounds = 20/);
+  assert.match(competitiveUpgrade, /TIEBREAK_CREATED/);
+  assert.match(competitiveUpgrade, /REVOKE ALL ON FUNCTION public\.prepare_1v1_tiebreak_atomic/);
+  assert.match(screen, /٣ مجموعات × ٥ أسئلة/);
   assert.match(screen, /كسر التعادل/);
   assert.match(types, /interface MatchGroupResult/);
 });
@@ -326,6 +326,8 @@ test('team league standings are settled from persisted team scores, not client w
   const match = readFileSync('supabase/functions/match/index.ts', 'utf8');
   const screen = readFileSync('src/screens/match/MatchScreen.tsx', 'utf8');
   const tournamentScreen = readFileSync('src/screens/tournament/TournamentDetailScreen.tsx', 'utf8');
+  const competitiveUpgrade = readFileSync('supabase/migrations/20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
+  const teamSqlTest = readFileSync('supabase/tests/team_tournament_runtime.sql', 'utf8');
   assert.match(migration, /sum\(score\)/);
   assert.match(migration, /team_a_score = v_score_a/);
   assert.match(migration, /team_b_score = v_score_b/);
@@ -334,6 +336,9 @@ test('team league standings are settled from persisted team scores, not client w
   assert.match(screen, /reportTeamTournamentResult\(fixtureId\)/);
   assert.match(tournamentScreen, /setInterval\(\(\) => \{ void refreshLive\(\); \}, 5000\)/);
   assert.match(tournamentScreen, /team_a_score/);
+  assert.match(competitiveUpgrade, /prepare_team_tiebreak_atomic/);
+  assert.match(competitiveUpgrade, /PERFORM public\.distribute_team_tournament_prizes/);
+  assert.match(teamSqlTest, /TEAM_TIEBREAK_NOT_CREATED_OR_NOT_BOUNDED/);
 });
 
 
@@ -348,27 +353,27 @@ test('network recovery reconciles active matches from server on reconnect and fo
 
 
 test('direct-match sudden death also excludes previously used normalized prompts', () => {
-  const migration = readFileSync('supabase/migrations/20261230120000_direct_match_25_questions_and_tiebreak.sql', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
   assert.match(migration, /JOIN public\.challenges prior ON prior\.id = used\.challenge_id/);
   assert.match(migration, /regexp_replace\(btrim\(prior\.prompt\)/);
 });
 
 
-test('direct invitation matches provision 25 distinct approved questions', () => {
-  const migration = readFileSync('supabase/migrations/20261230150000_invite_match_25_question_pack.sql', 'utf8');
+test('direct invitation matches provision 15 distinct approved questions', () => {
+  const migration = readFileSync('supabase/migrations/20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
   const match = readFileSync('supabase/functions/match/index.ts', 'utf8');
-  assert.match(migration, /FOR v_round IN 1\.\.25 LOOP/);
-  assert.match(migration, /total_rounds[\s\S]*?1,25,1/);
-  assert.match(migration, /generate_series\(1,25\)/);
+  assert.match(migration, /'1\.\.25 LOOP', '1\.\.15 LOOP'/);
+  assert.match(migration, /'generate_series\(1,25\)', 'generate_series\(1,15\)'/);
   assert.match(migration, /JOIN public\.challenges prior ON prior\.id = used\.id/);
   assert.match(match, /const usedPrompts = new Set<string>\(\)/);
   assert.match(match, /usedPrompts\.add\(normalizePrompt\(pick\.prompt\)\)/);
 });
 
 
-test('direct-match E2E covers at most 25 regular questions plus one decisive tiebreak', () => {
+test('direct-match E2E covers 15 regular questions plus one five-question tiebreak', () => {
   const e2e = readFileSync('scripts/live-match-e2e.staging.mjs', 'utf8');
-  assert.match(e2e, /const maxRounds = Number\(state\.totalRounds \?\? 25\) \+ 1/);
-  assert.match(e2e, /Number\(state\.currentRound\) > 25/);
+  assert.match(e2e, /const maxRounds = Number\(state\.totalRounds \?\? 15\) \+ 5/);
+  assert.match(e2e, /Number\(state\.currentRound\) > 15/);
+  assert.match(e2e, /roundCount, 20/);
   assert.match(e2e, /sudden-death question has no server-verifiable correct answer/);
 });
