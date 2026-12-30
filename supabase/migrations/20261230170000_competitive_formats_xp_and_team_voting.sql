@@ -714,4 +714,140 @@ $patch_team_prize_auto$;
 REVOKE ALL ON FUNCTION private.capture_team_round_votes() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.award_direct_match_answer_xp() FROM PUBLIC, anon, authenticated, service_role;
 
+
+-- Team league fixtures also receive exactly one five-question tiebreak group
+-- when their 25-question team scores are equal. The final round is closed by
+-- the existing atomic advance RPC so the vote aggregation trigger runs first.
+CREATE OR REPLACE FUNCTION public.prepare_team_tiebreak_atomic(
+  p_match_id UUID,
+  p_expected_round INTEGER
+)
+RETURNS TABLE(created BOOLEAN, code TEXT, current_round INTEGER, total_rounds INTEGER)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $function$
+DECLARE
+  v_match public.matches%ROWTYPE;
+  v_challenges UUID[];
+  v_a_score BIGINT;
+  v_b_score BIGINT;
+  v_advance RECORD;
+  v_now TIMESTAMPTZ := clock_timestamp();
+BEGIN
+  IF p_match_id IS NULL OR p_expected_round IS DISTINCT FROM 25 THEN
+    RETURN QUERY SELECT FALSE, 'NOT_APPLICABLE', NULL::INTEGER, NULL::INTEGER;
+    RETURN;
+  END IF;
+
+  SELECT * INTO v_match FROM public.matches
+  WHERE id = p_match_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN QUERY SELECT FALSE, 'MATCH_NOT_FOUND', NULL::INTEGER, NULL::INTEGER;
+    RETURN;
+  END IF;
+  IF v_match.mode::TEXT <> 'team'
+     OR v_match.current_round <> 25
+     OR v_match.total_rounds <> 25 THEN
+    RETURN QUERY SELECT FALSE, 'NOT_APPLICABLE', v_match.current_round, v_match.total_rounds;
+    RETURN;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.tournament_matches
+    WHERE match_id = p_match_id AND status = 'active'
+  ) THEN
+    RETURN QUERY SELECT FALSE, 'NOT_APPLICABLE', v_match.current_round, v_match.total_rounds;
+    RETURN;
+  END IF;
+
+  SELECT array_agg(candidate.id ORDER BY candidate.pick_order)
+  INTO v_challenges
+  FROM (
+    SELECT prompt_rows.id, row_number() OVER (ORDER BY random()) AS pick_order
+    FROM (
+      SELECT DISTINCT ON (
+        lower(regexp_replace(btrim(challenge.prompt), '[[:space:][:punct:]]+', '', 'g'))
+      ) challenge.id
+      FROM public.challenges challenge
+      WHERE challenge.active = TRUE
+        AND challenge.qa_status = 'approved'
+        AND challenge.difficulty = COALESCE(v_match.difficulty, 'normal'::public.difficulty_level)
+        AND (
+          EXISTS (SELECT 1 FROM public.challenge_answers answer WHERE answer.challenge_id = challenge.id)
+          OR EXISTS (
+            SELECT 1 FROM public.challenge_choices choice
+            WHERE choice.challenge_id = challenge.id
+            GROUP BY choice.challenge_id
+            HAVING count(*) >= 2 AND bool_or(choice.is_correct = TRUE)
+          )
+          OR (
+            challenge.letter_pool IS NOT NULL
+            AND cardinality(challenge.letter_pool) > 0
+            AND challenge.max_length IS NOT NULL
+            AND challenge.max_length BETWEEN 1 AND cardinality(challenge.letter_pool)
+          )
+        )
+        AND NOT EXISTS (
+          SELECT 1
+          FROM public.rounds used
+          JOIN public.challenges prior ON prior.id = used.challenge_id
+          WHERE used.match_id = p_match_id
+            AND lower(regexp_replace(btrim(prior.prompt), '[[:space:][:punct:]]+', '', 'g')) =
+                lower(regexp_replace(btrim(challenge.prompt), '[[:space:][:punct:]]+', '', 'g'))
+        )
+      ORDER BY lower(regexp_replace(btrim(challenge.prompt), '[[:space:][:punct:]]+', '', 'g')), random()
+    ) prompt_rows
+  ) candidate
+  WHERE candidate.pick_order <= 5;
+
+  IF COALESCE(cardinality(v_challenges), 0) <> 5 THEN
+    RETURN QUERY SELECT FALSE, 'TIEBREAK_CONTENT_UNAVAILABLE', v_match.current_round, v_match.total_rounds;
+    RETURN;
+  END IF;
+
+  SELECT * INTO v_advance
+  FROM public.advance_match_round(p_match_id, p_expected_round, 0);
+  IF NOT FOUND OR NOT COALESCE(v_advance.ok, FALSE) THEN
+    RETURN QUERY SELECT FALSE, COALESCE(v_advance.code, 'ROUND_ADVANCE_FAILED'),
+      v_match.current_round, v_match.total_rounds;
+    RETURN;
+  END IF;
+  IF v_advance.code <> 'MATCH_FINISHED' THEN
+    RETURN QUERY SELECT FALSE, COALESCE(v_advance.code, 'ROUND_ADVANCE_FAILED'),
+      v_match.current_round, v_match.total_rounds;
+    RETURN;
+  END IF;
+
+  SELECT COALESCE(sum(score), 0) INTO v_a_score
+  FROM public.match_participants
+  WHERE match_id = p_match_id AND side::TEXT = 'team_a';
+  SELECT COALESCE(sum(score), 0) INTO v_b_score
+  FROM public.match_participants
+  WHERE match_id = p_match_id AND side::TEXT = 'team_b';
+
+  IF v_a_score <> v_b_score THEN
+    RETURN QUERY SELECT FALSE, 'NO_TIE', 25, 25;
+    RETURN;
+  END IF;
+
+  INSERT INTO public.rounds(match_id, round_number, challenge_id, status, sequence)
+  SELECT p_match_id, 25 + slot, v_challenges[slot], 'pending', 0
+  FROM generate_series(1, 5) AS slots(slot);
+
+  UPDATE public.matches
+  SET current_round = 26,
+      total_rounds = 30,
+      status = 'ROUND_STARTING',
+      sequence = COALESCE(sequence, 0) + 1,
+      server_now = v_now,
+      ended_at = NULL
+  WHERE id = p_match_id;
+
+  RETURN QUERY SELECT TRUE, 'TIEBREAK_CREATED', 26, 30;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.prepare_team_tiebreak_atomic(UUID, INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prepare_team_tiebreak_atomic(UUID, INTEGER) TO service_role;
+
 COMMIT;
