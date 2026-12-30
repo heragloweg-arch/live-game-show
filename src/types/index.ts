@@ -138,6 +138,16 @@ export interface MatchParticipantView {
   isAi?: boolean;
 }
 
+export interface MatchGroupResult {
+  groupNumber: number;
+  playerPoints: number;
+  opponentPoints: number;
+  playerCorrect: number;
+  opponentCorrect: number;
+  completedQuestions: number;
+  winner: 'player' | 'opponent' | 'draw' | 'pending';
+}
+
 export interface MatchState {
   /** Some payloads use id; prefer matchId */
   id?: string;
@@ -147,6 +157,8 @@ export interface MatchState {
   sequence: number;
   currentRound: number;
   totalRounds: number;
+  /** Server-derived score and completion state for the five direct-match groups. */
+  groupResults?: MatchGroupResult[];
   /** Server-derived correct answers for the current Solo leaf. */
   soloCorrectCount?: number;
   soloRequiredCorrect?: number;
