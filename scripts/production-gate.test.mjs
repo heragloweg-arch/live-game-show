@@ -351,3 +351,15 @@ test('direct-match sudden death also excludes previously used normalized prompts
   assert.match(migration, /JOIN public\.challenges prior ON prior\.id = used\.challenge_id/);
   assert.match(migration, /regexp_replace\(btrim\(prior\.prompt\)/);
 });
+
+
+test('direct invitation matches provision 25 distinct approved questions', () => {
+  const migration = readFileSync('supabase/migrations/20261230150000_invite_match_25_question_pack.sql', 'utf8');
+  const match = readFileSync('supabase/functions/match/index.ts', 'utf8');
+  assert.match(migration, /FOR v_round IN 1\.\.25 LOOP/);
+  assert.match(migration, /total_rounds[\s\S]*?1,25,1/);
+  assert.match(migration, /generate_series\(1,25\)/);
+  assert.match(migration, /JOIN public\.challenges prior ON prior\.id = used\.id/);
+  assert.match(match, /const usedPrompts = new Set<string>\(\)/);
+  assert.match(match, /usedPrompts\.add\(normalizePrompt\(pick\.prompt\)\)/);
+});
