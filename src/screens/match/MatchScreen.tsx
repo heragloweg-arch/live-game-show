@@ -147,7 +147,8 @@ export function MatchScreen() {
 
   useEffect(() => {
     if (phase !== 'round_result' || !match?.lastAnswerResult) return;
-    const isFinalRound = (match.currentRound ?? 1) >= (match.totalRounds ?? 5);
+    const isFinalRound = (match.currentRound ?? 1) >= (match.totalRounds ?? 5)
+      && !(match.mode === '1v1' && (match.currentRound ?? 1) === 15);
     if (isFinalRound) {
       setFinalRoundReady(false);
       setFinalRoundAdLoading(true);
