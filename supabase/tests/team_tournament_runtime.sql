@@ -143,23 +143,15 @@ BEGIN
   SET status = 'MATCH_FINISHED'
   WHERE id = v_match_id;
 
-  BEGIN
-    PERFORM public.report_tournament_team_result(fixture_id, u1, v_winner_entry, TRUE);
-    RAISE EXCEPTION 'DRAW_WITH_WINNER_SHOULD_BE_REJECTED';
-  EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM <> 'DRAW_WINNER_CONFLICT' THEN RAISE; END IF;
-  END;
-
-  BEGIN
-    PERFORM public.report_tournament_team_result(fixture_id, u1, NULL, FALSE);
-    RAISE EXCEPTION 'NON_DRAW_WITHOUT_WINNER_SHOULD_BE_REJECTED';
-  EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM <> 'WINNER_TEAM_REQUIRED' THEN RAISE; END IF;
-  END;
-
-  payload := public.report_tournament_team_result(fixture_id, u1, v_winner_entry, FALSE);
-  IF (payload->>'pending')::INTEGER <> 0 THEN
-    RAISE EXCEPTION 'TEAM_TOURNAMENT_RESULT_DID_NOT_COMPLETE';
+  -- Deliberately submit a false client-declared draw/winner. The database must ignore
+  -- those claims and derive the result from the persisted participant scores above.
+  payload := public.report_tournament_team_result(fixture_id, u1, NULL, TRUE);
+  IF (payload->>'pending')::INTEGER <> 0
+     OR (payload->>'isDraw')::BOOLEAN IS DISTINCT FROM FALSE
+     OR (payload->>'winningEntryId')::UUID <> v_winner_entry
+     OR (payload->>'teamAScore')::INTEGER <> CASE WHEN v_winner_entry = entry_a THEN 200 ELSE 50 END
+     OR (payload->>'teamBScore')::INTEGER <> CASE WHEN v_winner_entry = entry_b THEN 200 ELSE 50 END THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_RESULT_NOT_DERIVED_FROM_SERVER_SCORES: %', payload;
   END IF;
 
   payload := public.report_tournament_team_result(fixture_id, u1, v_winner_entry, FALSE);
