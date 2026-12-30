@@ -57,7 +57,7 @@ jobs:
       - name: Link the exact production project
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
 
-      - name: Verify migration ledger has exactly the four reviewed pending migrations
+      - name: Verify migration ledger has exactly the five reviewed pending migrations
         shell: bash
         run: |
           set -euo pipefail
@@ -67,7 +67,7 @@ jobs:
           from pathlib import Path
 
           expected = {
-              "20261230120000", "20261230121500", "20261230130000", "20261230133000",
+              "20261230120000", "20261230121500", "20261230130000", "20261230133000", "20261230140000",
           }
           pending, remote_only = set(), set()
           for line in Path("/tmp/qaddaha-migrations-before.txt").read_text().splitlines():
