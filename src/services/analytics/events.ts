@@ -50,6 +50,8 @@ export type AnalyticsEvent =
   | 'rewarded_pending'
   | 'ad_skipped'
   | 'ad_failed'
+  | 'ad_simulated'
+  | 'billing_purchase_start'
   | 'reward_claim'
   | 'subscription_view'
   | 'subscription_start'
