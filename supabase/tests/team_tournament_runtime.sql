@@ -194,16 +194,37 @@ BEGIN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_DUPLICATE_QUESTION_PROMPT';
   END IF;
 
+  -- Force a tied 25-question score and prove exactly one five-question
+  -- tiebreak group is appended before the final result is settled.
+  UPDATE public.match_participants SET score = 100 WHERE match_id = v_match_id;
+  UPDATE public.rounds
+  SET status = 'active', server_end_at = now() - interval '1 second'
+  WHERE match_id = v_match_id AND round_number = 25;
+  UPDATE public.matches
+  SET current_round = 25, total_rounds = 25, status = 'ROUND_STARTING'
+  WHERE id = v_match_id;
+
+  payload := public.prepare_team_tiebreak_atomic(v_match_id, 25);
+  IF (payload->>'created')::BOOLEAN IS DISTINCT FROM TRUE
+     OR (payload->>'current_round')::INTEGER <> 26
+     OR (payload->>'total_rounds')::INTEGER <> 30 THEN
+    RAISE EXCEPTION 'TEAM_TIEBREAK_NOT_CREATED_OR_NOT_BOUNDED: %', payload;
+  END IF;
+  IF (SELECT count(*) FROM public.rounds WHERE match_id = v_match_id) <> 30
+     OR (SELECT count(DISTINCT lower(regexp_replace(btrim(challenge.prompt), '[[:space:][:punct:]]+', '', 'g')))
+         FROM public.rounds round
+         JOIN public.challenges challenge ON challenge.id = round.challenge_id
+         WHERE round.match_id = v_match_id) <> 30 THEN
+    RAISE EXCEPTION 'TEAM_TIEBREAK_QUESTIONS_NOT_DISTINCT_OR_NOT_FIVE';
+  END IF;
+
   UPDATE public.match_participants
   SET score = CASE
-    WHEN (side::TEXT IN ('team_a', 'player') AND v_winner_entry = entry_a)
-      OR (side::TEXT IN ('team_b', 'opponent') AND v_winner_entry = entry_b)
-    THEN 100 ELSE 25 END
+    WHEN side::TEXT = 'team_a' THEN 55
+    ELSE 50
+  END
   WHERE match_id = v_match_id;
-
-  UPDATE public.matches
-  SET status = 'MATCH_FINISHED'
-  WHERE id = v_match_id;
+  UPDATE public.matches SET status = 'MATCH_FINISHED' WHERE id = v_match_id;
 
   -- Deliberately submit a false client-declared draw/winner. The database must ignore
   -- those claims and derive the result from the persisted participant scores above.
@@ -211,10 +232,10 @@ BEGIN
   IF (payload->>'pending')::INTEGER <> 0
      OR (payload->>'isDraw')::BOOLEAN IS DISTINCT FROM FALSE
      OR (payload->>'winningEntryId')::UUID <> v_winner_entry
-     OR (v_winner_entry = entry_a AND (payload->>'teamAScore')::INTEGER <> 200)
-     OR (v_winner_entry = entry_b AND (payload->>'teamAScore')::INTEGER <> 50)
-     OR (v_winner_entry = entry_b AND (payload->>'teamBScore')::INTEGER <> 200)
-     OR (v_winner_entry = entry_a AND (payload->>'teamBScore')::INTEGER <> 50) THEN
+     OR (v_winner_entry = entry_a AND (payload->>'teamAScore')::INTEGER <> 110)
+     OR (v_winner_entry = entry_b AND (payload->>'teamAScore')::INTEGER <> 100)
+     OR (v_winner_entry = entry_b AND (payload->>'teamBScore')::INTEGER <> 110)
+     OR (v_winner_entry = entry_a AND (payload->>'teamBScore')::INTEGER <> 100) THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_RESULT_NOT_DERIVED_FROM_SERVER_SCORES: %', payload;
   END IF;
 
