@@ -478,7 +478,7 @@ async function main() {
     log('non-participant authorization denied');
 
     let roundCount = 0;
-    // A tied regular match may add one decisive sudden-death question.
+    // A tied three-group match may add exactly one five-question tiebreak group.
     // Keep the E2E bounded so a broken tiebreak cannot loop indefinitely.
     const maxRounds = Number(state.totalRounds ?? 15) + 5;
     while (roundCount < maxRounds) {
