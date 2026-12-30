@@ -48,6 +48,10 @@ serveWithCors(async (req) => {
       if (!matchId || !roundId) return json({ error: 'matchId and roundId required' }, 400);
       const authz = await assertMatchParticipant(supabase, matchId, user.id);
       if (!authz.ok) return json({ error: authz.error }, authz.status);
+      const { data: competitiveMatch } = await supabase.from('matches').select('mode').eq('id', matchId).maybeSingle();
+      if (competitiveMatch?.mode === '1v1' || competitiveMatch?.mode === 'team') {
+        return json({ error: 'المساعدات غير متاحة في المنافسات الرسمية.', code: 'LIFELINE_DISABLED_FOR_COMPETITIVE_MATCH' }, 403);
+      }
       const { data: choices } = await supabase.from('challenge_choices').select('choice_id,is_correct').eq('challenge_id', (await supabase.from('rounds').select('challenge_id').eq('id', roundId).single()).data?.challenge_id);
       const wrong = (choices ?? []).filter((c: any) => !c.is_correct).map((c: any) => c.choice_id);
       const removed = wrong.slice(0, Math.max(0, Math.min(2, wrong.length)));
@@ -179,10 +183,14 @@ serveWithCors(async (req) => {
       ? Math.max(0, now.getTime() - new Date(round.server_start_at).getTime())
       : 5000;
 
+    const { data: matchMeta } = await supabase.from('matches').select('mode').eq('id', matchId).maybeSingle();
+    const enforcedTimeLimitMs = matchMeta?.mode === '1v1' || matchMeta?.mode === 'team'
+      ? 15000
+      : (round.challenge?.time_limit_ms ?? 20000);
     const score = calculateScore({
       outcome: isCorrect ? 'correct' : 'wrong',
       responseTimeMs,
-      timeLimitMs: round.challenge?.time_limit_ms ?? 20000,
+      timeLimitMs: enforcedTimeLimitMs,
       difficulty: round.challenge?.difficulty ?? 'normal',
       challengeType: round.challenge?.type ?? 'knowledge',
       config: DEFAULT_SCORING,
