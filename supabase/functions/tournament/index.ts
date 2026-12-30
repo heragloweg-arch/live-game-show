@@ -119,7 +119,7 @@ serveWithCors(async (req) => {
       const teamId = String(body.teamId ?? '');
       if (!tournamentId || !teamId) return json({ error: 'tournamentId and teamId required' }, 400);
       const { data, error } = await supabase.rpc('join_tournament_team_atomic', { p_tournament_id: tournamentId, p_team_id: teamId, p_user_id: user.id });
-      if (error) return json({ error: error.message.includes('INSUFFICIENT') ? 'الرصيد غير كافٍ.' : 'تعذر الانضمام حالياً.', code: error.message.includes('INSUFFICIENT') ? 'INSUFFICIENT_COINS' : 'JOIN_FAILED' }, error.message.includes('INSUFFICIENT') ? 400 : 409);
+      if (error) return json({ error: error.message.includes('INSUFFICIENT_XP') ? 'رصيد XP غير كافٍ لتذكرة الدوري.' : 'تعذر الانضمام حالياً.', code: error.message.includes('INSUFFICIENT_XP') ? 'INSUFFICIENT_XP' : 'JOIN_FAILED' }, error.message.includes('INSUFFICIENT_XP') ? 400 : 409);
       return json(data);
     }
 
