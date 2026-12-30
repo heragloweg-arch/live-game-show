@@ -18,7 +18,7 @@ ALTER TABLE public.tournaments
   ADD COLUMN IF NOT EXISTS team_reward_xp INTEGER NOT NULL DEFAULT 3000 CHECK (team_reward_xp >= 0);
 
 UPDATE public.tournaments
-SET entry_xp = GREATEST(COALESCE(NULLIF(entry_coins, 0), 500), 0),
+SET entry_xp = GREATEST(COALESCE(entry_coins, 500), 0),
     team_reward_xp = 3000,
     rounds_total = 25,
     updated_at = now()
@@ -42,6 +42,7 @@ CREATE INDEX IF NOT EXISTS idx_team_round_results_match
   ON public.team_round_results(match_id, round_id);
 ALTER TABLE public.team_round_results ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.team_round_results FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.team_round_results TO service_role;
 
 -- The idempotency boundary for XP entries, tournament prizes and per-answer XP.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_xp_competitive_reference
