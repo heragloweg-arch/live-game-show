@@ -46,3 +46,14 @@ export async function verifyGoogleCoinPurchase(params: {
     ...params,
   });
 }
+
+/** Reconcile non-consumable/consumable coin purchases recovered from Google Play. */
+export async function restoreGoogleCoinPurchases(
+  purchases: { productId: string; purchaseToken: string }[]
+) {
+  return invoke<{
+    ok: boolean;
+    restored: Array<{ productId: string; packId: string; already: boolean; awarded: number }>;
+    rejected: Array<{ productId: string | null; code: string }>;
+  }>({ action: 'restore_coin', purchases });
+}
