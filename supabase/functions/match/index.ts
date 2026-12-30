@@ -681,6 +681,10 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
     .eq('round_number', match.current_round)
     .maybeSingle();
 
+  const { data: tournamentFixture } = match.mode === 'team'
+    ? await supabase.from('tournament_matches').select('id').eq('match_id', matchId).maybeSingle()
+    : { data: null };
+
   let myLastAnswer = null;
   if (viewerId && round?.id) {
     const { data: sub } = await supabase
@@ -780,6 +784,7 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
 
   return {
     matchId: match.id,
+    tournamentMatchId: tournamentFixture?.id ?? null,
     mode: match.mode,
     status: match.status,
     sequence: match.sequence,
