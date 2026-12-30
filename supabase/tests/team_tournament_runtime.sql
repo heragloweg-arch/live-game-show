@@ -54,6 +54,7 @@ DECLARE
   v_winner_team UUID;
   fixture_id UUID;
   v_match_id UUID;
+  v_round_id UUID;
   payload JSONB;
   total_ledger INTEGER;
   coins_a INTEGER;
@@ -131,6 +132,36 @@ BEGIN
   IF (payload->>'alreadyStarted')::BOOLEAN IS DISTINCT FROM TRUE
      OR (payload->>'matchId')::UUID <> v_match_id THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_MATCH_RETRY_NOT_IDEMPOTENT';
+  END IF;
+
+  SELECT id INTO v_round_id FROM public.rounds WHERE match_id = v_match_id AND round_number = 1;
+  INSERT INTO public.answer_submissions(
+    request_id, match_id, round_id, user_id, answer, normalized_answer,
+    outcome, points, bonus, response_time_ms, server_validated_at
+  ) VALUES
+    (gen_random_uuid()::TEXT, v_match_id, v_round_id, u1, 'verified-right', 'verified-right', 'correct', 1, 0, 1000, now()),
+    (gen_random_uuid()::TEXT, v_match_id, v_round_id, u2, 'verified-right', 'verified-right', 'correct', 1, 0, 1100, now()),
+    (gen_random_uuid()::TEXT, v_match_id, v_round_id, u3, 'wrong-alpha', 'wrong-alpha', 'wrong', 0, 0, 1200, now()),
+    (gen_random_uuid()::TEXT, v_match_id, v_round_id, u4, 'wrong-beta', 'wrong-beta', 'wrong', 0, 0, 1300, now());
+  UPDATE public.rounds SET status = 'finished' WHERE id = v_round_id;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.team_round_results
+    WHERE round_id = v_round_id AND side = 'team_a'
+      AND is_correct = TRUE AND is_tied = FALSE AND winning_vote_count = 2
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.team_round_results
+    WHERE round_id = v_round_id AND side = 'team_b'
+      AND is_correct = FALSE AND is_tied = TRUE AND winning_vote_count = 1
+  ) THEN
+    RAISE EXCEPTION 'TEAM_PLURALITY_VOTE_SETTLEMENT_FAILED';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.team_round_results', 'SELECT') THEN
+    RAISE EXCEPTION 'TEAM_VOTE_DETAILS_MUST_NOT_BE_PUBLICLY_READABLE';
+  END IF;
+  IF (SELECT COALESCE(sum(score), 0) FROM public.match_participants WHERE match_id = v_match_id AND side::TEXT = 'team_a') <> 1
+     OR (SELECT COALESCE(sum(score), 0) FROM public.match_participants WHERE match_id = v_match_id AND side::TEXT = 'team_b') <> 0 THEN
+    RAISE EXCEPTION 'TEAM_POINT_MUST_BE_COUNTED_ONCE_PER_QUESTION';
   END IF;
 
   IF (SELECT team_size FROM public.matches WHERE id = v_match_id) <> 2
