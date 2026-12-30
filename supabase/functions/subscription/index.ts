@@ -358,7 +358,7 @@ serveWithCors(async (req) => {
         .from('user_subscriptions')
         .select('*')
         .eq('user_id', user.id)
-        .eq('status', 'active')
+        .in('status', ['active', 'grace'])
         .maybeSingle();
       if (sub) {
         await supabase
