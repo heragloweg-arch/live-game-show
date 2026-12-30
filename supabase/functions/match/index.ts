@@ -494,6 +494,9 @@ async function nextRound(supabase: any, matchId: string, userId: string) {
     if (tie?.created === true) {
       return json({ match: await buildMatchState(supabase, matchId, userId), advanced: true, tiebreak: true });
     }
+    if (tie?.code === 'TIEBREAK_CONTENT_UNAVAILABLE') {
+      return json({ error: 'لا تتوفر حالياً مادة معتمدة لكسر التعادل؛ لم يتم إعلان فائز', code: 'TIEBREAK_CONTENT_UNAVAILABLE' }, 503);
+    }
     if (tie?.code === 'ROUND_NOT_READY') {
       return json({ error: 'بانتظار إجابة اللاعب الآخر أو انتهاء الوقت', code: 'ROUND_NOT_READY', match: await buildMatchState(supabase, matchId, userId) }, 409);
     }
