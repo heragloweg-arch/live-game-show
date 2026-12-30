@@ -114,15 +114,27 @@ export function MatchScreen() {
     if (match.lastAnswerResult.outcome === 'correct') setSoloCorrect((value) => value + 1);
   }, [match?.lastAnswerResult, match?.matchId, match?.mode, match?.round, phase]);
 
-  // Team league result settlement is server-derived and idempotent.
+  // Team league result settlement is server-derived and idempotent. Retry
+  // transient network failures because the final XP prize depends on the last
+  // fixture being durably reported.
   useEffect(() => {
     const fixtureId = match?.mode === 'team' ? match.tournamentMatchId : null;
     if (phase !== 'finished' || !fixtureId || reportedTeamFixtureRef.current === fixtureId) return;
     reportedTeamFixtureRef.current = fixtureId;
-    void reportTeamTournamentResult(fixtureId).catch((error) => {
+    void (async () => {
+      let lastError: unknown = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          await reportTeamTournamentResult(fixtureId);
+          return;
+        } catch (error) {
+          lastError = error;
+          if (attempt < 2) await new Promise((resolve) => window.setTimeout(resolve, 400 * (attempt + 1)));
+        }
+      }
       reportedTeamFixtureRef.current = null;
-      console.warn('[tournament] automatic fixture settlement will retry on next visit', error);
-    });
+      console.warn('[tournament] automatic fixture settlement failed after retries; it can be retried safely', lastError);
+    })();
   }, [match?.mode, match?.tournamentMatchId, phase]);
 
   // Post-match interstitial (policy-capped, never during round)
