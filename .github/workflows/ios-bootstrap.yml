@@ -11,8 +11,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: qaddaha-ios-bootstrap-main
-  cancel-in-progress: false
+  group: qaddaha-ios-bootstrap-main-v2
+  cancel-in-progress: true
 
 jobs:
   bootstrap:
