@@ -745,6 +745,39 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
     if (other) opponentOut = other;
   }
 
+  let groupResults: Array<{ groupNumber: number; playerPoints: number; opponentPoints: number; playerCorrect: number; opponentCorrect: number; completedQuestions: number; winner: 'player' | 'opponent' | 'draw' | 'pending' }> | undefined;
+  if (match.mode === '1v1' && playerOut?.user_id && opponentOut?.user_id) {
+    const { data: groupRounds } = await supabase.from('rounds')
+      .select('id,round_number,status')
+      .eq('match_id', matchId)
+      .gte('round_number', 1)
+      .lte('round_number', 25)
+      .order('round_number');
+    const roundIds = (groupRounds ?? []).map((r: any) => r.id);
+    const { data: groupAnswers } = roundIds.length
+      ? await supabase.from('answer_submissions')
+        .select('round_id,user_id,outcome,points,bonus')
+        .in('round_id', roundIds)
+      : { data: [] };
+    groupResults = Array.from({ length: 5 }, (_, index) => {
+      const first = index * 5 + 1;
+      const rows = (groupRounds ?? []).filter((r: any) => r.round_number >= first && r.round_number < first + 5);
+      const answers = (groupAnswers ?? []).filter((a: any) => rows.some((r: any) => r.id === a.round_id));
+      const mine = answers.filter((a: any) => a.user_id === playerOut.user_id);
+      const theirs = answers.filter((a: any) => a.user_id === opponentOut.user_id);
+      const playerPoints = mine.reduce((sum: number, a: any) => sum + Number(a.points ?? 0) + Number(a.bonus ?? 0), 0);
+      const opponentPoints = theirs.reduce((sum: number, a: any) => sum + Number(a.points ?? 0) + Number(a.bonus ?? 0), 0);
+      const completedQuestions = rows.filter((r: any) => r.status === 'finished').length;
+      const winner = completedQuestions < 5 ? 'pending' : playerPoints > opponentPoints ? 'player' : opponentPoints > playerPoints ? 'opponent' : 'draw';
+      return {
+        groupNumber: index + 1, playerPoints, opponentPoints,
+        playerCorrect: mine.filter((a: any) => a.outcome === 'correct').length,
+        opponentCorrect: theirs.filter((a: any) => a.outcome === 'correct').length,
+        completedQuestions, winner,
+      };
+    });
+  }
+
   return {
     matchId: match.id,
     mode: match.mode,
@@ -752,6 +785,7 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
     sequence: match.sequence,
     currentRound: match.current_round,
     totalRounds: match.total_rounds,
+    groupResults,
     soloCorrectCount,
     soloRequiredCorrect,
     soloLeafQuestions,
