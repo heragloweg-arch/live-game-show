@@ -14,7 +14,8 @@ import {
 } from '../_shared/authz.ts';
 import { enforceRequestRateLimit } from '../_shared/rateLimit.ts';
 
-const TOTAL_ROUNDS = 5;
+// Direct 1v1 uses five groups × five distinct approved questions.
+const TOTAL_ROUNDS = 25;
 const SOLO_LEAF_QUESTIONS = 5;
 const SOLO_REQUIRED_CORRECT = 4;
 const WIN_COINS = 50;
@@ -476,6 +477,26 @@ async function nextRound(supabase: any, matchId: string, userId: string) {
   // state and let the caller invoke start_round idempotently.
   if (match.status === 'ROUND_STARTING') {
     return json({ match: await buildMatchState(supabase, matchId, userId), advanced: true, alreadyAdvanced: true });
+  }
+
+  // At the end of the five regular groups, the database decides whether a sudden-death
+  // question is required. The RPC locks the match and is safe under concurrent retries.
+  if (match.mode === '1v1' && match.current_round >= 25) {
+    const { data: tieData, error: tieError } = await supabase.rpc('prepare_1v1_tiebreak_atomic', {
+      p_match_id: matchId,
+      p_expected_round: match.current_round,
+    });
+    if (tieError) {
+      console.error('[next_round] tiebreak preparation failed', tieError.message);
+      return json({ error: 'تعذر حسم نتيجة المجموعات بأمان', code: 'TIEBREAK_PREPARATION_UNAVAILABLE', retryable: true }, 503);
+    }
+    const tie = Array.isArray(tieData) ? tieData[0] : tieData;
+    if (tie?.created === true) {
+      return json({ match: await buildMatchState(supabase, matchId, userId), advanced: true, tiebreak: true });
+    }
+    if (tie?.code === 'ROUND_NOT_READY') {
+      return json({ error: 'بانتظار إجابة اللاعب الآخر أو انتهاء الوقت', code: 'ROUND_NOT_READY', match: await buildMatchState(supabase, matchId, userId) }, 409);
+    }
   }
 
   const aiScoreDelta = await calculateAiRoundScore(supabase, matchId, match.current_round);
