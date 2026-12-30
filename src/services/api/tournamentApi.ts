@@ -39,6 +39,8 @@ export interface Tournament {
   starts_at?: string;
   ends_at?: string;
   entriesCount?: number;
+  prizes_distributed?: boolean;
+  champion_team_id?: string | null;
 }
 
 export async function listTournaments() {
