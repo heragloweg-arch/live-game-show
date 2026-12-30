@@ -170,6 +170,7 @@ export function TournamentDetailScreen() {
               {!myTeam ? <p className="text-center text-xs text-white/50">أنشئ فريقاً أو انضم لفريق من صفحة الفرق أولاً.</p> : (
                 <button onClick={async () => { setBusy(true); setError(null); try { await joinTeamTournament(tournamentId!, myTeam.id); await refreshProfile(); await load(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy || t?.status !== 'registration'} className="q-btn q-btn-primary w-full py-3">تسجيل فريقي ({myTeam.name}) — من 1 إلى 10 لاعبين</button>
               )}
+              <p className="text-center text-[11px] text-white/40">يمكن أن يتكوّن الفريق من 1 إلى 10 أعضاء، ويجب أن تتساوى أحجام الفرق داخل الدوري.</p>
               {teamStandings.length >= 2 && <button onClick={async () => { setBusy(true); setError(null); try { await generateTeamSchedule(tournamentId!); await load(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy} className="q-btn q-btn-secondary w-full py-2.5">إنشاء جدول الدوري</button>}
             </div>
           ) : !entry ? (
