@@ -14,6 +14,9 @@ const teamLifecycle = read('supabase/migrations/20261227235000_team_lifecycle_in
 const teamLifecycleSqlTest = read('supabase/tests/team_lifecycle_integrity.sql');
 const teamTournamentRuntime = read('supabase/migrations/20261227242000_team_tournament_runtime_integrity.sql');
 const teamTournamentSqlTest = read('supabase/tests/team_tournament_runtime.sql');
+const competitiveUpgrade = read('supabase/migrations/20261230170000_competitive_formats_xp_and_team_voting.sql');
+const matchScreen = read('src/screens/match/MatchScreen.tsx');
+const answerHandler = read('supabase/functions/answer/index.ts');
 const tournamentBracketClaim = read('supabase/migrations/20261211145953_20261211000002_atomic_tournament_bracket_claim.sql');
 const rateLimitCleanupMigration = read('supabase/migrations/20261211150005_20261211000003_rate_limit_cleanup_and_definer_search_path.sql');
 const historicalRateLimitMigration = read('supabase/migrations/20261019050000_account_deletion_rate_limits.sql');
@@ -45,8 +48,10 @@ test('Room polling fallback refreshes room status as well as participants', () =
   assert.match(roomScreen, /participantResult\.status === 'fulfilled'\) setMembers/);
 });
 
-test('Team league has five-member cap, atomic registration, fixtures, standings and idempotent prizes', () => {
-  assert.match(migration, /max_members BETWEEN 1 AND 5/);
+test('Team league supports ten-member rosters, XP tickets, fixtures and idempotent XP prizes', () => {
+  assert.match(competitiveUpgrade, /teams_max_members_check CHECK \(max_members BETWEEN 1 AND 10\)/);
+  assert.match(competitiveUpgrade, /entry_xp INTEGER NOT NULL DEFAULT 500/);
+  assert.match(competitiveUpgrade, /team_reward_xp INTEGER NOT NULL DEFAULT 3000/);
   assert.match(migration, /join_tournament_team_atomic/);
   assert.match(migration, /generate_team_round_robin/);
   assert.match(migration, /start_tournament_team_match/);
@@ -55,7 +60,21 @@ test('Team league has five-member cap, atomic registration, fixtures, standings 
   assert.match(migration, /prizes_distributed/);
   assert.match(tournament, /action === 'team_join'/);
   assert.match(tournament, /action === 'start_team_match'/);
-  assert.match(team, /Math\.min\(5/);
+  assert.match(team, /Math\.min\(10/);
+  assert.match(competitiveUpgrade, /join_tournament_team_atomic/);
+  assert.match(competitiveUpgrade, /team_round_results/);
+  assert.match(competitiveUpgrade, /capture_team_round_votes/);
+});
+
+test('Competitive formats use 15+5 direct questions, 25 team questions, 15-second timers and no aids', () => {
+  assert.match(match, /const TOTAL_ROUNDS = 15/);
+  assert.match(match, /current_round === 15/);
+  assert.match(competitiveUpgrade, /generate_series\(1, 15\)/);
+  assert.match(competitiveUpgrade, /generate_series\(1, 25\)/);
+  assert.match(competitiveUpgrade, /THEN 15000 ELSE COALESCE/);
+  assert.match(answerHandler, /LIFELINE_DISABLED_FOR_COMPETITIVE_MATCH/);
+  assert.match(matchScreen, /match\.mode === 'solo'/);
+  assert.match(matchScreen, /٣ مجموعات × ٥ أسئلة/);
 });
 
 test('Team invite joins lock the account and target team atomically', () => {
@@ -114,14 +133,18 @@ test('Team league schedule, match, result and prize settlement are retry-safe', 
   assert.match(teamTournamentRuntime, /DRAW_WINNER_CONFLICT/);
   assert.match(teamTournamentRuntime, /WINNER_TEAM_REQUIRED/);
   assert.match(teamTournamentRuntime, /CHAMPION_TEAM_NOT_IN_TOURNAMENT/);
-  assert.match(teamTournamentRuntime, /LEAST\(\s*3000/);
   assert.match(teamTournamentRuntime, /prizes_distributed = TRUE/);
+  assert.match(competitiveUpgrade, /team_reward_xp/);
+  assert.match(competitiveUpgrade, /PERFORM public\.distribute_team_tournament_prizes/);
+  assert.match(competitiveUpgrade, /generate_series\(1, 25\)/);
 
   assert.match(teamTournamentSqlTest, /TEAM_ROUND_ROBIN_RETRY_NOT_IDEMPOTENT/);
   assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_MATCH_RETRY_NOT_IDEMPOTENT/);
   assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_RESULT_RETRY_NOT_IDEMPOTENT/);
   assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_PRIZE_RETRY_NOT_IDEMPOTENT/);
-  assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_PRIZE_POOL_CAP_FAILED/);
+  assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_XP_TICKET_NOT_DEBITED_PER_MEMBER/);
+  assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_XP_PRIZE_ALLOCATION_INVALID/);
+  assert.match(teamTournamentSqlTest, /TEAM_PLURALITY_VOTE_SETTLEMENT_FAILED/);
 });
 
 test('Public tournament details never expose private team invite codes', () => {
