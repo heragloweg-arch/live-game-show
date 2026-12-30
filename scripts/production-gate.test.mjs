@@ -313,7 +313,7 @@ test('direct 1v1 uses five groups of five server-scored questions and repeat-saf
   assert.match(migration, /FOR v_group IN 1\.\.5 LOOP/);
   assert.match(migration, /FOR UPDATE/);
   assert.match(migration, /TIEBREAK_CREATED/);
-  assert.match(migration, /NOT EXISTS \([\s\S]*used\.challenge_id = c\.id/);
+  assert.match(migration, /JOIN public\.challenges prior ON prior\.id = used\.challenge_id/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.prepare_1v1_tiebreak_atomic/);
   assert.match(screen, /٥ مجموعات × ٥ أسئلة/);
   assert.match(screen, /كسر التعادل/);
