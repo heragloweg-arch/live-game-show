@@ -448,7 +448,7 @@ export function MatchScreen() {
                     onChoiceChange={setSelectedChoice}
                     onSubmit={handleSubmit}
                   />
-                  {match.mode === 'solo' && match.round.challenge?.choices && match.round.challenge.choices.length >= 4 && removedChoices.length === 0 && (
+                  {match.mode !== '1v1' && match.mode !== 'team' && match.round.challenge?.choices && match.round.challenge.choices.length >= 4 && removedChoices.length === 0 && (
                     <button type="button" onClick={() => void handleFiftyFifty()} disabled={lifelineBusy} className="q-btn q-btn-ghost mt-3 w-full text-xs text-gold-300">
                       {lifelineBusy ? 'جاري استخدام المساعدة...' : '50:50 · حذف إجابتين'}
                     </button>
