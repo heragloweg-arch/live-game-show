@@ -333,3 +333,12 @@ test('team league standings are settled from persisted team scores, not client w
   assert.match(tournamentScreen, /setInterval\(\(\) => \{ void refreshLive\(\); \}, 5000\)/);
   assert.match(tournamentScreen, /team_a_score/);
 });
+
+
+test('network recovery reconciles active matches from server on reconnect and foreground resume', () => {
+  const source = readFileSync('src/hooks/useServerMatch.ts', 'utf8');
+  assert.match(source, /subscribeOnline\(\(isOnline\) =>/);
+  assert.match(source, /if \(isOnline\) void reconnect\(\)/);
+  assert.match(source, /document\.addEventListener\('visibilitychange', onVisible\)/);
+  assert.match(source, /const state = await getMatch\(current\.matchId\)/);
+});
