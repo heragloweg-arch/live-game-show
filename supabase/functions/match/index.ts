@@ -777,6 +777,11 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
   // For 1v1 without sides, pick other human
   let playerOut = player;
   let opponentOut = opponent;
+  const winningParticipant = participants?.find((p: any) => p.user_id === match.winner_id);
+  const viewerParticipant = viewerId ? participants?.find((p: any) => p.user_id === viewerId) : null;
+  const viewerWinnerId = match.mode === 'team' && viewerId && winningParticipant && viewerParticipant?.side === winningParticipant.side
+    ? viewerId
+    : match.winner_id;
   if (viewerId && participants) {
     const me = participants.find((p: any) => p.user_id === viewerId);
     const other = participants.find((p: any) => p.user_id !== viewerId);
@@ -879,7 +884,7 @@ async function buildMatchState(supabase: any, matchId: string, viewerId?: string
     lastAnswerResult: myLastAnswer,
     myLastAnswer,
     lastRoundResult: null,
-    winnerId: match.winner_id,
+    winnerId: viewerWinnerId,
     coupleId: match.couple_id ?? null,
     teamScore:
       match.mode === 'couple' && participants
