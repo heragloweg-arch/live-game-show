@@ -56,11 +56,6 @@ BEGIN
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'MATCH_NOT_SETTLED'; END IF;
 
-  -- The outcome is derived from server-persisted participant scores only.
-  -- Client-supplied winner/draw fields are deliberately not trusted.
-  IF v_match.team_a_id <> v_a.team_id OR v_match.team_b_id <> v_b.team_id THEN
-    RAISE EXCEPTION 'FIXTURE_TEAM_BINDING_MISMATCH';
-  END IF;
   SELECT COALESCE(sum(score), 0)::BIGINT INTO v_score_a
   FROM public.match_participants
   WHERE match_id = v_m.match_id AND side::TEXT IN ('team_a', 'player');
@@ -92,6 +87,11 @@ BEGIN
   WHERE id = v_m.team_b_id AND tournament_id = v_m.tournament_id
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'TOURNAMENT_TEAM_B_NOT_FOUND'; END IF;
+  -- The outcome is derived from server-persisted participant scores only.
+  -- Client-supplied winner/draw fields are deliberately not trusted.
+  IF v_match.team_a_id <> v_a.team_id OR v_match.team_b_id <> v_b.team_id THEN
+    RAISE EXCEPTION 'FIXTURE_TEAM_BINDING_MISMATCH';
+  END IF;
 
   SELECT count(*)::INTEGER INTO v_snapshot_a
   FROM public.tournament_team_members
