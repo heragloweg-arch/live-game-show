@@ -271,7 +271,7 @@ BEGIN
   FROM public.xp_events
   WHERE source IN ('team_tournament_entry', 'team_tournament_prize')
     AND reference_id LIKE v_tournament_id::TEXT || ':team:%';
-  IF total_ledger <> 4 THEN RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_LEDGER_COUNT_INVALID'; END IF;
+  IF total_ledger <> 6 THEN RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_LEDGER_COUNT_INVALID'; END IF;
 
   payload := public.distribute_team_tournament_prizes(v_tournament_id);
   IF (payload->>'already')::BOOLEAN IS DISTINCT FROM TRUE THEN
