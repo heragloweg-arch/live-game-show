@@ -146,15 +146,15 @@ export function TournamentDetailScreen() {
           <Trophy className="h-6 w-6 text-gold-400" />
           <span className="text-sm text-white/50">{t?.status}</span>
         </div>
-        <p className="mb-4 text-sm text-white/60">{teamLeague ? 'دوري فرق قدها — مكافأة 3000 كوين لكل فرد في الفريق الفائز.' : t?.description}</p>
+        <p className="mb-4 text-sm text-white/60">{teamLeague ? `دوري فرق قدها — مكافأة ${t?.team_reward_xp ?? 3000} XP لكل لاعب في الفريق الفائز.` : t?.description}</p>
         <div className="grid grid-cols-3 gap-2 text-center text-xs">
           <div className="rounded-xl bg-white/5 py-2">
-            <p className="text-white/40">دخول</p>
-            <p className="font-bold text-gold-400">{t?.entry_coins}</p>
+            <p className="text-white/40">{teamLeague ? 'التذكرة (XP)' : 'دخول'}</p>
+            <p className="font-bold text-gold-400">{teamLeague ? t?.entry_xp : t?.entry_coins}</p>
           </div>
           <div className="rounded-xl bg-white/5 py-2">
-            <p className="text-white/40">الجائزة</p>
-            <p className="font-bold text-gold-400">{t?.prize_pool}</p>
+            <p className="text-white/40">{teamLeague ? 'مكافأة لكل لاعب (XP)' : 'الجائزة'}</p>
+            <p className="font-bold text-gold-400">{teamLeague ? t?.team_reward_xp : t?.prize_pool}</p>
           </div>
           <div className="rounded-xl bg-white/5 py-2">
             <p className="text-white/40">اللاعبون</p>
@@ -166,7 +166,7 @@ export function TournamentDetailScreen() {
           {teamLeague ? (
             <div className="space-y-2">
               {!myTeam ? <p className="text-center text-xs text-white/50">أنشئ فريقاً أو انضم لفريق من صفحة الفرق أولاً.</p> : (
-                <button onClick={async () => { setBusy(true); setError(null); try { await joinTeamTournament(tournamentId!, myTeam.id); await load(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy || t?.status !== 'registration'} className="q-btn q-btn-primary w-full py-3">تسجيل فريقي ({myTeam.name}) — حتى 5 لاعبين</button>
+                <button onClick={async () => { setBusy(true); setError(null); try { await joinTeamTournament(tournamentId!, myTeam.id); await load(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy || t?.status !== 'registration'} className="q-btn q-btn-primary w-full py-3">تسجيل فريقي ({myTeam.name}) — من 1 إلى 10 لاعبين</button>
               )}
               {teamStandings.length >= 2 && <button onClick={async () => { setBusy(true); setError(null); try { await generateTeamSchedule(tournamentId!); await load(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } }} disabled={busy} className="q-btn q-btn-secondary w-full py-2.5">إنشاء جدول الدوري</button>}
             </div>
