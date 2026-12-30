@@ -343,7 +343,15 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     await expectStatus(joinB, 200, 'team B tournament registration');
     assert.ok(joinA.data?.tournamentTeamId && joinB.data?.tournamentTeamId, 'team registration omitted snapshot ids');
     const afterEntryXp = await adminRequest(`/rest/v1/profiles?id=in.(${playerA.userId},${playerB.userId})&select=id,xp`);
-    assert.deepEqual((afterEntryXp.data ?? []).map((row) => row.xp), [900, 900], 'team ticket did not debit 100 XP from each player');
+    assert.equal(afterEntryXp.status, 200, `team ticket XP read failed: ${JSON.stringify(afterEntryXp.data)}`);
+    const afterEntryXpRows = Array.isArray(afterEntryXp.data)
+      ? afterEntryXp.data
+      : afterEntryXp.data && typeof afterEntryXp.data === 'object' && typeof afterEntryXp.data.xp === 'number'
+        ? [afterEntryXp.data]
+        : [];
+    assert.equal(afterEntryXpRows.length, 2, `team ticket XP query returned an unexpected shape: ${JSON.stringify(afterEntryXp.data)}`);
+    assert.deepEqual(afterEntryXpRows.map((row) => Number(row.xp)).sort((a, b) => a - b), [900, 900],
+      'team ticket did not debit 100 XP from each player');
 
     const forbiddenSchedule = await fn('tournament', outsider, { action: 'generate_team_schedule', tournamentId });
     await expectStatus(forbiddenSchedule, 403, 'non-team-member cannot generate team schedule');
