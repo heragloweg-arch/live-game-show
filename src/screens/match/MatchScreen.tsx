@@ -194,12 +194,15 @@ export function MatchScreen() {
   // authoritative 15-second deadline has elapsed. A final round still waits for
   // the user to request continuation after the interstitial.
   useEffect(() => {
-    if (phase !== 'round_result' || !match?.round?.serverEndAt || remaining > 0) return;
+    if ((phase !== 'round_result' && phase !== 'playing') || !match?.round?.serverEndAt || remaining > 0) return;
     const isFinalForAdvance = (match.currentRound ?? 1) >= (match.totalRounds ?? 5)
       && !(match.mode === '1v1' && (match.currentRound ?? 1) === 15)
       && !(match.mode === 'team' && !!match.tournamentMatchId && (match.currentRound ?? 1) === 25 && (match.totalRounds ?? 0) === 25);
-    if (isFinalForAdvance && !finalAdvanceRequested) return;
-    const timer = window.setTimeout(() => { void handleNext(); }, 250);
+    if (isFinalForAdvance && phase === 'round_result' && !finalAdvanceRequested) return;
+    const timer = window.setTimeout(() => {
+      if (isFinalForAdvance && phase === 'playing') setFinalAdvanceRequested(true);
+      void handleNext();
+    }, 250);
     return () => window.clearTimeout(timer);
   }, [phase, remaining, match?.round?.roundId, match?.round?.serverEndAt, match?.currentRound, match?.totalRounds, match?.mode, finalAdvanceRequested, handleNext]);
 
