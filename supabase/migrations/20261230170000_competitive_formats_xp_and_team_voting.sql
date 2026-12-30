@@ -594,7 +594,7 @@ BEGIN
   v_new := replace(
     v_def,
     'v_xp := CASE WHEN v_draw THEN 30 WHEN v_won THEN 50 ELSE 20 END;',
-    'v_xp := CASE WHEN m.mode::TEXT IN (''1v1'', ''team'') THEN 0 WHEN v_draw THEN 30 WHEN v_won THEN 50 ELSE 20 END;'
+    'v_xp := CASE WHEN m.mode::TEXT = ''1v1'' OR (m.mode::TEXT = ''team'' AND EXISTS (SELECT 1 FROM public.tournament_matches WHERE match_id = p_match_id)) THEN 0 WHEN v_draw THEN 30 WHEN v_won THEN 50 ELSE 20 END;'
   );
   IF v_new = v_def THEN RAISE EXCEPTION 'COMPETITIVE_SETTLEMENT_XP_PATCH_NOT_APPLIED'; END IF;
   EXECUTE v_new;
