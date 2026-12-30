@@ -30,6 +30,8 @@ export interface Tournament {
   status: string;
   max_players: number;
   entry_coins: number;
+  entry_xp?: number;
+  team_reward_xp?: number;
   prize_pool: number;
   rounds_total: number;
   difficulty: string;
@@ -77,7 +79,7 @@ export async function leaveTournament(tournamentId: string) {
 }
 
 export async function joinTeamTournament(tournamentId: string, teamId: string) {
-  return invoke<{ ok: boolean; tournamentTeamId?: string; memberCount?: number }>({ action: 'team_join', tournamentId, teamId });
+  return invoke<{ ok: boolean; tournamentTeamId?: string; memberCount?: number; entryXp?: number }>({ action: 'team_join', tournamentId, teamId });
 }
 
 export async function getTeamTournamentStandings(tournamentId: string) {
