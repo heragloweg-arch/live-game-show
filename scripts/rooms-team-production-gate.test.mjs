@@ -73,7 +73,7 @@ test('Competitive formats use 15+5 direct questions, 25 team questions, 15-secon
   assert.match(competitiveUpgrade, /generate_series\(1, 25\)/);
   assert.match(competitiveUpgrade, /THEN 15000 ELSE COALESCE/);
   assert.match(answerHandler, /LIFELINE_DISABLED_FOR_COMPETITIVE_MATCH/);
-  assert.match(matchScreen, /match\.mode === 'solo'/);
+  assert.match(matchScreen, /match\.mode !== '1v1' && match\.mode !== 'team'/);
   assert.match(matchScreen, /٣ مجموعات × ٥ أسئلة/);
 });
 
