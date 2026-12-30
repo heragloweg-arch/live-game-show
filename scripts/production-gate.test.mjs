@@ -294,3 +294,22 @@ test('Edge observability propagates W3C trace context and persists only slow/err
   assert.match(sqlTest, /OPS_ALERTS_NOT_RESOLVED/);
   assert.match(sqlTest, /OPS_TABLE_CLIENT_PRIVILEGES_MUST_REMAIN_REVOKED/);
 });
+
+
+test('direct 1v1 uses five groups of five server-scored questions and repeat-safe sudden death', () => {
+  const match = readFileSync('supabase/functions/match/index.ts', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261230120000_direct_match_25_questions_and_tiebreak.sql', 'utf8');
+  const screen = readFileSync('src/screens/match/MatchScreen.tsx', 'utf8');
+  const types = readFileSync('src/types/index.ts', 'utf8');
+  assert.match(match, /const TOTAL_ROUNDS = 25/);
+  assert.match(match, /prepare_1v1_tiebreak_atomic/);
+  assert.match(match, /groupResults/);
+  assert.match(migration, /FOR v_group IN 1\.\.5 LOOP/);
+  assert.match(migration, /FOR UPDATE/);
+  assert.match(migration, /TIEBREAK_CREATED/);
+  assert.match(migration, /NOT EXISTS \([\s\S]*used\.challenge_id = c\.id/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.prepare_1v1_tiebreak_atomic/);
+  assert.match(screen, /٥ مجموعات × ٥ أسئلة/);
+  assert.match(screen, /كسر التعادل/);
+  assert.match(types, /interface MatchGroupResult/);
+});
