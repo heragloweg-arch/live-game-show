@@ -469,6 +469,7 @@ async function main() {
 
     let state = await pollMatch(playerA, matchId);
     assert.equal(state.mode, '1v1');
+    assert.equal(Number(state.totalRounds), 15, 'direct match must start with exactly 15 questions');
     const participantIds = (state.participants ?? []).map((p) => p.userId).filter(Boolean).sort();
     assert.deepEqual(participantIds, [playerA.userId, playerB.userId].sort(), 'match participants do not match the two authenticated users');
 
@@ -548,6 +549,7 @@ async function main() {
     state = await pollMatch(playerA, matchId);
     assert.ok(['MATCH_FINISHED', 'FINAL_RESULT'].includes(state.status), `match did not reach final state: ${state.status}`);
     assert.ok(roundCount <= maxRounds, `match exceeded bounded 15+5 round contract: ${roundCount}`);
+    assert.equal(roundCount, 20, 'a tied direct match must add exactly one five-question tiebreak group');
     const [settleA, settleB] = await Promise.all([
       fn('match', playerA, { action: 'finish', matchId }),
       fn('match', playerB, { action: 'finish', matchId }),
