@@ -174,6 +174,12 @@ BEGIN
     RAISE EXCEPTION 'TEAM_POINT_MUST_BE_COUNTED_ONCE_PER_QUESTION';
   END IF;
 
+  UPDATE public.rounds SET status = 'active' WHERE id = v_round_id;
+  UPDATE public.rounds SET status = 'finished' WHERE id = v_round_id;
+  IF (SELECT COALESCE(sum(score), 0) FROM public.match_participants WHERE match_id = v_match_id AND side::TEXT = 'team_a') <> 1 THEN
+    RAISE EXCEPTION 'TEAM_ROUND_CLOSE_RETRY_DUPLICATED_POINT';
+  END IF;
+
   IF (SELECT team_size FROM public.matches WHERE id = v_match_id) <> 2
      OR (SELECT count(*) FROM public.match_participants AS participant WHERE participant.match_id = v_match_id) <> 4
      OR (SELECT count(*) FROM public.rounds AS round WHERE round.match_id = v_match_id) <> 25 THEN
