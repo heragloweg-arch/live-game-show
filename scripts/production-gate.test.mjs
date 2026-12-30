@@ -377,5 +377,5 @@ test('direct-match E2E covers 15 regular questions plus one five-question tiebre
   assert.match(e2e, /roundCount <= maxRounds/);
   assert.match(e2e, /assert\.equal\(roundCount, 20/);
   assert.match(e2e, /roundCount, 20/);
-  assert.match(e2e, /sudden-death question has no server-verifiable correct answer/);
+  assert.match(e2e, /TIEBREAK_CONTENT_UNAVAILABLE/);
 });
