@@ -417,7 +417,11 @@ async function startRound(supabase: any, matchId: string, userId: string) {
   if (!authz.ok) return json({ error: authz.error }, authz.status);
 
   const notFin = await assertMatchNotFinished(supabase, matchId);
-  if (!notFin.ok) return json({ error: notFin.error }, notFin.status);
+  if (!notFin.ok) {
+    const { data: terminalMatch } = await supabase.from('matches').select('status').eq('id', matchId).maybeSingle();
+    if (terminalMatch?.status === 'MATCH_FINISHED') return await finishMatch(supabase, matchId, userId);
+    return json({ error: notFin.error }, notFin.status);
+  }
   const match = notFin.match;
 
   // Atomic: only transitions pending → active once
