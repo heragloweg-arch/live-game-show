@@ -510,7 +510,7 @@ export function MatchScreen() {
                 playerScore={Number(match.mode === 'team' ? match.teamScoreA : match.player?.score ?? 0)}
                 opponentScore={Number(match.mode === 'team' ? match.teamScoreB : match.opponent?.score ?? 0)}
                 coinGain={typeof server.lastRewards?.coinGain === 'number' ? server.lastRewards.coinGain : null}
-                xpGain={typeof server.lastRewards?.xpGain === 'number' ? server.lastRewards.xpGain : null}
+                xpGain={match.tournamentMatchId ? null : typeof server.lastRewards?.xpGain === 'number' ? server.lastRewards.xpGain : null}
                 onShare={() => {
                   const a = match.mode === 'team' ? match.teamScoreA : match.player?.score;
                   const b = match.mode === 'team' ? match.teamScoreB : match.opponent?.score;
