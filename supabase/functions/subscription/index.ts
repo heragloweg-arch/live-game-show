@@ -238,6 +238,54 @@ serveWithCors(async (req) => {
       });
     }
 
+    if (action === 'restore_coin') {
+      // Restore one-time products from the Play-owned purchase inventory.
+      // The atomic RPC is the only path that can grant coins; repeated tokens
+      // return already=true and never credit the wallet twice.
+      const items = Array.isArray(body.purchases) ? body.purchases : [];
+      if (items.length > 50) return json({ error: 'Too many purchases to restore' }, 400);
+      const restored = [];
+      const rejected = [];
+      for (const item of items) {
+        const productId = String(item?.productId ?? '');
+        const purchaseToken = String(item?.purchaseToken ?? '');
+        if (!productId || !purchaseToken || purchaseToken.length > 4096) {
+          rejected.push({ productId: productId || null, code: 'INVALID_PURCHASE' });
+          continue;
+        }
+        const { data: pack } = await supabase
+          .from('coin_catalog')
+          .select('pack_id, google_product_id')
+          .eq('google_product_id', productId)
+          .eq('active', true)
+          .maybeSingle();
+        if (!pack) {
+          rejected.push({ productId, code: 'UNKNOWN_PRODUCT' });
+          continue;
+        }
+        const verified = await verifyProductPurchase(productId, purchaseToken);
+        if (!verified.ok) {
+          rejected.push({ productId, code: 'PLAY_VERIFY_FAILED' });
+          continue;
+        }
+        const { data: grant, error: grantError } = await supabase.rpc('grant_coin_purchase_atomic', {
+          p_user_id: user.id,
+          p_pack_id: pack.pack_id,
+          p_product_id: productId,
+          p_purchase_token: purchaseToken,
+          p_order_id: verified.orderId ?? null,
+        });
+        if (grantError) {
+          rejected.push({ productId, code: grantError.message.includes('PURCHASE_TOKEN_CONFLICT') ? 'PURCHASE_TOKEN_CONFLICT' : 'COIN_GRANT_FAILED' });
+          continue;
+        }
+        const acknowledgement = await acknowledgeProductPurchase(productId, purchaseToken);
+        if (!acknowledgement.ok) console.error('[subscription] restored coin acknowledgement pending', acknowledgement.error || 'unknown');
+        restored.push({ productId, packId: pack.pack_id, already: Boolean(grant?.already), awarded: Number(grant?.awarded ?? 0) });
+      }
+      return json({ ok: rejected.length === 0, restored, rejected });
+    }
+
     if (action === 'restore') {
       // Client sends latest purchase tokens after store restore
       const items = Array.isArray(body.purchases) ? body.purchases : [];
