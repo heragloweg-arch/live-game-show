@@ -234,3 +234,38 @@ jobs:
         run: deno test supabase/functions/_shared/observability_test.ts
       - name: Test LiveKit JWT signing and room grants
         run: deno test supabase/functions/_shared/livekitToken_test.ts
+
+  android-debug-build:
+    name: Android Gradle debug build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.0"
+          cache: npm
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK 36
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;35.0.0"
+
+      - name: Install locked dependencies
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build web and sync Capacitor
+        run: npm run build && npx cap sync android
+
+      - name: Assemble Android debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
