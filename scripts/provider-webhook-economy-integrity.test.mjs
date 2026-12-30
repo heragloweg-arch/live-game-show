@@ -83,3 +83,13 @@ test('Android release builds require external signing credentials', () => {
   assert.match(androidGradle, /ANDROID_VERSION_CODE/);
   assert.match(androidGradle, /applicationId "com\.qaddaha\.challenges"/);
 });
+
+
+test('subscription status retains cancellation through paid-through expiry and closes expired rows', () => {
+  const subscription = readFileSync('supabase/functions/subscription/index.ts', 'utf8');
+  assert.match(subscription, /\['active', 'grace', 'cancelled', 'expired'\]/);
+  assert.match(subscription, /const usableStatus = !sub \|\| \['active', 'grace', 'cancelled'\]\.includes\(sub\.status\)/);
+  assert.match(subscription, /const hasUnexpiredEntitlement = usableStatus/);
+  assert.match(subscription, /if \(expiredByTime \|\| explicitlyExpired\)/);
+  assert.match(subscription, /\.in\('status', \['active', 'grace'\]\)/);
+});
