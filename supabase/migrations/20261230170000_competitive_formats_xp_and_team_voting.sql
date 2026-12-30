@@ -316,6 +316,7 @@ BEGIN
        AND participant.user_id = submission.user_id
       WHERE submission.round_id = NEW.id
         AND participant.side::TEXT = v_side
+        AND submission.outcome::TEXT IN ('correct', 'wrong')
       GROUP BY submission.normalized_answer
     ) counts;
 
@@ -350,6 +351,7 @@ BEGIN
        AND participant.user_id = submission.user_id
       WHERE submission.round_id = NEW.id
         AND participant.side::TEXT = v_side
+        AND submission.outcome::TEXT IN ('correct', 'wrong')
       GROUP BY submission.normalized_answer
     ) grouped;
 
@@ -365,6 +367,7 @@ BEGIN
        AND participant.user_id = submission.user_id
       WHERE submission.round_id = NEW.id
         AND participant.side::TEXT = v_side
+        AND submission.outcome::TEXT IN ('correct', 'wrong')
       GROUP BY submission.normalized_answer
       ORDER BY count(*) DESC, submission.normalized_answer
       LIMIT 1;
