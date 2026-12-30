@@ -11,12 +11,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: qaddaha-ios-bootstrap-main-v2
+  group: qaddaha-ios-bootstrap-main-v3
   cancel-in-progress: true
 
 jobs:
   bootstrap:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - name: Checkout main
