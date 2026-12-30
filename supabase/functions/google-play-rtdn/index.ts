@@ -151,7 +151,8 @@ serveWithCors(async (req) => {
   let status: 'active' | 'grace' | 'expired' | 'cancelled';
   if (state === 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD' && expiryMs > Date.now()) status = 'grace';
   else if (expiryMs <= Date.now() || state === 'SUBSCRIPTION_STATE_EXPIRED') status = 'expired';
-  else if (state === 'SUBSCRIPTION_STATE_ACTIVE' || state === 'SUBSCRIPTION_STATE_CANCELED') status = 'active';
+  else if (state === 'SUBSCRIPTION_STATE_ACTIVE') status = 'active';
+  else if (state === 'SUBSCRIPTION_STATE_CANCELED') status = 'cancelled';
   else status = 'cancelled';
 
   if (status === 'active' || status === 'grace') {
