@@ -210,7 +210,8 @@ BEGIN
   SET current_round = 25, total_rounds = 25, status = 'ROUND_STARTING'
   WHERE id = v_match_id;
 
-  payload := public.prepare_team_tiebreak_atomic(v_match_id, 25);
+  SELECT to_jsonb(tie_result) INTO payload
+  FROM public.prepare_team_tiebreak_atomic(v_match_id, 25) AS tie_result;
   IF (payload->>'created')::BOOLEAN IS DISTINCT FROM TRUE
      OR (payload->>'current_round')::INTEGER <> 26
      OR (payload->>'total_rounds')::INTEGER <> 30 THEN
