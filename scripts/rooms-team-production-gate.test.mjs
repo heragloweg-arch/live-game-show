@@ -146,7 +146,7 @@ test('Team league schedule, match, result and prize settlement are retry-safe', 
   assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_RESULT_RETRY_NOT_IDEMPOTENT/);
   assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_PRIZE_RETRY_NOT_IDEMPOTENT/);
   assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_XP_TICKET_NOT_DEBITED_FOR_ALL_TEN_MEMBERS/);
-  assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_XP_PRIZE_ALLOCATION_INVALID/);
+  assert.match(teamTournamentSqlTest, /TEAM_TOURNAMENT_XP_PRIZE_NOT_GRANTED_TO_ALL_TEN_CHAMPIONS/);
   assert.match(teamTournamentSqlTest, /TEAM_PLURALITY_VOTE_SETTLEMENT_FAILED/);
 });
 
