@@ -341,7 +341,7 @@ export function MatchScreen() {
           <div className="mb-2 flex items-center justify-between text-xs font-bold text-white/75">
             <span>المواجهة · ٣ مجموعات × ٥ أسئلة</span>
             <span className="text-zatona-300">
-              {phase === 'finished' ? 'انتهت المواجهة' : match.mode === '1v1' && match.currentRound > 15 ? `كسر التعادل · السؤال ${Math.min(5, match.currentRound - 15)}/٥` : match.mode === 'team' && match.currentRound > 25 ? `كسر التعادل · السؤال ${Math.min(5, match.currentRound - 25)}/٥` : match.mode === 'team' && match.totalRounds >= 25 ? `دوري الأبطال · الجولة ${Math.ceil(match.currentRound / 5)} من ٥ · السؤال ${((match.currentRound - 1) % 5) + 1}/٥` : match.mode === 'team' ? `السؤال ${match.currentRound} من ${match.totalRounds}` : `المجموعة ${Math.ceil(match.currentRound / 5)} · السؤال ${((match.currentRound - 1) % 5) + 1}/٥`}
+              {phase === 'finished' ? 'انتهت المواجهة' : match.currentRound > 15 ? `كسر التعادل · السؤال ${Math.min(5, match.currentRound - 15)}/٥` : `المجموعة ${Math.ceil(match.currentRound / 5)} · السؤال ${((match.currentRound - 1) % 5) + 1}/٥`}
             </span>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
