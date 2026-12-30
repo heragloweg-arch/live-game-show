@@ -152,6 +152,8 @@ export interface MatchState {
   /** Some payloads use id; prefer matchId */
   id?: string;
   matchId: string;
+  /** Set when this match belongs to a team-league fixture. */
+  tournamentMatchId?: string | null;
   mode: MatchMode;
   status: MatchStatus;
   sequence: number;
