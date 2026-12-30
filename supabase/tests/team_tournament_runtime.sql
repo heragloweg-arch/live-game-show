@@ -150,6 +150,9 @@ BEGIN
     (gen_random_uuid()::TEXT, v_match_id, v_round_id, u2, 'verified-right', 'verified-right', 'correct', 1, 0, 1100, now()),
     (gen_random_uuid()::TEXT, v_match_id, v_round_id, u3, 'wrong-alpha', 'wrong-alpha', 'wrong', 0, 0, 1200, now()),
     (gen_random_uuid()::TEXT, v_match_id, v_round_id, u4, 'wrong-beta', 'wrong-beta', 'wrong', 0, 0, 1300, now());
+  IF EXISTS (SELECT 1 FROM public.team_round_results WHERE round_id = v_round_id) THEN
+    RAISE EXCEPTION 'TEAM_VOTES_LEAKED_BEFORE_ROUND_CLOSE';
+  END IF;
   UPDATE public.rounds SET status = 'finished' WHERE id = v_round_id;
 
   IF NOT EXISTS (
