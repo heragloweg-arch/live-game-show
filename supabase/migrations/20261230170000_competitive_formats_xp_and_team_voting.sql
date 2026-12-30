@@ -20,6 +20,7 @@ ALTER TABLE public.tournaments
 UPDATE public.tournaments
 SET entry_xp = GREATEST(COALESCE(NULLIF(entry_coins, 0), 500), 0),
     team_reward_xp = 3000,
+    rounds_total = 25,
     updated_at = now()
 WHERE competition_mode = 'team_league';
 
