@@ -16,6 +16,7 @@ import { track } from '../../services/analytics/events';
 import { abandonMatch } from '../../services/api/matchApi';
 import { playSound } from '../../utils/sound';
 import { spendFiftyFifty } from '../../services/api/lifelineApi';
+import { reportTeamTournamentResult } from '../../services/api/tournamentApi';
 import { MatchEndSummary } from '../../components/match/MatchEndSummary';
 import { AnswerHint } from '../../components/game/AnswerHint';
 import { hasPlayableAnswerContract } from '../../utils/challengeContract';
@@ -58,6 +59,7 @@ export function MatchScreen() {
   const [finalRoundAdLoading, setFinalRoundAdLoading] = useState(false);
   const [soloCorrect, setSoloCorrect] = useState(0);
   const countedAnswerRef = useRef<string | null>(null);
+  const reportedTeamFixtureRef = useRef<string | null>(null);
   const displayedSoloCorrect = match?.mode === 'solo'
     ? (match.soloCorrectCount ?? soloCorrect)
     : soloCorrect;
@@ -108,6 +110,17 @@ export function MatchScreen() {
     countedAnswerRef.current = answerKey;
     if (match.lastAnswerResult.outcome === 'correct') setSoloCorrect((value) => value + 1);
   }, [match?.lastAnswerResult, match?.matchId, match?.mode, match?.round, phase]);
+
+  // Team league result settlement is server-derived and idempotent.
+  useEffect(() => {
+    const fixtureId = match?.mode === 'team' ? match.tournamentMatchId : null;
+    if (phase !== 'finished' || !fixtureId || reportedTeamFixtureRef.current === fixtureId) return;
+    reportedTeamFixtureRef.current = fixtureId;
+    void reportTeamTournamentResult(fixtureId).catch((error) => {
+      reportedTeamFixtureRef.current = null;
+      console.warn('[tournament] automatic fixture settlement will retry on next visit', error);
+    });
+  }, [match?.mode, match?.tournamentMatchId, phase]);
 
   // Post-match interstitial (policy-capped, never during round)
   useEffect(() => {
