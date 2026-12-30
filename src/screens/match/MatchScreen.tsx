@@ -140,7 +140,8 @@ export function MatchScreen() {
       setFinalRoundAdLoading(true);
       let cancelled = false;
       void (async () => {
-        await showAd('between_rounds');
+        // A single interstitial at this natural match-completion break.
+        // AdMob policy disallows showing another interstitial immediately after one closes.
         await showAd('between_rounds');
         if (!cancelled) {
           setFinalRoundAdLoading(false);
