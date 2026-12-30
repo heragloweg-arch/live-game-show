@@ -74,7 +74,7 @@ BEGIN
   payload := public.create_team_atomic(u1, 'Atomic Team A', 10);
   a := (payload->'team'->>'id')::UUID;
   invite_a := payload->'team'->>'invite_code';
-  IF (SELECT max_members FROM public.teams WHERE id = team_a) <> 10 THEN
+  IF (SELECT max_members FROM public.teams WHERE id = a) <> 10 THEN
     RAISE EXCEPTION 'TEAM_CAPACITY_TEN_NOT_ACCEPTED';
   END IF;
 
