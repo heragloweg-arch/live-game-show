@@ -694,10 +694,6 @@ async function loadSettlementRewards(supabase: any, matchId: string, mode: strin
       .eq('reference_id', matchId)
       .eq('type', 'match_reward'),
   ]);
-  const xpByUser = new Map<string, number>();
-  for (const row of xpRows.data ?? []) {
-    xpByUser.set(row.user_id, (xpByUser.get(row.user_id) ?? 0) + Number(row.amount ?? 0));
-  }
   const coinsByUser = new Map<string, number>();
   for (const row of coinRows.data ?? []) {
     coinsByUser.set(row.user_id, (coinsByUser.get(row.user_id) ?? 0) + Number(row.amount ?? 0));
