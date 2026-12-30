@@ -5,11 +5,13 @@ DECLARE
   v_fallback TEXT;
   v_cancel TEXT;
   v_settle TEXT;
+  v_lifeline TEXT;
 BEGIN
   SELECT pg_get_functiondef('public.join_matchmaking_atomic(uuid,text,text)'::regprocedure) INTO v_join;
   SELECT pg_get_functiondef('public.create_matchmaking_ai_fallback_atomic(uuid,text)'::regprocedure) INTO v_fallback;
   SELECT pg_get_functiondef('public.cancel_matchmaking_atomic(uuid)'::regprocedure) INTO v_cancel;
   SELECT pg_get_functiondef('public.settle_match(uuid)'::regprocedure) INTO v_settle;
+  SELECT pg_get_functiondef('public.spend_lifeline_fifty(uuid,uuid,uuid,text[])'::regprocedure) INTO v_lifeline;
 
   IF position('qaddaha:matchmaking:user:' IN v_join) = 0
      OR position('qaddaha:matchmaking:bucket:' IN v_join) = 0
@@ -45,6 +47,15 @@ BEGIN
      OR has_function_privilege('authenticated', 'public.settle_match(uuid)', 'EXECUTE')
      OR NOT has_function_privilege('service_role', 'public.settle_match(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Match settlement RPC grants are not service-role-only';
+  END IF;
+
+  IF position('qaddaha:lifeline:fifty:' IN v_lifeline) = 0
+     OR position('alreadyUsed' IN v_lifeline) = 0
+     OR position('FOR UPDATE' IN v_lifeline) = 0
+     OR has_function_privilege('anon', 'public.spend_lifeline_fifty(uuid,uuid,uuid,text[])', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.spend_lifeline_fifty(uuid,uuid,uuid,text[])', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.spend_lifeline_fifty(uuid,uuid,uuid,text[])', 'EXECUTE') THEN
+    RAISE EXCEPTION 'LIFELINE_RETRY_IDEMPOTENCY_OR_PRIVILEGE_REGRESSION';
   END IF;
 
   IF NOT EXISTS (
