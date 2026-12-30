@@ -418,15 +418,27 @@ async function runTeamTournamentApiE2E(playerA, playerB, outsider) {
     await expectStatus(resultRetry, 200, 'team tournament result retry');
     assert.equal(resultRetry.data?.already, true, 'team tournament result retry was not idempotent');
 
+    const winningEntryId = result.data?.winningEntryId;
+    assert.ok(
+      winningEntryId === joinA.data.tournamentTeamId || winningEntryId === joinB.data.tournamentTeamId,
+      'server-derived winner is not one of the registered team entries',
+    );
+    const losingEntryId = winningEntryId === joinA.data.tournamentTeamId
+      ? joinB.data.tournamentTeamId
+      : joinA.data.tournamentTeamId;
+    const winnerUserId = winningEntryId === joinA.data.tournamentTeamId ? playerA.userId : playerB.userId;
+    const loserUserId = winnerUserId === playerA.userId ? playerB.userId : playerA.userId;
+
     const standings = await fn('tournament', playerA, { action: 'team_standings', tournamentId });
     await expectStatus(standings, 200, 'team tournament standings');
-    assert.equal(standings.data?.standings?.find((row) => row.id === joinA.data.tournamentTeamId)?.points, 3);
-    assert.equal(standings.data?.standings?.find((row) => row.id === joinB.data.tournamentTeamId)?.points, 0);
+    assert.equal(standings.data?.standings?.find((row) => row.id === winningEntryId)?.points, 3);
+    assert.equal(standings.data?.standings?.find((row) => row.id === losingEntryId)?.points, 0);
 
     const paidXp = await adminRequest(`/rest/v1/profiles?id=in.(${playerA.userId},${playerB.userId})&select=id,xp`, { method: 'GET' });
-    const xpByUser = new Map((paidXp.data ?? []).map((row) => [row.id, row.xp]));
-    assert.equal(xpByUser.get(playerA.userId), 3400, 'champion member did not receive the 2500 XP prize');
-    assert.equal(xpByUser.get(playerB.userId), 900, 'non-champion member received an XP prize');
+    assert.equal(paidXp.status, 200, `could not read post-prize XP balances: ${JSON.stringify(paidXp.data)}`);
+    const xpByUser = new Map((paidXp.data ?? []).map((row) => [row.id, Number(row.xp)]));
+    assert.equal(xpByUser.get(winnerUserId), 3400, 'champion member did not receive the 2500 XP prize');
+    assert.equal(xpByUser.get(loserUserId), 900, 'non-champion member received an XP prize');
 
     const prizeEvents = await adminRequest(`/rest/v1/xp_events?match_id=is.null&source=eq.team_tournament_prize&select=user_id,amount,reference_id`, { method: 'GET' });
     assert.equal(prizeEvents.status, 200, 'could not verify team prize XP ledger');
