@@ -94,6 +94,12 @@ BEGIN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_XP_TICKET_NOT_DEBITED_PER_MEMBER';
   END IF;
 
+  payload := public.join_tournament_team_atomic(v_tournament_id, team_a, u1);
+  IF COALESCE((payload->>'alreadyJoined')::BOOLEAN, FALSE) IS NOT TRUE
+     OR (SELECT xp FROM public.profiles WHERE id = u1) <> 900 THEN
+    RAISE EXCEPTION 'TEAM_TOURNAMENT_JOIN_RETRY_DUPLICATED_TICKET';
+  END IF;
+
   IF (SELECT count(*) FROM public.tournament_team_members WHERE tournament_team_id = entry_a) <> 2
      OR (SELECT count(*) FROM public.tournament_team_members WHERE tournament_team_id = entry_b) <> 2 THEN
     RAISE EXCEPTION 'TEAM_TOURNAMENT_ROSTER_SNAPSHOT_FAILED';
