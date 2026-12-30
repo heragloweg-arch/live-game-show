@@ -218,6 +218,11 @@ export function TournamentDetailScreen() {
                 finally { setBusy(false); }
               }}>ابدأ المواجهة</button>
             )}
+            {teamLeague && m.status === 'completed' && (
+              <span className="rounded-lg bg-emerald-500/10 px-2 py-1 font-black text-emerald-300" aria-label="نتيجة المباراة">
+                {Number(m.team_a_score ?? 0)} : {Number(m.team_b_score ?? 0)}
+              </span>
+            )}
             <span className={m.status === 'completed' ? 'text-zatona-400' : 'text-white/35'}>
               {m.status}
             </span>
