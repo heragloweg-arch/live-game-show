@@ -56,15 +56,18 @@ BEGIN
   UPDATE public.tournaments
   SET created_by = NULL, champion_id = NULL, runner_up_id = NULL
   WHERE created_by = p_user_id OR champion_id = p_user_id OR runner_up_id = p_user_id;
+  GET DIAGNOSTICS v_tournament_refs = ROW_COUNT;
 
   UPDATE public.tournaments SET champion_team_id = NULL
   WHERE champion_team_id IN (SELECT id FROM public.teams WHERE owner_id = p_user_id);
+  GET DIAGNOSTICS v_team_champions = ROW_COUNT;
 
   UPDATE public.tournament_matches SET player_a = NULL WHERE player_a = p_user_id;
   UPDATE public.tournament_matches SET player_b = NULL WHERE player_b = p_user_id;
   UPDATE public.tournament_matches SET winner_id = NULL WHERE winner_id = p_user_id;
   UPDATE public.challenges SET reviewed_by = NULL WHERE reviewed_by = p_user_id;
   UPDATE public.challenge_content_approvals SET reviewer_id = NULL WHERE reviewer_id = p_user_id;
+  GET DIAGNOSTICS v_approvals = ROW_COUNT;
   UPDATE public.security_events SET user_id = NULL WHERE user_id = p_user_id;
 
   -- team_pickup_queue.team_id is NO ACTION; another user's queued row can still
