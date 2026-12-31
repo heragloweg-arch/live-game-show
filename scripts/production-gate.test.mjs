@@ -300,8 +300,8 @@ test('direct 1v1 uses three groups of five server-scored questions and one bound
   const match = readFileSync('supabase/functions/match/index.ts', 'utf8');
   const screen = readFileSync('src/screens/match/MatchScreen.tsx', 'utf8');
   const types = readFileSync('src/types/index.ts', 'utf8');
-  const competitiveUpgrade = readFileSync('supabase/migrations/20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
-  const matchmakingMigration = readFileSync('supabase/migrations/20261230121500_matchmaking_25_question_pack.sql', 'utf8');
+  const competitiveUpgrade = readFileSync('supabase/migrations/20261230160824_20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
+  const matchmakingMigration = readFileSync('supabase/migrations/20261230160801_20261230121500_matchmaking_25_question_pack.sql', 'utf8');
   assert.match(match, /const TOTAL_ROUNDS = 15/);
   assert.match(matchmakingMigration, /DISTINCT ON/);
   assert.match(matchmakingMigration, /regexp_replace\(btrim\(c\.prompt\)/);
@@ -321,11 +321,11 @@ test('direct 1v1 uses three groups of five server-scored questions and one bound
 
 
 test('team league standings are settled from persisted team scores, not client winner claims', () => {
-  const migration = readFileSync('supabase/migrations/20261230130000_team_league_server_result_scores.sql', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261230160805_20261230130000_team_league_server_result_scores.sql', 'utf8');
   const match = readFileSync('supabase/functions/match/index.ts', 'utf8');
   const screen = readFileSync('src/screens/match/MatchScreen.tsx', 'utf8');
   const tournamentScreen = readFileSync('src/screens/tournament/TournamentDetailScreen.tsx', 'utf8');
-  const competitiveUpgrade = readFileSync('supabase/migrations/20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
+  const competitiveUpgrade = readFileSync('supabase/migrations/20261230160824_20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
   const teamSqlTest = readFileSync('supabase/tests/team_tournament_runtime.sql', 'utf8');
   assert.match(migration, /sum\(score\)/);
   assert.match(migration, /team_a_score = v_score_a/);
@@ -352,15 +352,15 @@ test('network recovery reconciles active matches from server on reconnect and fo
 
 
 test('direct-match sudden death also excludes previously used normalized prompts', () => {
-  const migration = readFileSync('supabase/migrations/20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261230160824_20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
   assert.match(migration, /JOIN public\.challenges prior ON prior\.id = used\.challenge_id/);
   assert.match(migration, /regexp_replace\(btrim\(prior\.prompt\)/);
 });
 
 
 test('direct invitation matches provision 15 distinct approved questions', () => {
-  const migration = readFileSync('supabase/migrations/20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
-  const invitationBase = readFileSync('supabase/migrations/20261230150000_invite_match_25_question_pack.sql', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261230160824_20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
+  const invitationBase = readFileSync('supabase/migrations/20261230160819_20261230150000_invite_match_25_question_pack.sql', 'utf8');
   const match = readFileSync('supabase/functions/match/index.ts', 'utf8');
   assert.match(migration, /'1\.\.25 LOOP', '1\.\.15 LOOP'/);
   assert.match(migration, /'generate_series\(1,25\)', 'generate_series\(1,15\)'/);
@@ -408,7 +408,7 @@ test('public account deletion resource is linked from the privacy policy', () =>
 });
 
 test('account deletion clears all non-cascading tournament and review references', () => {
-  const migration = readFileSync('supabase/migrations/20261230190000_account_deletion_fk_cleanup.sql', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261231030314_account_deletion_fk_cleanup.sql', 'utf8');
   const runtimeTest = readFileSync('supabase/tests/account_deletion_runtime.sql', 'utf8');
   assert.ok(migration.includes('champion_id = NULL'));
   assert.ok(migration.includes('runner_up_id = NULL'));
@@ -419,7 +419,7 @@ test('account deletion clears all non-cascading tournament and review references
 });
 
 test('account deletion SECURITY DEFINER routines remain service-role only', () => {
-  const migration = readFileSync('supabase/migrations/20261230190000_account_deletion_fk_cleanup.sql', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261231030314_account_deletion_fk_cleanup.sql', 'utf8');
   assert.ok(migration.includes('REVOKE ALL ON FUNCTION public.delete_account_data_atomic(uuid)'));
   assert.ok(migration.includes('REVOKE ALL ON FUNCTION public.prepare_account_deletion(uuid)'));
   assert.ok(migration.includes('REVOKE ALL ON FUNCTION public.finalize_account_deletion(uuid)'));
@@ -427,7 +427,7 @@ test('account deletion SECURITY DEFINER routines remain service-role only', () =
 });
 
 test('account deletion removes pickup queue rows referencing owner teams', () => {
-  const migration = readFileSync('supabase/migrations/20261231040000_account_deletion_team_pickup_cleanup.sql', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261231030928_account_deletion_team_pickup_cleanup.sql', 'utf8');
   const runtimeTest = readFileSync('supabase/tests/account_deletion_runtime.sql', 'utf8');
   assert.match(migration, /DELETE FROM public\.team_pickup_queue\s+WHERE team_id IN/i);
   assert.ok(runtimeTest.includes('ACCOUNT_DELETION_TEAM_PICKUP_REFERENCE_NOT_CLEARED'));

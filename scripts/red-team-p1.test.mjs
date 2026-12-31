@@ -48,8 +48,9 @@ test('Outbox is restricted to service role and has SKIP LOCKED retry lifecycle',
 test('Analytics outbox is advisory and cannot replace server-owned recording', () => {
   const analytics = read('supabase/functions/analytics/index.ts');
   assert.match(analytics, /record_app_open_atomic/);
-  assert.match(analytics, /enqueue_outbox_event_atomic/);
-  assert.match(analytics, /if \(outboxError\) console\.error/);
+  assert.match(analytics, /record_app_open_atomic/);
+  assert.doesNotMatch(analytics, /enqueue_outbox_event_atomic/);
+  assert.doesNotMatch(analytics, /outboxError/);
 });
 
 
