@@ -301,7 +301,7 @@ test('direct 1v1 uses three groups of five server-scored questions and one bound
   const screen = readFileSync('src/screens/match/MatchScreen.tsx', 'utf8');
   const types = readFileSync('src/types/index.ts', 'utf8');
   const competitiveUpgrade = readFileSync('supabase/migrations/20261230160824_20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
-  const matchmakingMigration = readFileSync('supabase/migrations/20261230160801_20261230160801_20261230121500_matchmaking_25_question_pack.sql', 'utf8');
+  const matchmakingMigration = readFileSync('supabase/migrations/20261230160801_20261230121500_matchmaking_25_question_pack.sql', 'utf8');
   assert.match(match, /const TOTAL_ROUNDS = 15/);
   assert.match(matchmakingMigration, /DISTINCT ON/);
   assert.match(matchmakingMigration, /regexp_replace\(btrim\(c\.prompt\)/);
@@ -360,7 +360,7 @@ test('direct-match sudden death also excludes previously used normalized prompts
 
 test('direct invitation matches provision 15 distinct approved questions', () => {
   const migration = readFileSync('supabase/migrations/20261230160824_20261230170000_competitive_formats_xp_and_team_voting.sql', 'utf8');
-  const invitationBase = readFileSync('supabase/migrations/20261230160819_20261230160819_20261230150000_invite_match_25_question_pack.sql', 'utf8');
+  const invitationBase = readFileSync('supabase/migrations/20261230160819_20261230150000_invite_match_25_question_pack.sql', 'utf8');
   const match = readFileSync('supabase/functions/match/index.ts', 'utf8');
   assert.match(migration, /'1\.\.25 LOOP', '1\.\.15 LOOP'/);
   assert.match(migration, /'generate_series\(1,25\)', 'generate_series\(1,15\)'/);
