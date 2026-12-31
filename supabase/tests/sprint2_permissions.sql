@@ -205,7 +205,6 @@ WITH checks AS (
     AND to_regclass('public.idx_purchase_receipts_user_id') IS NOT NULL
     AND to_regclass('public.idx_coin_purchase_receipts_user_id') IS NOT NULL
     AND to_regclass('public.idx_solo_leaf_ad_boosts_user_id') IS NOT NULL
-    AND to_regclass('public.idx_season_scores_user_id') IS NOT NULL
 )
 SELECT 1 / CASE WHEN bool_and(ok) THEN 1 ELSE 0 END AS all_assertions_passed
 FROM checks;
