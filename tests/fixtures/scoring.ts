@@ -4,7 +4,7 @@
  * Final points always come from the server.
  */
 
-import type { ChallengeType, Difficulty, AnswerOutcome } from '../../types';
+import type { ChallengeType, Difficulty, AnswerOutcome } from '../../src/types';
 
 export interface ScoringConfig {
   baseCorrect: number;
