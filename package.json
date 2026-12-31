@@ -25,7 +25,7 @@
     "railway:build": "npm ci --legacy-peer-deps && npm run build",
     "android:deps": "npm install && npx cap sync android",
     "lint:fix": "eslint src --ext .ts,.tsx --fix",
-    "ci": "npm run typecheck && npm run lint && npm run verify:contracts && npm run build && npm run verify:bundle",
+    "ci": "npm run typecheck && npm run lint && npm run verify:contracts && npm run verify:migration-ledger && npm run verify:runtime-graph && npm run build && npm run verify:bundle",
     "test": "vitest run",
     "test:watch": "vitest",
     "verify:production": "npm run build && node scripts/verify-production.mjs",
@@ -42,7 +42,9 @@
     "verify:e2e-log": "node scripts/verify-e2e-log.mjs",
     "test:production-gates": "node --test scripts/production-gate.test.mjs scripts/atomic-round-advance.test.mjs scripts/security-regression.test.mjs scripts/rooms-team-production-gate.test.mjs scripts/matchmaking-atomic.test.mjs scripts/daily-rpc-contract.test.mjs scripts/tournament-n-plus-one.test.mjs scripts/red-team-p1.test.mjs scripts/economy-settlement-integrity.test.mjs scripts/provider-webhook-economy-integrity.test.mjs scripts/billing-purchase-restore-integrity.test.mjs scripts/weekly-journey-contract.test.mjs scripts/ad-placement-policy.test.mjs",
     "test:e2e:staging": "node scripts/live-match-e2e.staging.mjs",
-    "test:e2e:local": "QADDAHA_E2E_TARGET=local node scripts/live-match-e2e.staging.mjs"
+    "test:e2e:local": "QADDAHA_E2E_TARGET=local node scripts/live-match-e2e.staging.mjs",
+    "verify:migration-ledger": "node scripts/verify-migration-ledger.mjs",
+    "verify:runtime-graph": "node scripts/verify-runtime-graph.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^6.0.0",

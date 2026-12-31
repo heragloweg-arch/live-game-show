@@ -77,7 +77,17 @@ const report = {
 };
 
 const outputPath = join(root, 'docs/CONTRACT_INVENTORY.json');
-writeFileSync(outputPath, `${JSON.stringify(report, null, 2)}\n`);
+const serialized = `${JSON.stringify(report, null, 2)}\n`;
+const shouldWrite = process.argv.includes('--write');
+if (shouldWrite) {
+  writeFileSync(outputPath, serialized);
+} else {
+  const committed = readFileSync(outputPath, 'utf8');
+  if (committed !== serialized) {
+    console.error('Contract inventory drift detected. Run npm run verify:contracts -- --write and commit docs/CONTRACT_INVENTORY.json.');
+    process.exit(1);
+  }
+}
 
 if (missingEdge.length || missingRpc.length) {
   console.error(`Contract inventory failed: ${missingEdge.length} missing Edge Functions, ${missingRpc.length} missing RPC definitions.`);
@@ -87,4 +97,4 @@ if (missingEdge.length || missingRpc.length) {
 }
 
 console.log(`Contract inventory passed: ${edgeDirectories.size} Edge Function directories, ${rpcCalls.size} RPC calls, all locally defined.`);
-console.log(`Wrote ${relative(root, outputPath)}.`);
+console.log(`${shouldWrite ? 'Wrote' : 'Verified'} ${relative(root, outputPath)}.`);

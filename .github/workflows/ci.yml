@@ -60,6 +60,12 @@ jobs:
       - name: Edge and RPC contract inventory
         run: npm run verify:contracts
 
+      - name: Reconcile production migration ledger names
+        run: npm run verify:migration-ledger
+
+      - name: Verify runtime dependency and database table graph
+        run: npm run verify:runtime-graph
+
       - name: Production artifact lock
         run: npm run verify:production
 
@@ -155,6 +161,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/account_deletion_runtime.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \\
+            --set ON_ERROR_STOP=1 \\
+            --file supabase/tests/outbox_runtime.sql
 
 
       - name: Create disposable local E2E users and export local-only credentials
