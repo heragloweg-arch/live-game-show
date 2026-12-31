@@ -108,7 +108,7 @@ for (const { file, text } of migrations) {
   }
 }
 for (const { text } of migrations) {
-  for (const match of text.matchAll(/DROP\\s+TABLE(?:\\s+IF\\s+EXISTS)?\\s+(?:public\\.)?([a-z][a-z0-9_]*)/gi)) {
+  for (const match of text.matchAll(/DROP\s+TABLE(?:\s+IF\s+EXISTS)?\s+(?:public\.)?([a-z][a-z0-9_]*)/gi)) {
     tableDefinitions.delete(match[1]);
   }
 }
