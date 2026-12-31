@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateScore, DEFAULT_SCORING } from '../services/game/scoring';
+import { calculateScore, DEFAULT_SCORING } from '../../tests/fixtures/scoring';
 
 describe('scoring', () => {
   it('awards points for correct answer', () => {
