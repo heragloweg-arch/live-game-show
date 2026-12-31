@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeArabic } from './arabicNormalizer';
+import { normalizeArabic } from '../../tests/fixtures/arabicNormalizer';
 
 describe('normalizeArabic', () => {
   it('strips tatweel and unifies alef', () => {

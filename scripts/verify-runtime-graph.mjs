@@ -87,7 +87,7 @@ const migrations = readdirSync(path.join(root, 'supabase/migrations'))
 const tableDefinitions = new Set();
 for (const { text } of migrations) {
   for (const match of text.matchAll(/CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+(?:public\.)?([a-z][a-z0-9_]*)/gi)) {
-    tableDefinitions.add(match[1]);
+    if (match[1].toLowerCase() !== 'as') tableDefinitions.add(match[1]);
   }
 }
 const sqlTableUses = new Map();

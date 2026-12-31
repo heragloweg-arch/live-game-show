@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clientOpenSpeedLooksValid } from './answerValidator';
+import { clientOpenSpeedLooksValid } from '../../../tests/fixtures/answerValidator';
 
 describe('open speed client rules', () => {
   it('accepts name starting with ك', () => {

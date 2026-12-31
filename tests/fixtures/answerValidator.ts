@@ -2,7 +2,7 @@
  * Client-side mirror of server open-speed rules — optimistic UX only.
  * Final authority is always the Edge Function.
  */
-import { normalizeArabic } from '../../utils/arabicNormalizer';
+import { normalizeArabic } from './arabicNormalizer';
 
 export function clientOpenSpeedLooksValid(prompt: string, answer: string): boolean {
   const letters = normalizeArabic(answer).replace(/[^ء-ي]/g, '');
