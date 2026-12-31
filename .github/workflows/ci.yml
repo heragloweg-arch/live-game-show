@@ -58,10 +58,7 @@ jobs:
           node scripts/livekit-control-plane-smoke.mjs
 
       - name: Edge and RPC contract inventory
-        run: |
-          npm run verify:contracts -- --write
-          echo '--- Generated contract inventory ---'
-          cat docs/CONTRACT_INVENTORY.json
+        run: npm run verify:contracts
 
       - name: Reconcile production migration ledger names
         run: npm run verify:migration-ledger

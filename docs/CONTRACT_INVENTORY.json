@@ -96,6 +96,12 @@
       ]
     },
     {
+      "name": "public-profiles",
+      "files": [
+        "src/services/profile/profileApi.ts"
+      ]
+    },
+    {
       "name": "room",
       "files": [
         "src/services/livekit/roomChallengeApi.ts"
@@ -177,6 +183,12 @@
       ]
     },
     {
+      "name": "cancel_matchmaking_atomic",
+      "files": [
+        "supabase/functions/matchmaking/index.ts"
+      ]
+    },
+    {
       "name": "claim_daily_bonus_atomic",
       "files": [
         "supabase/functions/economy/index.ts"
@@ -201,6 +213,18 @@
       ]
     },
     {
+      "name": "claim_weekly_journey_reward",
+      "files": [
+        "supabase/functions/economy/index.ts"
+      ]
+    },
+    {
+      "name": "close_room_round_atomic",
+      "files": [
+        "supabase/functions/room/index.ts"
+      ]
+    },
+    {
       "name": "complete_ad_reward_ssv_atomic",
       "files": [
         "supabase/functions/admob-ssv/index.ts"
@@ -222,6 +246,13 @@
       "name": "complete_solo_journey_leaf",
       "files": [
         "supabase/functions/match/index.ts"
+      ]
+    },
+    {
+      "name": "complete_webhook_event",
+      "files": [
+        "supabase/functions/admob-ssv/index.ts",
+        "supabase/functions/google-play-rtdn/index.ts"
       ]
     },
     {
@@ -255,9 +286,15 @@
       ]
     },
     {
-      "name": "delete_account_data_atomic",
+      "name": "create_team_atomic",
       "files": [
-        "supabase/functions/account/index.ts"
+        "supabase/functions/team/index.ts"
+      ]
+    },
+    {
+      "name": "daily_pack_hint_atomic",
+      "files": [
+        "supabase/functions/daily/index.ts"
       ]
     },
     {
@@ -267,9 +304,34 @@
       ]
     },
     {
+      "name": "ensure_daily_pack_atomic",
+      "files": [
+        "supabase/functions/daily/index.ts"
+      ]
+    },
+    {
       "name": "equip_cosmetic_atomic",
       "files": [
         "supabase/functions/economy/index.ts"
+      ]
+    },
+    {
+      "name": "expire_room_round_atomic",
+      "files": [
+        "supabase/functions/room/index.ts"
+      ]
+    },
+    {
+      "name": "fail_webhook_event",
+      "files": [
+        "supabase/functions/admob-ssv/index.ts",
+        "supabase/functions/google-play-rtdn/index.ts"
+      ]
+    },
+    {
+      "name": "finalize_account_deletion",
+      "files": [
+        "supabase/functions/account/index.ts"
       ]
     },
     {
@@ -281,19 +343,19 @@
     {
       "name": "get_public_profiles",
       "files": [
-        "src/services/profile/profileApi.ts"
+        "supabase/functions/public-profiles/index.ts"
+      ]
+    },
+    {
+      "name": "get_weekly_journey_state",
+      "files": [
+        "supabase/functions/economy/index.ts"
       ]
     },
     {
       "name": "grant_coin_purchase_atomic",
       "files": [
         "supabase/functions/subscription/index.ts"
-      ]
-    },
-    {
-      "name": "grant_creator_approval_reward",
-      "files": [
-        "supabase/functions/creator/index.ts"
       ]
     },
     {
@@ -333,15 +395,84 @@
       ]
     },
     {
+      "name": "leave_team_atomic",
+      "files": [
+        "supabase/functions/team/index.ts"
+      ]
+    },
+    {
       "name": "list_direct_players",
       "files": [
         "supabase/functions/match/index.ts"
       ]
     },
     {
+      "name": "list_tournaments_with_entry_counts",
+      "files": [
+        "supabase/functions/tournament/index.ts"
+      ]
+    },
+    {
+      "name": "open_daily_pack",
+      "files": [
+        "supabase/functions/daily/index.ts"
+      ]
+    },
+    {
+      "name": "prepare_1v1_tiebreak_atomic",
+      "files": [
+        "supabase/functions/match/index.ts"
+      ]
+    },
+    {
+      "name": "prepare_account_deletion",
+      "files": [
+        "supabase/functions/account/index.ts"
+      ]
+    },
+    {
       "name": "prepare_ad_reward_ssv_atomic",
       "files": [
         "supabase/functions/economy/index.ts"
+      ]
+    },
+    {
+      "name": "prepare_daily_hint_ad_ssv_atomic",
+      "files": [
+        "supabase/functions/economy/index.ts"
+      ]
+    },
+    {
+      "name": "prepare_team_tiebreak_atomic",
+      "files": [
+        "supabase/functions/match/index.ts"
+      ]
+    },
+    {
+      "name": "provider_circuit_allow",
+      "files": [
+        "supabase/functions/admob-ssv/index.ts",
+        "supabase/functions/google-play-rtdn/index.ts"
+      ]
+    },
+    {
+      "name": "provider_circuit_failure",
+      "files": [
+        "supabase/functions/admob-ssv/index.ts",
+        "supabase/functions/google-play-rtdn/index.ts"
+      ]
+    },
+    {
+      "name": "provider_circuit_success",
+      "files": [
+        "supabase/functions/admob-ssv/index.ts",
+        "supabase/functions/google-play-rtdn/index.ts"
+      ]
+    },
+    {
+      "name": "publish_creator_challenge_atomic",
+      "files": [
+        "supabase/functions/creator/index.ts"
       ]
     },
     {
@@ -369,6 +500,13 @@
       ]
     },
     {
+      "name": "record_webhook_event_atomic",
+      "files": [
+        "supabase/functions/admob-ssv/index.ts",
+        "supabase/functions/google-play-rtdn/index.ts"
+      ]
+    },
+    {
       "name": "release_tournament_bracket_generation",
       "files": [
         "supabase/functions/tournament/index.ts"
@@ -393,6 +531,18 @@
       ]
     },
     {
+      "name": "reveal_room_round_atomic",
+      "files": [
+        "supabase/functions/room/index.ts"
+      ]
+    },
+    {
+      "name": "set_team_capacity_atomic",
+      "files": [
+        "supabase/functions/team/index.ts"
+      ]
+    },
+    {
       "name": "settle_match",
       "files": [
         "supabase/functions/match/index.ts"
@@ -411,6 +561,12 @@
       ]
     },
     {
+      "name": "start_room_challenge_atomic",
+      "files": [
+        "supabase/functions/room/index.ts"
+      ]
+    },
+    {
       "name": "start_tournament_team_match",
       "files": [
         "supabase/functions/tournament/index.ts"
@@ -423,9 +579,21 @@
       ]
     },
     {
+      "name": "submit_room_answer_atomic",
+      "files": [
+        "supabase/functions/room/index.ts"
+      ]
+    },
+    {
       "name": "touch_player_presence",
       "files": [
         "supabase/functions/match/index.ts"
+      ]
+    },
+    {
+      "name": "update_tournament_entry_seeds_batch",
+      "files": [
+        "supabase/functions/tournament/index.ts"
       ]
     }
   ],
