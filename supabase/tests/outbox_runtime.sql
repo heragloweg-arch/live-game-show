@@ -69,6 +69,11 @@ BEGIN
     RAISE EXCEPTION 'OUTBOX_NOTIFICATION_EVENT_WAS_CLAIMED: %', v_status;
   END IF;
 
+  IF to_regclass('public.season_scores') IS NOT NULL
+     OR to_regclass('public.user_cohorts') IS NOT NULL THEN
+    RAISE EXCEPTION 'OUTBOX_SCHEMA_ORPHAN_TABLES_REMAIN';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM cron.job
     WHERE jobname = 'qaddaha-analytics-outbox'

@@ -5,6 +5,8 @@ const root = process.cwd();
 const directory = join(root, 'supabase/migrations');
 const files = readdirSync(directory).filter((file) => file.endsWith('.sql')).sort();
 const expectedProductionLedgerAliases = [
+  ['20260311000027', 'daily_letter_words'],
+  ['20261018112207', 'revoke_orphan_server_only_table_grants'],
   ['20261230160756', '20261230120000_direct_match_25_questions_and_tiebreak'],
   ['20261230160801', '20261230121500_matchmaking_25_question_pack'],
   ['20261230160805', '20261230130000_team_league_server_result_scores'],
@@ -48,4 +50,4 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`Migration ledger naming passed: ${files.length} ordered migrations; 9 production aliases reconciled.`);
+console.log(`Migration ledger naming passed: ${files.length} ordered migrations; 11 production aliases reconciled.`);
