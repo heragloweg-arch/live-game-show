@@ -425,3 +425,10 @@ test('account deletion SECURITY DEFINER routines remain service-role only', () =
   assert.ok(migration.includes('REVOKE ALL ON FUNCTION public.finalize_account_deletion(uuid)'));
   assert.ok(migration.includes('GRANT EXECUTE ON FUNCTION public.prepare_account_deletion(uuid) TO service_role'));
 });
+
+test('account deletion removes pickup queue rows referencing owner teams', () => {
+  const migration = readFileSync('supabase/migrations/20261231040000_account_deletion_team_pickup_cleanup.sql', 'utf8');
+  const runtimeTest = readFileSync('supabase/tests/account_deletion_runtime.sql', 'utf8');
+  assert.match(migration, /DELETE FROM public\.team_pickup_queue\s+WHERE team_id IN/i);
+  assert.ok(runtimeTest.includes('ACCOUNT_DELETION_TEAM_PICKUP_REFERENCE_NOT_CLEARED'));
+});
