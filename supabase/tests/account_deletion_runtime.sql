@@ -35,6 +35,27 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO auth.users (
+  id, aud, role, email, encrypted_password, email_confirmed_at,
+  created_at, updated_at, raw_user_meta_data
+)
+VALUES (
+  '00000000-0000-4000-8000-000000000152',
+  'authenticated', 'authenticated',
+  'qaddaha-account-delete-152@example.invalid',
+  '', now(), now(), now(),
+  jsonb_build_object('username', 'account_delete_152', 'display_name', 'Queue Fixture')
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.profiles (id, username, display_name)
+VALUES (
+  '00000000-0000-4000-8000-000000000152',
+  'account_delete_152',
+  'Queue Fixture'
+)
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO public.profiles (id, username, display_name)
 VALUES (
   '00000000-0000-4000-8000-000000000151',
@@ -55,6 +76,9 @@ DECLARE
 BEGIN
   v_payload := public.create_team_atomic(v_user_id, 'Account Deletion Fixture Team', 10);
   v_team_id := (v_payload->'team'->>'id')::UUID;
+
+  INSERT INTO public.team_pickup_queue(user_id, team_id)
+  VALUES ('00000000-0000-4000-8000-000000000152', v_team_id);
 
   INSERT INTO public.challenges(type, subtype, prompt, difficulty, reviewed_by)
   VALUES (
@@ -93,6 +117,12 @@ BEGIN
     RAISE EXCEPTION 'ACCOUNT_DELETION_OWNED_TEAM_REMAINS';
   END IF;
   IF EXISTS (
+    SELECT 1 FROM public.team_pickup_queue
+    WHERE team_id = v_team_id
+  ) THEN
+    RAISE EXCEPTION 'ACCOUNT_DELETION_TEAM_PICKUP_REFERENCE_NOT_CLEARED';
+  END IF;
+  IF EXISTS (
     SELECT 1 FROM public.tournaments
     WHERE id = v_tournament_id
       AND (
@@ -117,7 +147,7 @@ BEGIN
     RAISE EXCEPTION 'ACCOUNT_DELETION_CHALLENGE_REVIEWER_REFERENCE_NOT_CLEARED';
   END IF;
 
-  DELETE FROM auth.users WHERE id = v_user_id;
+  DELETE FROM auth.users WHERE id IN (v_user_id, '00000000-0000-4000-8000-000000000152');
   PERFORM public.finalize_account_deletion(v_user_id);
 
   IF EXISTS (SELECT 1 FROM public.account_deletion_requests WHERE user_id = v_user_id) THEN
