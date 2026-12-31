@@ -51,4 +51,4 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`Migration ledger naming passed: ${files.length} ordered migrations; 11 production aliases reconciled.`);
+console.log(`Migration ledger naming passed: ${files.length} ordered migrations; 12 production aliases reconciled.`);
