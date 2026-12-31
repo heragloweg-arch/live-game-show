@@ -9,8 +9,6 @@ const intentionalIsolations = {
   'src/services/ads/adPlacements.ts': 'Compatibility re-export surface; no independent runtime behavior.',
   'src/services/analytics/eventContract.ts': 'Contract reference retained for migration; events.ts is the current runtime contract.',
   'src/services/api/featureHealthApi.ts': 'Reserved feature-health client; not yet exposed to a user route.',
-  'src/services/game/answerValidator.ts': 'Client-side test helper only; authoritative validation remains server-side.',
-  'src/services/game/scoring.ts': 'Client-side scoring reference only; authoritative scoring remains server-side.',
   'src/services/game/soloJourneyProgress.ts': 'Legacy progression adapter; server-side progression currently owns writes.',
   'supabase/functions/_shared/webhook.ts': 'Test utility retained for webhook regression tests; production uses webhookGuard.ts.',
 };
@@ -26,7 +24,7 @@ function walk(directory) {
 }
 const allFiles = sourceRoots.flatMap(walk).sort();
 const runtimeFiles = allFiles.filter((file) =>
-  !/\.(test|spec)\.[cm]?[jt]sx?$/.test(file)
+  !/\.(test|spec)\.[cm]?[jt]sx?$/.test(file) && !/_test\.[cm]?[jt]sx?$/.test(file)
   && !file.endsWith('.d.ts')
   && !file.includes('/__tests__/'),
 );
@@ -104,9 +102,14 @@ for (const { file, text } of migrations) {
   const runtimeSql = text.replace(/CREATE\s+TABLE\b[\s\S]*?;/gi, '');
   for (const match of runtimeSql.matchAll(/\b(?:FROM|JOIN|INTO|UPDATE|REFERENCES)\s+(?:public\.)?([a-z][a-z0-9_]*)\b/gi)) {
     const table = match[1];
-    if (!tableDefinitions.has(table)) continue;
+    if (table.toLowerCase() === 'as' || !tableDefinitions.has(table)) continue;
     if (!sqlTableUses.has(table)) sqlTableUses.set(table, new Set());
     sqlTableUses.get(table).add(file);
+  }
+}
+for (const { text } of migrations) {
+  for (const match of text.matchAll(/DROP\\s+TABLE(?:\\s+IF\\s+EXISTS)?\\s+(?:public\\.)?([a-z][a-z0-9_]*)/gi)) {
+    tableDefinitions.delete(match[1]);
   }
 }
 const unlinkedTables = [...tableDefinitions].filter((table) =>
@@ -126,6 +129,7 @@ const report = {
   runtimeFiles: runtimeFiles.length,
   reachableRuntimeFiles: reachable.size,
   intentionalIsolations,
+  staleIntentionalIsolationEntries: staleAllowlist,
   unclassifiedUnreachableFiles: unclassified,
   unresolvedRelativeImports: unresolved,
   publicTables: tableDefinitions.size,

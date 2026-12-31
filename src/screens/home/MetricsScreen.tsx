@@ -109,6 +109,14 @@ export function MetricsScreen() {
         <div className="mb-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/70">{msg}</div>
       )}
 
+      {overview?.overview?.activeSeason && (
+        <div className="q-card mb-4 p-3">
+          <p className="text-[10px] text-white/40">الموسم النشط</p>
+          <p className="font-display text-base font-bold text-white">{overview.overview.activeSeason.title}</p>
+          <p className="mt-1 text-[11px] text-white/50">ينتهي {new Date(overview.overview.activeSeason.ends_at).toLocaleDateString('ar')}</p>
+        </div>
+      )}
+
       <div className="mb-4 flex gap-2">
         <button type="button" disabled={busy} onClick={() => void pushDay()} className="q-btn q-btn-secondary flex-1 py-2.5 text-xs">
           إعادة بناء إحصاء اليوم خادمياً

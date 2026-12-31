@@ -84,6 +84,16 @@ serveWithCors(async (req) => {
         .select('*')
         .order('day', { ascending: false })
         .limit(14);
+      const { data: activeSeason, error: seasonError } = await supabase
+        .from('seasons')
+        .select('id,slug,title,starts_at,ends_at,reward_title')
+        .eq('active', true)
+        .lte('starts_at', new Date().toISOString())
+        .gte('ends_at', new Date().toISOString())
+        .order('starts_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (seasonError) return json({ error: 'تعذر قراءة الموسم النشط.', code: 'METRICS_SOURCE_ERROR' }, 500);
 
       const completion =
         matches && matches > 0 ? (finished ?? 0) / matches : null;
@@ -107,6 +117,7 @@ serveWithCors(async (req) => {
           matchCompletionRate: completion,
           rooms: rooms ?? 0,
           activeCouples: coupleActive ?? 0,
+          activeSeason: activeSeason ?? null,
           qualityGates: {
             minMatchCompletionRate: 0.7,
             targetD1Retention: 0.25,

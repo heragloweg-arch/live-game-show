@@ -2,6 +2,10 @@
 -- The retention row and outbox row are created atomically by record_app_open_atomic.
 BEGIN;
 
+-- These legacy tables have no live client or server consumer and are empty in Production.
+DROP TABLE IF EXISTS public.season_scores;
+DROP TABLE IF EXISTS public.user_cohorts;
+
 CREATE INDEX IF NOT EXISTS event_outbox_topic_event_type_claim_idx
   ON public.event_outbox (topic, event_type, status, next_attempt_at, created_at)
   WHERE status IN ('pending', 'processing', 'failed');
