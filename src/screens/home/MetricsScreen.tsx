@@ -17,6 +17,7 @@ import {
 } from '../../services/api/metricsApi';
 import { ScreenShell } from '../../components/layout/ScreenShell';
 import { BRAND } from '../../config/brand';
+import { getFeatureHealth, type FeatureHealth } from '../../services/api/featureHealthApi';
 
 export function MetricsScreen() {
   const [overview, setOverview] = useState<any>(null);
@@ -24,6 +25,7 @@ export function MetricsScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [featureHealth, setFeatureHealth] = useState<Record<string, FeatureHealth>>({});
 
   const summary = useMemo(() => summarizeFunnel(), []);
   const recent = useMemo(() => getAnalyticsBuffer().slice(-40).reverse(), []);
@@ -42,9 +44,10 @@ export function MetricsScreen() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [o, s] = await Promise.all([metricsOverview(), metricsListSnapshots()]);
+      const [o, s, health] = await Promise.all([metricsOverview(), metricsListSnapshots(), getFeatureHealth()]);
       setOverview(o);
       setSnapshots(s.snapshots ?? []);
+      setFeatureHealth(health);
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     } finally {
@@ -116,6 +119,19 @@ export function MetricsScreen() {
           <p className="mt-1 text-[11px] text-white/50">ينتهي {new Date(overview.overview.activeSeason.ends_at).toLocaleDateString('ar')}</p>
         </div>
       )}
+
+      <div className="q-card mb-4 p-3">
+        <p className="mb-2 text-sm font-semibold">حالة الميزات من سجل التشغيل</p>
+        <div className="space-y-2">
+          {Object.values(featureHealth).length === 0 && <p className="text-xs text-white/40">لا تتوفر حالات ميزات حالياً.</p>}
+          {Object.values(featureHealth).map((feature) => (
+            <div key={feature.feature_key} className="flex items-start justify-between gap-3 border-b border-white/5 pb-2 text-xs last:border-0">
+              <div><p className="text-white/80">{feature.feature_key}</p>{feature.message && <p className="mt-0.5 text-[10px] text-white/40">{feature.message}</p>}</div>
+              <span className={feature.status === 'stable' ? 'text-emerald-300' : feature.status === 'disabled' ? 'text-red-300' : 'text-amber-300'}>{({ stable: 'مستقر', beta: 'تجريبي', disabled: 'موقوف', maintenance: 'صيانة' } as const)[feature.status]}</span>
+            </div>
+          ))}
+        </div>
+      </div>
 
       <div className="mb-4 flex gap-2">
         <button type="button" disabled={busy} onClick={() => void pushDay()} className="q-btn q-btn-secondary flex-1 py-2.5 text-xs">

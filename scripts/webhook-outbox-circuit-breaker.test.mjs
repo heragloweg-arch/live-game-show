@@ -7,7 +7,7 @@ const admob = read('supabase/functions/admob-ssv/index.ts');
 const rtdn = read('supabase/functions/google-play-rtdn/index.ts');
 const googlePlay = read('supabase/functions/_shared/googlePlay.ts');
 const circuitBreaker = read('supabase/functions/_shared/circuitBreaker.ts');
-const webhook = read('supabase/functions/_shared/webhook.ts');
+const webhook = read('supabase/tests/fixtures/webhook.ts');
 const migration = read('supabase/migrations/20261212040000_webhook_outbox.sql');
 
 

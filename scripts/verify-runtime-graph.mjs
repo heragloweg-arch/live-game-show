@@ -4,14 +4,7 @@ import path from 'node:path';
 const root = process.cwd();
 const codeExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs'];
 const sourceRoots = ['src', 'supabase/functions'];
-const intentionalIsolations = {
-  'src/components/solo/QaddahaGardenZone.tsx': 'Legacy solo garden concept; retained as an isolated design prototype pending product routing.',
-  'src/services/ads/adPlacements.ts': 'Compatibility re-export surface; no independent runtime behavior.',
-  'src/services/analytics/eventContract.ts': 'Contract reference retained for migration; events.ts is the current runtime contract.',
-  'src/services/api/featureHealthApi.ts': 'Reserved feature-health client; not yet exposed to a user route.',
-  'src/services/game/soloJourneyProgress.ts': 'Legacy progression adapter; server-side progression currently owns writes.',
-  'supabase/functions/_shared/webhook.ts': 'Test utility retained for webhook regression tests; production uses webhookGuard.ts.',
-};
+const intentionalIsolations = {};
 
 function walk(directory) {
   const output = [];
