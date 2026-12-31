@@ -16,6 +16,7 @@ const expectedProductionLedgerAliases = [
   ['20261230160824', '20261230170000_competitive_formats_xp_and_team_voting'],
   ['20261231030314', 'account_deletion_fk_cleanup'],
   ['20261231030928', 'account_deletion_team_pickup_cleanup'],
+  ['20261231131115', 'analytics_outbox_consumer_and_cron'],
 ];
 
 const errors = [];
