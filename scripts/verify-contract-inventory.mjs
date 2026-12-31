@@ -17,7 +17,7 @@ function walk(directory) {
 
 function readSources() {
   return sourceRoots.flatMap((directory) => walk(directory))
-    .filter((path) => !/\.(test|spec)\.tsx?$/.test(path) && !/_test\\.tsx?$/.test(path) && !path.includes('/__tests__/'))
+    .filter((path) => !/\.(test|spec)\.tsx?$/.test(path) && !/_test\.tsx?$/.test(path) && !path.includes('/__tests__/'))
     .map((path) => ({
     path,
     text: readFileSync(join(root, path), 'utf8'),
