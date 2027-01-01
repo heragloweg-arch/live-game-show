@@ -2,6 +2,16 @@
 
 > آخر تحديث: 2026-12-15. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
 
+## تحديث دفعة إصلاح الأخطاء وNotification Outbox — 2027-01-02
+
+- **Commit المصدر:** `0fa438f0bab0f856bd69b803d543b8601ca6532e` على `main`؛ لا يوجد فرع إضافي ولا force-push.
+- **النطاق:** إضافة mapper عربي مركزي لأخطاء الشبكة وEdge Functions، توصيله بمسارات Solo/Match وDaily وRoom، وإغلاق تحذيرات Hooks دون تغيير خدمات اللعب أو RPCs أو routing. أُبقيت request codes/status في طبقة الخطأ ولم تُعرض أخطاء `Failed to fetch` الخام للمستخدم في المسارات المعالجة.
+- **البوابات المحلية:** TypeScript PASS، ESLint PASS بلا تحذيرات، Vitest `37/37`، Production Gates `133/133`، runtime graph PASS، repository inventory PASS، `git diff --check` PASS، وbuild PASS. بقي تحذير chunk LiveKit الكبير كما هو ولم يُخفَ.
+- **Supabase:** طُبقت migration `20270101211500_notification_outbox_inbox_consumer` على المشروع الصحيح `jwhrbadnirwjyinplbmn`. التحقق الحي أثبت `user_notifications` وRLS وسياستين، تنفيذ دوال enqueue/consumer محصورًا بـ`service_role`، وcron `qaddaha-notification-outbox` نشط كل دقيقة. اختبار dedupe/consumer exactly-once مرّ ثم أُعيد `ROLLBACK` ولم تُترك fixture بيانات.
+- **Railway:** لم يُنفذ نشر تلقائي من هذه البيئة بعد؛ يجب أن يظهر commit هذه الدفعة في `/build-info.json` قبل اعتبار Railway محدثًا. الفحص السابق كان يثبت commit أقدم `cc39ef0ce46e7143f6e44c6475c2a33c0610797a`.
+- **E2E الخارجي:** بقي `10/10 BLOCKED_EXTERNAL`؛ لا يوجد PASS مصطنع لـSolo أو Daily أو Quick Match أو الغرف أو LiveKit أو Billing أو AdMob.
+- **القرار:** `NO-GO` مستمر. هذه الدفعة تغلق فحوصًا محلية وmigration إشعارات فقط، ولا تثبت AAB موقعًا أو نشر Railway أو جاهزية Store/Soft Launch.
+
 ## تحديث تدقيق فعلي — 2027-01-01
 
 - **مرجع المراجعة:** `e72aa82d5e6e2f76497f3dbe42495001063220ec` على `main` في `/tmp/qaddaha-repo-audit`.
