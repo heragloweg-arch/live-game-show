@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
-  .split('\\0').filter(Boolean).sort();
+  .split('\0').filter(Boolean).sort();
 
 function classify(file) {
   if (file.startsWith('src/')) return { owner: 'frontend', classification: 'frontend-build-or-runtime', purpose: 'Vite application source; compiled into the production web/mobile bundle', production_path: 'Vite build -> app routes/components/services' };
@@ -26,12 +26,12 @@ function classify(file) {
   if (file === 'nixpacks.toml' || file === 'railway.toml' || file === 'railway.json') return { owner: 'delivery', classification: 'deployment-config', purpose: 'Railway build/deploy configuration', production_path: 'Railway deployment builder and runtime process' };
   if (file === 'supabase/config.toml') return { owner: 'database', classification: 'database-tooling-config', purpose: 'Supabase local stack, migrations and Edge Runtime configuration', production_path: 'Supabase CLI local/CI clean-room environment' };
   if (file === 'vitest.config.ts') return { owner: 'quality', classification: 'test-config', purpose: 'Vitest test discovery and runtime configuration', production_path: 'npm test / GitHub Actions test runner' };
-  if (/^package(-lock)?\\.json$/.test(file)) return { owner: 'delivery', classification: 'dependency-manifest', purpose: 'Pinned JavaScript dependency graph and lockfile', production_path: 'npm ci in CI and deployment builds' };
-  if (/^capacitor\\.config\\./.test(file)) return { owner: 'mobile', classification: 'native-build', purpose: 'Capacitor application identity and native platform configuration', production_path: 'Capacitor sync and native platform builds' };
-  if (/^tsconfig/.test(file) || /^vite\\.config\\./.test(file) || /^eslint\\.config\\./.test(file) || /^postcss\\.config\\./.test(file) || /^tailwind\\.config\\./.test(file) || file === 'index.html') return { owner: 'delivery', classification: 'build-config', purpose: 'Frontend compiler, bundler, lint or CSS build configuration', production_path: 'npm build/typecheck/lint toolchain' };
+  if (/^package(-lock)?\.json$/.test(file)) return { owner: 'delivery', classification: 'dependency-manifest', purpose: 'Pinned JavaScript dependency graph and lockfile', production_path: 'npm ci in CI and deployment builds' };
+  if (/^capacitor\.config\./.test(file)) return { owner: 'mobile', classification: 'native-build', purpose: 'Capacitor application identity and native platform configuration', production_path: 'Capacitor sync and native platform builds' };
+  if (/^tsconfig/.test(file) || /^vite\.config\./.test(file) || /^eslint\.config\./.test(file) || /^postcss\.config\./.test(file) || /^tailwind\.config\./.test(file) || file === 'index.html') return { owner: 'delivery', classification: 'build-config', purpose: 'Frontend compiler, bundler, lint or CSS build configuration', production_path: 'npm build/typecheck/lint toolchain' };
   if (file === '.env.example' || file.endsWith('/.env.example')) return { owner: 'operations', classification: 'environment-contract', purpose: 'Non-secret environment variable names and local setup contract', production_path: 'Operator/deployment environment configuration; no secret values' };
-  if (/^\\./.test(file) || file.includes('/.')) return { owner: 'delivery', classification: 'tooling-config', purpose: 'Repository or tool configuration consumed by the named development/CI tool', production_path: 'Git, package tooling or CI configuration' };
-  if (/\\.(md|mdx|txt|pdf)$/i.test(file) || /(^|\\/)(README|LICENSE|NOTICE|CHANGELOG|CONTRIBUTING)/i.test(file)) return { owner: 'documentation', classification: 'non-runtime', purpose: 'Human-readable project documentation or legal/licensing notice', production_path: null, non_runtime_reason: 'Documentation or legal notice; intentionally not executable runtime.' };
+  if (/^\./.test(file) || file.includes('/.')) return { owner: 'delivery', classification: 'tooling-config', purpose: 'Repository or tool configuration consumed by the named development/CI tool', production_path: 'Git, package tooling or CI configuration' };
+  if (/\.(md|mdx|txt|pdf)$/i.test(file) || /(^|\/)(README|LICENSE|NOTICE|CHANGELOG|CONTRIBUTING)/i.test(file)) return { owner: 'documentation', classification: 'non-runtime', purpose: 'Human-readable project documentation or legal/licensing notice', production_path: null, non_runtime_reason: 'Documentation or legal notice; intentionally not executable runtime.' };
   return { owner: 'review-required', classification: 'unclassified', purpose: '', production_path: null, non_runtime_reason: '' };
 }
 
@@ -48,7 +48,7 @@ const report = {
   files,
 };
 const outputPath = path.join(root, 'docs/REPOSITORY_FILE_INVENTORY.json');
-const serialized = `${JSON.stringify(report, null, 2)}\\n`;
+const serialized = `${JSON.stringify(report, null, 2)}\n`;
 if (process.argv.includes('--write')) {
   if (unclassified.length) {
     console.error('Cannot write inventory with unclassified files:', unclassified.map((file) => file.path).join(', '));
