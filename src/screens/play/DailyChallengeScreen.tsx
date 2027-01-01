@@ -14,6 +14,7 @@ import { UnifiedAnswerInput } from '../../components/game/UnifiedAnswerInput';
 import { hasPlayableAnswerContract } from '../../utils/challengeContract';
 import { playSound } from '../../utils/sound';
 import { DailySkeleton } from '../../components/ui/Skeleton';
+import { toUserFacingError } from '../../utils/userFacingError';
 
 const RESULT_HOLD_MS = 1100;
 
@@ -45,7 +46,7 @@ export function DailyChallengeScreen() {
         setPack(next);
         track('daily_pack_start', { packId: next.pack.id, slots: next.slots.length });
       })
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+      .catch((e) => setError(toUserFacingError(e)))
       .finally(() => setLoading(false));
   }, []);
 
@@ -53,21 +54,22 @@ export function DailyChallengeScreen() {
     let cancelled = false;
     getWeeklyJourney()
       .then((state) => { if (!cancelled) setWeekly(state); })
-      .catch((e) => { if (!cancelled) setWeeklyMessage(e instanceof Error ? e.message : 'تعذر تحميل رحلة الأسبوع'); })
+      .catch((e) => { if (!cancelled) setWeeklyMessage(toUserFacingError(e, 'تعذر تحميل رحلة الأسبوع')); })
       .finally(() => { if (!cancelled) setWeeklyLoading(false); });
     return () => { cancelled = true; };
   }, []);
 
   const slot = pack?.slots[activeSlot];
+  const slotId = slot?.id;
   const completed = new Set(pack?.completed.map((x) => x.slot_id));
 
   useEffect(() => {
-    if (!slot) return;
+    if (!slotId) return;
     let cancelled = false;
     setHintState({ status: 'state', hintCount: 0, revealed: '' });
     setShowHintAdCard(false);
     setHintMessage(null);
-    getDailyHintState(slot.id)
+    getDailyHintState(slotId)
       .then((state) => {
         if (!cancelled) {
           setHintState(state);
@@ -75,19 +77,19 @@ export function DailyChallengeScreen() {
           else if (state.adUnlocked) setHintMessage('تم التحقق من الإعلان. اضغط المساعدة لكشف الحرف التالي.');
         }
       })
-      .catch((e) => { if (!cancelled) setHintMessage(e instanceof Error ? e.message : 'تعذر تحميل حالة المساعدة'); });
+      .catch((e) => { if (!cancelled) setHintMessage(toUserFacingError(e, 'تعذر تحميل حالة المساعدة')); });
     return () => { cancelled = true; };
-  }, [slot?.id]);
+  }, [slotId]);
 
   useEffect(() => {
-    if (!slot || !hintState.adPending || hintBusy) return;
+    if (!slotId || !hintState.adPending || hintBusy) return;
     let cancelled = false;
     let attempts = 0;
     let timer: number | undefined;
     const poll = async () => {
       attempts += 1;
       try {
-        const state = await getDailyHintState(slot.id);
+        const state = await getDailyHintState(slotId);
         if (cancelled) return;
         setHintState(state);
         if (state.adUnlocked) {
@@ -108,7 +110,7 @@ export function DailyChallengeScreen() {
       cancelled = true;
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [slot?.id, hintState.adPending, hintBusy]);
+  }, [slotId, hintState.adPending, hintBusy]);
 
   const requestHint = async () => {
     if (!slot || hintBusy || result || completed.has(slot.id)) return;
@@ -129,7 +131,7 @@ export function DailyChallengeScreen() {
         setShowHintAdCard(false);
       }
     } catch (e) {
-      setHintMessage(e instanceof Error ? e.message : 'تعذر تنفيذ المساعدة');
+      setHintMessage(toUserFacingError(e, 'تعذر تنفيذ المساعدة'));
     } finally {
       setHintBusy(false);
     }
@@ -171,7 +173,7 @@ export function DailyChallengeScreen() {
       }
       setHintMessage('لم يصل تأكيد الإعلان بعد. لن نكشف حرفاً قبل التحقق؛ يمكنك متابعة الإجابة والمحاولة لاحقاً.');
     } catch (e) {
-      setHintMessage(e instanceof Error ? e.message : 'تعذر إكمال مشاهدة الإعلان');
+      setHintMessage(toUserFacingError(e, 'تعذر إكمال مشاهدة الإعلان'));
     } finally {
       setHintBusy(false);
     }
@@ -215,7 +217,7 @@ export function DailyChallengeScreen() {
           : `استلمت ${claim.coinsAwarded} عملة و${claim.xpAwarded} نقطة خبرة.`,
       );
     } catch (e) {
-      setWeeklyMessage(e instanceof Error ? e.message : 'تعذر استلام المكافأة الأسبوعية');
+      setWeeklyMessage(toUserFacingError(e, 'تعذر استلام المكافأة الأسبوعية'));
     } finally {
       setWeeklyBusy(null);
     }
@@ -231,7 +233,7 @@ export function DailyChallengeScreen() {
         track('daily_slot_complete', { slotId: slot.id, correct: res.correct, points: res.points, packComplete: !!res.packComplete });
         if (res.packComplete) {
           track('daily_pack_complete', { packId: slot.pack_id, coinGain: res.coinGain, xpGain: res.xpGain, streak: res.streak.current_streak });
-          void refreshWeekly().catch((e) => setWeeklyMessage(e instanceof Error ? e.message : 'تعذر تحديث رحلة الأسبوع'));
+          void refreshWeekly().catch((e) => setWeeklyMessage(toUserFacingError(e, 'تعذر تحديث رحلة الأسبوع')));
         }
         setResult({ correct: res.correct, coinGain: res.coinGain ?? 0, xpGain: res.xpGain ?? 0 });
         if (res.packComplete) {
@@ -255,7 +257,7 @@ export function DailyChallengeScreen() {
         void refreshProfile();
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(toUserFacingError(e));
     } finally {
       setSubmitting(false);
     }

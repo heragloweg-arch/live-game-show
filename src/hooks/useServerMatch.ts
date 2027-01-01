@@ -29,6 +29,7 @@ import { startMatchRealtime } from '../services/realtime/matchRealtime';
 import { useMatchStore } from '../store/matchStore';
 import type { Difficulty, MatchState } from '../types';
 import { remainingMs } from '../utils/time';
+import { toUserFacingError } from '../utils/userFacingError';
 
 export type ServerMatchPhase =
   | 'idle'
@@ -126,12 +127,12 @@ export function useServerMatch() {
       setPhase('playing');
           startLocalCountdown();
         } catch (e) {
-          setError(e instanceof Error ? e.message : String(e));
+          setError(toUserFacingError(e));
           setPhase('error');
         }
       }, 1600);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(toUserFacingError(e));
       setPhase('error');
     }
   }, [attachRealtime, clearMatch, setMatch, startLocalCountdown]);
@@ -148,9 +149,9 @@ export function useServerMatch() {
         startRoundTimerRef.current = null;
         if (useMatchStore.getState().match?.matchId !== state.matchId) return;
         try { const started = await apiStartRound(state.matchId); setMatch(started); setAnswer(''); setPhase('playing'); startLocalCountdown(); }
-        catch (e) { setError(e instanceof Error ? e.message : String(e)); setPhase('error'); }
+        catch (e) { setError(toUserFacingError(e)); setPhase('error'); }
       }, 1200);
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); setPhase('error'); }
+    } catch (e) { setError(toUserFacingError(e)); setPhase('error'); }
   }, [attachRealtime, clearMatch, setMatch, startLocalCountdown]);
 
   const loadMatch = useCallback(async (matchId: string) => {
@@ -183,7 +184,7 @@ export function useServerMatch() {
       setPhase('playing');
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(toUserFacingError(e));
       setPhase('error');
     }
   }, [attachRealtime, setMatch, startLocalCountdown]);
@@ -221,7 +222,7 @@ export function useServerMatch() {
       setMatch(updated);
       setPhase('round_result');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(toUserFacingError(e));
       setPhase('error');
     }
   }, [setMatch]);
@@ -261,12 +262,12 @@ export function useServerMatch() {
           setError('بانتظار الخصم أو انتهاء الوقت — يمكنك المحاولة مرة أخرى.');
           setPhase('round_result');
         } catch (refreshError) {
-          setError(refreshError instanceof Error ? refreshError.message : String(refreshError));
+          setError(toUserFacingError(refreshError));
           setPhase('error');
         }
         return;
       }
-      setError(e instanceof Error ? e.message : String(e));
+      setError(toUserFacingError(e));
       setPhase('error');
     } finally {
       nextRoundInFlightRef.current = false;
@@ -286,7 +287,7 @@ export function useServerMatch() {
       setPhase('finished');
       clearTimers();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(toUserFacingError(e));
       setPhase('error');
     }
   }, [setMatch]);
@@ -331,7 +332,7 @@ export function useServerMatch() {
         }
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(toUserFacingError(e));
     } finally {
       setReconnecting(false);
     }

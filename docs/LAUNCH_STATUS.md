@@ -2,6 +2,17 @@
 
 > آخر تحديث: 2026-12-15. هذا الملف يصف ما تم إثباته فقط؛ لا يُعد إعلانًا عن Store Ready أو Global Launch Ready.
 
+## تحديث تدقيق فعلي — 2027-01-01
+
+- **مرجع المراجعة:** `e72aa82d5e6e2f76497f3dbe42495001063220ec` على `main` في `/tmp/qaddaha-repo-audit`.
+- **البوابات المحلية:** `npm ci`، TypeScript، unit `37/37`، Production Gates `133/133`، `npm run ci`، runtime graph، repository inventory، و`npm audit --omit=dev` نجحت. lint نجح مع 4 تحذيرات Hooks في `MatchScreen.tsx` و`DailyChallengeScreen.tsx`.
+- **البناء:** نجح Vite، مع تحذير `livekitClient` بحجم خام يقارب `583KB`. `verify:e2e-log` صادق: `10/10 BLOCKED_EXTERNAL`.
+- **Android:** `npm run android:release` وصل إلى Gradle ثم توقف لأن `ADMOB_APP_ID` الإنتاجي والتوقيع غير متوفرين؛ لا يوجد AAB موقع مثبت.
+- **Railway:** الفحص الحي في 2027-01-01 للنطاق الحالي `https://live-game-show-production.up.railway.app` أعاد HTTP `200` في `/health` و`/ready` و`/build-info.json`. الخدمة هي `qaddaha-web`، لكن `/ready` و`build-info.json` يثبتان commit `cc39ef0ce46e7143f6e44c6475c2a33c0610797a`، وهو ancestor أقدم من HEAD المدقق `e72aa82d5e6e2f76497f3dbe42495001063220ec`. النطاق القديم `live-game-show-production-31045377.up.railway.app` ليس مرجع الفحص الحالي.
+- **Supabase وEdge Functions:** لا أعتبر migrations وcron و`tournament` و`google-play-rtdn` وAdvisors مغلقة لهذه النسخة دون سجل تطبيق حي ومقارنة مصدر قابلة لإعادة الإنتاج واختبارات duplicate/concurrency.
+- **خطة الإغلاق:** التفاصيل المرتبة ومصفوفة findings في `docs/COMPREHENSIVE_REPOSITORY_AUDIT_2027-01-01_AR.md`.
+- **القرار:** `NO-GO` مستمر للنشر العام وStore Ready وSoft Launch حتى إغلاق P0 والأدلة الخارجية وAAB وبيانات المتجر.
+
 ## تحديث 2026-12-16 — هوية شاشة الدخول العربية
 
 - **Commit:** `b2cf4cdf` على `main`، ودُفع إلى `origin/main` دون force-push.

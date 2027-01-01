@@ -48,6 +48,7 @@ export function MatchScreen() {
   const finishedMatchId = match?.matchId ?? match?.id;
   const finishedMatchMode = match?.mode;
   const active = server;
+  const { goNextRound } = server;
   const phase = server.phase as string;
   const remaining = server.remainingMs;
 
@@ -159,9 +160,9 @@ export function MatchScreen() {
       && !(match?.mode === '1v1' && (match?.currentRound ?? 1) === 15)
       && !(match?.mode === 'team' && !!match?.tournamentMatchId && (match?.currentRound ?? 1) === 25 && (match?.totalRounds ?? 0) === 25);
     if (isFinalForAdvance) setFinalAdvanceRequested(true);
-    void server.goNextRound();
+    void goNextRound();
     setRemovedChoices([]);
-  }, [match?.currentRound, match?.totalRounds, match?.mode, server.goNextRound]);
+  }, [match?.currentRound, match?.totalRounds, match?.mode, match?.tournamentMatchId, goNextRound]);
 
   useEffect(() => {
     if (phase !== 'round_result' || !match?.lastAnswerResult) return;
@@ -187,8 +188,7 @@ export function MatchScreen() {
     const timer = window.setTimeout(handleNext, 850);
     return () => window.clearTimeout(timer);
     // The request id is the atomic result boundary from the server.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, match?.lastAnswerResult?.requestId]);
+  }, [phase, match?.lastAnswerResult, match?.lastAnswerResult?.requestId, match?.currentRound, match?.totalRounds, match?.mode, match?.tournamentMatchId, handleNext]);
 
   // If the other player does not submit, retry the server transition once the
   // authoritative 15-second deadline has elapsed. A final round still waits for
@@ -204,7 +204,7 @@ export function MatchScreen() {
       void handleNext();
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [phase, remaining, match?.round?.roundId, match?.round?.serverEndAt, match?.currentRound, match?.totalRounds, match?.mode, finalAdvanceRequested, handleNext]);
+  }, [phase, remaining, match?.round?.roundId, match?.round?.serverEndAt, match?.currentRound, match?.totalRounds, match?.mode, match?.tournamentMatchId, finalAdvanceRequested, handleNext]);
 
   useEffect(() => {
     if (phase === 'playing' || phase === 'finished') setFinalAdvanceRequested(false);

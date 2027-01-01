@@ -8,6 +8,7 @@ import { AnswerHint } from '../game/AnswerHint';
 import { UnifiedAnswerInput } from '../game/UnifiedAnswerInput';
 import { hasPlayableAnswerContract } from '../../utils/challengeContract';
 import { ChallengeVisual } from '../game/ChallengeVisual';
+import { toUserFacingError } from '../../utils/userFacingError';
 import {
   startRoomChallenge,
   getRoomChallengeState,
@@ -111,7 +112,7 @@ export function RoomChallengePanel({ roomId, isHost }: Props) {
       const { round: r } = await startRoomChallenge(roomId);
       setRound(r);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(toUserFacingError(e));
     } finally {
       setBusy(false);
     }
@@ -139,7 +140,7 @@ export function RoomChallengePanel({ roomId, isHost }: Props) {
         confetti({ particleCount: 50, spread: 55, origin: { y: 0.75 }, colors: ['#22c55e', '#eab308'] });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(toUserFacingError(e));
     } finally {
       setSubmitting(false);
     }
@@ -152,7 +153,7 @@ export function RoomChallengePanel({ roomId, isHost }: Props) {
       await revealRoomRound(roomId, round.id);
       await poll();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(toUserFacingError(e));
     } finally {
       setBusy(false);
     }
