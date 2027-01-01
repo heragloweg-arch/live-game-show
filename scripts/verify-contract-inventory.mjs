@@ -86,7 +86,16 @@ if (shouldWrite) {
 } else {
   const committed = readFileSync(outputPath, 'utf8');
   if (committed !== serialized) {
-    console.error('Contract inventory drift detected. Run npm run verify:contracts -- --write and commit docs/CONTRACT_INVENTORY.json.');
+    let previous;
+    try { previous = JSON.parse(committed); } catch { previous = {}; }
+    const changed = ['edgeFunctions', 'edgeCalls', 'rpcCalls', 'missingEdgeFunctions', 'missingRpcDefinitions']
+      .filter((key) => JSON.stringify(previous[key]) !== JSON.stringify(report[key]));
+    console.error('Contract inventory drift detected in: ' + changed.join(', '));
+    for (const key of changed) {
+      console.error(key + ' committed=' + JSON.stringify(previous[key]));
+      console.error(key + ' generated=' + JSON.stringify(report[key]));
+    }
+    console.error('Run npm run verify:contracts -- --write and commit docs/CONTRACT_INVENTORY.json.');
     process.exit(1);
   }
 }
