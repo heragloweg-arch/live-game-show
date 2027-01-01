@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const codeExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs'];
-const sourceRoots = ['src', 'supabase/functions'];
+const sourceRoots = ['src', 'supabase/functions', 'services/space-lounge-worker/src'];
 const intentionalIsolations = {};
 
 function walk(directory) {
@@ -59,6 +59,7 @@ for (const file of runtimeFiles) {
 
 const entrypoints = [
   'src/main.tsx',
+  'services/space-lounge-worker/src/server.js',
   ...runtimeFiles.filter((file) => /^supabase\/functions\/[^/]+\/index\.ts$/.test(file)),
 ].filter((file) => sourceSet.has(file));
 const reachable = new Set();

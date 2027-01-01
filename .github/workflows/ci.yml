@@ -43,6 +43,9 @@ jobs:
       - name: Vitest suite
         run: npm test
 
+      - name: Space Lounge worker regression suite
+        run: npm run test:space-lounge-worker
+
       - name: Production web build
         run: npm run build
       - name: LiveKit control-plane smoke (when credentials are configured)

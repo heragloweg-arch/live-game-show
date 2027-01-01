@@ -44,7 +44,8 @@
     "test:e2e:staging": "node scripts/live-match-e2e.staging.mjs",
     "test:e2e:local": "QADDAHA_E2E_TARGET=local node scripts/live-match-e2e.staging.mjs",
     "verify:migration-ledger": "node scripts/verify-migration-ledger.mjs",
-    "verify:runtime-graph": "node scripts/verify-runtime-graph.mjs"
+    "verify:runtime-graph": "node scripts/verify-runtime-graph.mjs",
+    "test:space-lounge-worker": "npm --prefix services/space-lounge-worker ci --no-audit --no-fund && npm --prefix services/space-lounge-worker test"
   },
   "dependencies": {
     "@capacitor-community/admob": "^6.0.0",
