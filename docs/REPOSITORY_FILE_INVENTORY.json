@@ -1163,8 +1163,8 @@
       "path": "gradlew.bat",
       "owner": "mobile",
       "classification": "native-build",
-      "purpose": "Capacitor Android native source, resource or Gradle wrapper/build configuration",
-      "production_path": "Capacitor sync -> Android Gradle debug/release workflow"
+      "purpose": "Windows Gradle wrapper entrypoint",
+      "production_path": "Local Windows Android build tooling"
     },
     {
       "path": "index.html",
