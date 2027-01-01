@@ -8,7 +8,7 @@
 - **النطاق:** إضافة mapper عربي مركزي لأخطاء الشبكة وEdge Functions، توصيله بمسارات Solo/Match وDaily وRoom، وإغلاق تحذيرات Hooks دون تغيير خدمات اللعب أو RPCs أو routing. أُبقيت request codes/status في طبقة الخطأ ولم تُعرض أخطاء `Failed to fetch` الخام للمستخدم في المسارات المعالجة.
 - **البوابات المحلية:** TypeScript PASS، ESLint PASS بلا تحذيرات، Vitest `37/37`، Production Gates `133/133`، runtime graph PASS، repository inventory PASS، `git diff --check` PASS، وbuild PASS. بقي تحذير chunk LiveKit الكبير كما هو ولم يُخفَ.
 - **Supabase:** طُبقت migration `20270101211500_notification_outbox_inbox_consumer` على المشروع الصحيح `jwhrbadnirwjyinplbmn`. التحقق الحي أثبت `user_notifications` وRLS وسياستين، تنفيذ دوال enqueue/consumer محصورًا بـ`service_role`، وcron `qaddaha-notification-outbox` نشط كل دقيقة. اختبار dedupe/consumer exactly-once مرّ ثم أُعيد `ROLLBACK` ولم تُترك fixture بيانات.
-- **Railway:** لم يُنفذ نشر تلقائي من هذه البيئة بعد؛ يجب أن يظهر commit هذه الدفعة في `/build-info.json` قبل اعتبار Railway محدثًا. الفحص السابق كان يثبت commit أقدم `cc39ef0ce46e7143f6e44c6475c2a33c0610797a`.
+- **Railway:** فحص حي بعد الدفع في `2027-01-02` أعاد HTTP `200` في `/health` و`/ready` و`/build-info.json`، والخدمة `qaddaha-web` سليمة، لكن البصمة ما زالت `cc39ef0ce46e7143f6e44c6475c2a33c0610797a` في `/ready` و`build-info.json` بدل `7a435bfddeec14eb480ec84aa6047a14879221073`. لذلك النشر التلقائي لم يثبت بعد، وRailway يبقى `NOT PROVEN` لهذه الدفعة.
 - **E2E الخارجي:** بقي `10/10 BLOCKED_EXTERNAL`؛ لا يوجد PASS مصطنع لـSolo أو Daily أو Quick Match أو الغرف أو LiveKit أو Billing أو AdMob.
 - **القرار:** `NO-GO` مستمر. هذه الدفعة تغلق فحوصًا محلية وmigration إشعارات فقط، ولا تثبت AAB موقعًا أو نشر Railway أو جاهزية Store/Soft Launch.
 
