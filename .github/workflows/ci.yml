@@ -69,6 +69,9 @@ jobs:
       - name: Verify runtime dependency and database table graph
         run: npm run verify:runtime-graph
 
+      - name: Verify complete tracked repository file inventory
+        run: npm run verify:repository-inventory
+
       - name: Production artifact lock
         run: npm run verify:production
 
@@ -167,6 +170,9 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/outbox_runtime.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \\
+            --set ON_ERROR_STOP=1 \\
+            --file supabase/tests/notification_outbox_runtime.sql
 
 
       - name: Create disposable local E2E users and export local-only credentials

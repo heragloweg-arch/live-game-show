@@ -1,0 +1,17 @@
+{
+  "service": "space-lounge-worker",
+  "repository": "heragloweg-arch/live-game-show",
+  "branch": "main",
+  "deploymentStatus": "optional-not-deployed",
+  "railwayProjectFound": false,
+  "productionEndpoint": null,
+  "reason": "No Qaddaha Railway project/service/deployment was present in the connected Railway account inventory at audit time. Do not treat source code or CI tests as a live deployment.",
+  "activationRequirements": [
+    "Create a dedicated Railway service in the Qaddaha project/environment after it is available.",
+    "Attach this repository and set root directory to services/space-lounge-worker.",
+    "Set the documented environment variables; keep ENABLE_TIKTOK_LIVE=false until an authorized live test is approved.",
+    "Configure the frontend VITE_SPACE_LOUNGE_WORKER_URL to the verified service URL.",
+    "Run /healthz and authenticated session lifecycle smoke tests using an account and TikTok LIVE stream owned by the operator.",
+    "Resolve AGPL-3.0-only licensing review before commercial deployment."
+  ]
+}

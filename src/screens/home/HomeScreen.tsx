@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
+  Bell,
   Coins,
   Crown,
   Flame,
@@ -28,6 +29,7 @@ import { isSoundEnabled, playSound, setSoundEnabled } from '../../utils/sound';
 import { getWeeklyJourney, type WeeklyJourneyDay } from '../../services/daily/weeklyJourneyApi';
 import { BottomAdBanner } from '../../components/ads/BottomAdBanner';
 import { isBottomNavItemActive } from './navigation';
+import { countUnreadNotifications } from '../../services/notifications/notificationApi';
 
 const container = {
   hidden: { opacity: 0 },
@@ -46,11 +48,13 @@ export function HomeScreen() {
   const { wallet, loadWallet, setWallet } = useWalletStore();
   const [soundEnabled, setSoundEnabledState] = useState(true);
   const [weeklyJourney, setWeeklyJourney] = useState<WeeklyJourneyDay[]>([]);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   useEffect(() => {
     loadWallet();
     setSoundEnabledState(isSoundEnabled());
     void getWeeklyJourney().then((journey) => setWeeklyJourney(journey.days)).catch(() => setWeeklyJourney([]));
+    void countUnreadNotifications().then(setUnreadNotifications).catch(() => setUnreadNotifications(0));
   }, [loadWallet]);
 
   const toggleSound = () => {
@@ -88,6 +92,10 @@ export function HomeScreen() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Link to="/notifications" className="icon-button relative" aria-label={unreadNotifications ? `الإشعارات، ${unreadNotifications} غير مقروء` : 'الإشعارات'}>
+            <Bell className="h-[18px] w-[18px]" />
+            {unreadNotifications > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-rose-500 px-1 text-center text-[9px] font-black leading-4 text-white">{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}
+          </Link>
           <button
             type="button"
             onClick={toggleSound}

@@ -15,6 +15,7 @@ const MatchScreen = lazy(() => import('./screens/match/MatchScreen').then((m) =>
 const HostScreen = lazy(() => import('./screens/host/HostScreen').then((m) => ({ default: m.HostScreen })));
 const RoomScreen = lazy(() => import('./screens/room/RoomScreen').then((m) => ({ default: m.RoomScreen })));
 const ProfileScreen = lazy(() => import('./screens/home/ProfileScreen').then((m) => ({ default: m.ProfileScreen })));
+const NotificationsScreen = lazy(() => import('./screens/notifications/NotificationsScreen').then((m) => ({ default: m.NotificationsScreen })));
 const LeaderboardScreen = lazy(() => import('./screens/home/LeaderboardScreen').then((m) => ({ default: m.LeaderboardScreen })));
 const OnboardingScreen = lazy(() => import('./screens/onboarding/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })));
 const DailyChallengeScreen = lazy(() => import('./screens/play/DailyChallengeScreen').then((m) => ({ default: m.DailyChallengeScreen })));
@@ -85,6 +86,7 @@ export default function App() {
                 <Route path="/room/join" element={<RoomScreen />} />
                 <Route path="/room/:roomId" element={<RoomScreen />} />
                 <Route path="/profile" element={<ProfileScreen />} />
+                <Route path="/notifications" element={<NotificationsScreen />} />
                 <Route path="/leaderboard" element={<LeaderboardScreen />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
