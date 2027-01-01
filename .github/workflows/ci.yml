@@ -170,8 +170,8 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
             --set ON_ERROR_STOP=1 \
             --file supabase/tests/outbox_runtime.sql
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \\
-            --set ON_ERROR_STOP=1 \\
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" \
+            --set ON_ERROR_STOP=1 \
             --file supabase/tests/notification_outbox_runtime.sql
 
 
